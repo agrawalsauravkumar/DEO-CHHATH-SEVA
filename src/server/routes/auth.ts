@@ -11,25 +11,53 @@ import {
   createAuthToken,
   getAuthenticatedUser,
 } from '../middleware/auth';
+import { getDatabaseStatus } from '../db/connection';
 import { otpService } from '../providers/sms/OtpService';
 import { verifyPassword } from '../auth/password';
+import { LoginAttemptLimiter } from '../auth/loginRateLimit';
 import { randomUUID } from 'node:crypto';
 
 export const authRouter = Router();
+const adminLoginLimiter = new LoginAttemptLimiter();
 
 // 1. Password Login (Administrative & Officials)
 authRouter.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (typeof username !== 'string' || !username.trim() || typeof password !== 'string' || !password) {
+  const clientKey = req.ip || req.socket.remoteAddress || 'unknown';
+  const rateLimit = adminLoginLimiter.consume(clientKey);
+  if (!rateLimit.allowed) {
+    res.setHeader('Retry-After', rateLimit.retryAfterSeconds.toString());
+    return res.status(429).json({
+      error: 'बहुत अधिक लॉगिन प्रयास हुए। कृपया कुछ देर बाद पुनः प्रयास करें।',
+    });
+  }
+
+  const { username, password } = req.body ?? {};
+  if (
+    typeof username !== 'string' ||
+    !username.trim() ||
+    username.trim().length > 254 ||
+    typeof password !== 'string' ||
+    !password ||
+    password.length > 1024
+  ) {
     return res.status(400).json({ error: 'उपयोगकर्ता नाम और पासवर्ड आवश्यक हैं (Username and password required)' });
   }
 
   const clean = username.trim().toLowerCase();
-  let user = null;
+  if (getDatabaseStatus().connectionState !== 'CONNECTED') {
+    return res.status(503).json({
+      error: 'डेटाबेस सेवा उपलब्ध नहीं है। कृपया कुछ देर बाद अधिकृत लॉगिन फिर से करें।',
+    });
+  }
+
+  let user: Awaited<ReturnType<typeof repository.findUserByPhoneOrUsername>>;
   try {
     user = await repository.findUserByPhoneOrUsername(clean);
-  } catch (err: any) {
-    console.warn('⚠️ [Auth Notice]: Database find error, checking standby state:', err?.message);
+  } catch {
+    console.error('⚠️ [Auth]: Administrator lookup failed because the database is unavailable.');
+    return res.status(503).json({
+      error: 'प्रशासक खाते की जाँच अभी नहीं हो सकी। कृपया डेटाबेस सेवा बहाल होने पर पुनः प्रयास करें।',
+    });
   }
 
   const adminRoles = [
@@ -67,6 +95,7 @@ authRouter.post('/login', async (req, res) => {
     newValueSummary: `Logged in with role ${user.role}`,
     ipAddress: req.ip,
   });
+  adminLoginLimiter.reset(clientKey);
 
   return res.json({
     success: true,

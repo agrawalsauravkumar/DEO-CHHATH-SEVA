@@ -152,7 +152,7 @@ class VoiceServiceManager {
   }
 
   // ============================================================
-  // COMMAND PROCESSOR (No fake AI, exact reliable mappings)
+  // COMMAND PROCESSOR (Hindi, Magahi, Bhojpuri & English)
   // ============================================================
   public processCommand(commandText: string): {
     screen?: string;
@@ -161,13 +161,116 @@ class VoiceServiceManager {
   } {
     const raw = commandText.trim().toLowerCase();
 
-    // 1. Navigation / Search
+    // 1. Live Darshan & Aarti
+    if (
+      raw.includes('लाइव') ||
+      raw.includes('दर्शन') ||
+      raw.includes('आरती') ||
+      raw.includes('live') ||
+      raw.includes('darshan') ||
+      raw.includes('aarti')
+    ) {
+      return {
+        screen: 'live-darshan',
+        message: 'देव सूर्य मंदिर एवं सूर्य कुंड लाइव दर्शन खोला जा रहा है।',
+        recognized: true,
+      };
+    }
+
+    // 2. Surya Stotra / Chalisa / Mantra
+    if (
+      raw.includes('स्तोत्र') ||
+      raw.includes('आदित्य') ||
+      raw.includes('चालीसा') ||
+      raw.includes('मंत्र') ||
+      raw.includes('stotra') ||
+      raw.includes('mantra')
+    ) {
+      return {
+        screen: 'surya-stotra',
+        message: 'आदित्य हृदय स्तोत्रम् एवं सूर्य मंत्र खोला जा रहा है।',
+        recognized: true,
+      };
+    }
+
+    // 3. Virtual Sankalp
+    if (raw.includes('संकल्प') || raw.includes('sankalp') || raw.includes('मन्नत')) {
+      return {
+        screen: 'sankalp',
+        message: 'देवार्क धाम दूरस्थ ई-संकल्प सेवा खोली जा रही है।',
+        recognized: true,
+      };
+    }
+
+    // 4. Chhath Katha / Songs
+    if (
+      raw.includes('गीत') ||
+      raw.includes('गाना') ||
+      raw.includes('कथा') ||
+      raw.includes('song') ||
+      raw.includes('katha')
+    ) {
+      return {
+        screen: 'chhath-katha',
+        message: 'छठ व्रत कथा एवं पारंपरिक लोकगीत खोले जा रहे हैं।',
+        recognized: true,
+      };
+    }
+
+    // 5. Accommodation / Tent City / Shelter (incl. Magahi/Bhojpuri)
+    if (
+      raw.includes('टेंट') ||
+      raw.includes('रैन बसेरा') ||
+      raw.includes('धर्मशाला') ||
+      raw.includes('रुक') ||
+      raw.includes('ठहर') ||
+      raw.includes('सुत') ||
+      raw.includes('रह') ||
+      raw.includes('stay') ||
+      raw.includes('tent') ||
+      raw.includes('dharamshala')
+    ) {
+      return {
+        screen: 'accommodation',
+        message: 'निःशुल्क टेंट सिटी, रैन बसेरा एवं धर्मशाला की सूची खोली जा रही है।',
+        recognized: true,
+      };
+    }
+
+    // 6. Puja Samagri rates / Free Camps (incl. Magahi/Bhojpuri)
+    if (
+      raw.includes('सूप') ||
+      raw.includes('दउरा') ||
+      raw.includes('सामग्री') ||
+      raw.includes('नारियल') ||
+      raw.includes('दूध') ||
+      raw.includes('दाम') ||
+      raw.includes('भाव') ||
+      raw.includes('रेट') ||
+      raw.includes('प्रसाद')
+    ) {
+      return {
+        screen: 'puja-samagri',
+        message: 'पूजा सामग्री की आधिकारिक दर सूची एवं निःशुल्क शिविर दिखाए जा रहे हैं।',
+        recognized: true,
+      };
+    }
+
+    // 7. Navigation / Search (Hindi, Magahi, Bhojpuri)
     if (
       raw.includes('रास्ता') ||
+      raw.includes('रस्ता') ||
       raw.includes('मार्ग') ||
       raw.includes('मंदिर') ||
+      raw.includes('सूर्य कुंड') ||
+      raw.includes('सूरज कुंड') ||
       raw.includes('खोज') ||
-      raw.includes('कहाँ')
+      raw.includes('कहाँ') ||
+      raw.includes('किधर') ||
+      raw.includes('कन्ने') ||
+      raw.includes('कहवां') ||
+      raw.includes('route') ||
+      raw.includes('mandir')
     ) {
       return {
         screen: 'search',
@@ -176,13 +279,18 @@ class VoiceServiceManager {
       };
     }
 
-    // 2. Medical / Hospital
+    // 8. Medical / Hospital (Hindi, Magahi, Bhojpuri)
     if (
       raw.includes('अस्पताल') ||
       raw.includes('मेडिकल') ||
       raw.includes('डॉक्टर') ||
+      raw.includes('डाक्टर') ||
       raw.includes('दवा') ||
-      raw.includes('इलाज')
+      raw.includes('दवाई') ||
+      raw.includes('इलाज') ||
+      raw.includes('तबीयत') ||
+      raw.includes('doctor') ||
+      raw.includes('hospital')
     ) {
       return {
         screen: 'medical',
@@ -191,10 +299,11 @@ class VoiceServiceManager {
       };
     }
 
-    // 3. Toilet
+    // 9. Toilet
     if (
       raw.includes('शौचालय') ||
       raw.includes('टॉयलेट') ||
+      raw.includes('लैट्रिन') ||
       raw.includes('toilet') ||
       raw.includes('बाथरूम')
     ) {
@@ -205,12 +314,14 @@ class VoiceServiceManager {
       };
     }
 
-    // 4. Water
+    // 10. Water
     if (
       raw.includes('पानी') ||
       raw.includes('जल') ||
       raw.includes('पेयजल') ||
-      raw.includes('प्यास')
+      raw.includes('प्यास') ||
+      raw.includes('पीये') ||
+      raw.includes('water')
     ) {
       return {
         screen: 'water',
@@ -219,12 +330,13 @@ class VoiceServiceManager {
       };
     }
 
-    // 5. Family
+    // 11. Family
     if (
       raw.includes('परिवार') ||
       raw.includes('फैमिली') ||
       raw.includes('सदस्य') ||
-      raw.includes('घर वाले')
+      raw.includes('घर वाले') ||
+      raw.includes('family')
     ) {
       return {
         screen: 'family',
@@ -233,12 +345,13 @@ class VoiceServiceManager {
       };
     }
 
-    // 6. Help / Sahayata
+    // 12. Help / Sahayata
     if (
       raw.includes('सहायता') ||
       raw.includes('मदद') ||
       raw.includes('हेल्प') ||
-      raw.includes('कंट्रोल')
+      raw.includes('कंट्रोल') ||
+      raw.includes('help')
     ) {
       return {
         screen: 'help',
@@ -247,12 +360,13 @@ class VoiceServiceManager {
       };
     }
 
-    // 7. My Location / Map
+    // 13. My Location / Map
     if (
       raw.includes('स्थान') ||
       raw.includes('नक्शा') ||
       raw.includes('मैप') ||
-      raw.includes('लोकेशन')
+      raw.includes('लोकेशन') ||
+      raw.includes('map')
     ) {
       return {
         screen: 'map',
@@ -261,8 +375,8 @@ class VoiceServiceManager {
       };
     }
 
-    // 8. Parking
-    if (raw.includes('पार्किंग') || raw.includes('गाड़ी') || raw.includes('वाहन')) {
+    // 14. Parking
+    if (raw.includes('पार्किंग') || raw.includes('गाड़ी') || raw.includes('वाहन') || raw.includes('parking')) {
       return {
         screen: 'parking',
         message: 'वाहन पड़ाव (पार्किंग स्थल) की स्थिति खोली जा रही है।',
@@ -270,12 +384,15 @@ class VoiceServiceManager {
       };
     }
 
-    // 9. Shuttle
+    // 15. Shuttle
     if (
       raw.includes('शटल') ||
       raw.includes('रिक्शा') ||
       raw.includes('ई-रिक्शा') ||
-      raw.includes('गाड़ी सेवा')
+      raw.includes('बस') ||
+      raw.includes('ऑटो') ||
+      raw.includes('गाड़ी सेवा') ||
+      raw.includes('shuttle')
     ) {
       return {
         screen: 'shuttle',
@@ -284,12 +401,16 @@ class VoiceServiceManager {
       };
     }
 
-    // 10. Lost & Found
+    // 16. Lost & Found (incl. Magahi/Bhojpuri)
     if (
       raw.includes('खोया') ||
       raw.includes('पाया') ||
+      raw.includes('खो गइल') ||
+      raw.includes('भुला') ||
+      raw.includes('बिछड़') ||
       raw.includes('लापता') ||
-      raw.includes('सामान')
+      raw.includes('सामान') ||
+      raw.includes('lost')
     ) {
       return {
         screen: 'lost-found',
@@ -298,13 +419,15 @@ class VoiceServiceManager {
       };
     }
 
-    // 11. Emergency / Police
+    // 17. Emergency / Police
     if (
       raw.includes('आपात') ||
       raw.includes('पुलिस') ||
       raw.includes('खतरा') ||
       raw.includes('इमरजेंसी') ||
-      raw.includes('sos')
+      raw.includes('बचा') ||
+      raw.includes('sos') ||
+      raw.includes('emergency')
     ) {
       return {
         screen: 'emergency',
@@ -315,7 +438,8 @@ class VoiceServiceManager {
 
     // Default unrecognized
     return {
-      message: 'यह command अभी उपलब्ध नहीं है। उपलब्ध: "रास्ता दिखाओ", "पास का अस्पताल", "पानी", "शौचालय", "मेरा परिवार", "सहायता"।',
+      message:
+        'यह command अभी उपलब्ध नहीं है। आप बोल सकते हैं: "सूर्य कुंड का रास्ता", "डॉक्टर का कैंप", "पानी", "रैन बसेरा", "लाइव दर्शन", "सामान का भाव", "खोया बच्चा" या "इमरजेंसी"।',
       recognized: false,
     };
   }

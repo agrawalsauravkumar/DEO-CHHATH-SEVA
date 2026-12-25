@@ -11,7 +11,7 @@ export const ChhathSafetySection: React.FC = () => {
   const { navigate } = useApp();
 
   return (
-    <section aria-label="छठ सुरक्षा एवं सहायता" className="space-y-3 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <section aria-label="छठ सुरक्षा एवं सहायता" className="space-y-3.5 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
@@ -28,7 +28,7 @@ export const ChhathSafetySection: React.FC = () => {
       </div>
 
       {/* Safety Matrix Cards */}
-      <div className="bg-white border-2 border-stone-200 rounded-3xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-amber-300/60 rounded-3xl p-4 sm:p-6 shadow-md space-y-4">
         {/* Emergency SOS Banner (Red preserved exclusively for SOS) */}
         <div className="p-3.5 bg-gradient-to-r from-red-600 to-rose-700 text-white rounded-2xl flex items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-3">
@@ -53,7 +53,7 @@ export const ChhathSafetySection: React.FC = () => {
         </div>
 
         {/* 6 Category Safety & Assistance Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
           {/* 1. Women Assistance */}
           <button
             onClick={() => navigate('help')}

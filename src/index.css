@@ -267,9 +267,13 @@ img {
 }
 
 .home-content {
-  width: min(100%, 64rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  width: 100%;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem 0.9rem calc(7rem + env(safe-area-inset-bottom));
+  padding: 1.15rem 1rem calc(8.5rem + env(safe-area-inset-bottom));
 }
 
 .welcome-panel {
@@ -500,12 +504,12 @@ img {
 }
 
 .home-services {
-  margin-top: 1.15rem;
-  padding: 1rem;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(141, 110, 99, 0.2);
+  margin-top: 0;
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(217, 164, 65, 0.28);
   border-radius: 1.5rem;
-  box-shadow: 0 8px 22px rgba(6, 59, 92, 0.06);
+  box-shadow: 0 10px 28px rgba(6, 59, 92, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .home-section-heading {
@@ -557,19 +561,19 @@ img {
 .home-service-card {
   display: flex;
   min-width: 0;
-  min-height: 124px;
+  min-height: 128px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: 0.9rem;
+  padding: 1rem 1.05rem;
   text-align: left;
   background: #FFFFFF;
-  border: 1.5px solid rgba(255, 213, 79, 0.75);
-  border-radius: 1.15rem;
-  box-shadow: 0 4px 16px rgba(7, 59, 120, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(217, 164, 65, 0.35);
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 18px rgba(7, 59, 120, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
   cursor: pointer;
-  scroll-margin-bottom: calc(7rem + env(safe-area-inset-bottom));
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  scroll-margin-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .home-service-card:hover {
@@ -620,19 +624,19 @@ img {
 .home-emergency-action {
   display: flex;
   width: 100%;
-  min-height: 74px;
+  min-height: 76px;
   align-items: center;
-  gap: 0.85rem;
-  margin-top: 0.95rem;
-  padding: 0.85rem 1.1rem;
+  gap: 0.9rem;
+  margin-top: 0;
+  padding: 0.95rem 1.2rem;
   color: #FFFFFF;
   background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
-  border: 2px solid #EF5350;
-  border-radius: 1.25rem;
-  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.32);
+  border: 1.5px solid rgba(254, 202, 202, 0.55);
+  border-radius: 1.35rem;
+  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.28);
   text-align: left;
   cursor: pointer;
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .home-emergency-action:hover {
@@ -701,27 +705,35 @@ img {
 .home-secondary-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-  margin-top: 0.85rem;
+  gap: 0.75rem;
+  margin-top: 0;
 }
 
 .home-secondary-actions button {
   display: flex;
-  min-height: 68px;
+  min-height: 72px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  padding: 0.5rem 0.25rem;
-  color: var(--chhath-deep-river-blue);
+  gap: 0.3rem;
+  padding: 0.75rem 0.5rem;
+  color: var(--chhath-royal-blue);
   background: var(--chhath-white);
-  border: 1px solid rgba(6, 59, 92, 0.14);
-  border-radius: 1rem;
-  font-size: 0.82rem;
+  border: 1px solid rgba(7, 59, 120, 0.14);
+  border-radius: 1.15rem;
+  box-shadow: 0 4px 14px rgba(7, 59, 120, 0.04);
+  font-size: 0.84rem;
   line-height: 1.3;
   font-weight: 800;
   cursor: pointer;
-  scroll-margin-bottom: calc(7rem + env(safe-area-inset-bottom));
+  scroll-margin-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.home-secondary-actions button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(217, 164, 65, 0.65);
+  box-shadow: 0 8px 20px rgba(7, 59, 120, 0.08);
 }
 
 .home-secondary-actions button span:first-child {
@@ -735,18 +747,26 @@ img {
 .home-announcements-link {
   display: flex;
   width: 100%;
-  min-height: 70px;
+  min-height: 72px;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.85rem;
-  padding: 0.75rem 0.9rem;
-  color: var(--chhath-deep-river-blue);
+  gap: 0.85rem;
+  margin-top: 0;
+  padding: 0.9rem 1.1rem;
+  color: var(--chhath-royal-blue);
   background: var(--chhath-white);
-  border: 1px solid rgba(6, 59, 92, 0.14);
-  border-radius: 1rem;
+  border: 1px solid rgba(7, 59, 120, 0.14);
+  border-radius: 1.15rem;
+  box-shadow: 0 4px 14px rgba(7, 59, 120, 0.04);
   text-align: left;
   cursor: pointer;
-  scroll-margin-bottom: calc(7rem + env(safe-area-inset-bottom));
+  scroll-margin-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.home-announcements-link:hover {
+  transform: translateY(-1px);
+  border-color: rgba(217, 164, 65, 0.65);
+  box-shadow: 0 8px 20px rgba(7, 59, 120, 0.08);
 }
 
 .home-announcements-link > span:first-child {
@@ -770,16 +790,21 @@ img {
 
 @media (min-width: 640px) {
   .home-content {
-    padding: 1.25rem 1.25rem calc(7rem + env(safe-area-inset-bottom));
+    gap: 1.65rem;
+    padding: 1.5rem 1.5rem calc(8.5rem + env(safe-area-inset-bottom));
+  }
+
+  .home-services {
+    padding: 1.5rem;
   }
 
   .home-service-grid {
-    gap: 0.8rem;
+    gap: 1rem;
   }
 
   .home-service-card {
-    min-height: 120px;
-    padding: 1rem;
+    min-height: 128px;
+    padding: 1.15rem;
   }
 }
 
@@ -800,27 +825,21 @@ img {
   }
 }
 
-/* Desktop & Wide Viewport Experience: Spacious, elegant layout utilizing available width */
+/* Desktop & Wide Viewport Experience: Spacious, balanced layout preserving narrow inner containers */
 @media (min-width: 1024px) {
   .app-shell {
     width: 100%;
     max-width: 72rem;
     margin-inline: auto;
     border-inline: 1px solid rgba(255, 181, 46, 0.35);
-    box-shadow: 0 4px 30px rgba(6, 59, 92, 0.08);
-  }
-
-  .app-shell main {
-    width: 100%;
-    max-width: 100%;
-    margin-inline: auto;
+    box-shadow: 0 8px 40px rgba(6, 59, 92, 0.08);
   }
 
   .app-shell nav[aria-label="मुख्य नेविगेशन"] {
     max-width: 38rem;
     margin-inline: auto;
-    border-radius: 1.25rem 1.25rem 0 0;
-    box-shadow: 0 -8px 30px rgba(6, 59, 92, 0.15);
+    border-radius: 1.35rem 1.35rem 0 0;
+    box-shadow: 0 -8px 32px rgba(6, 59, 92, 0.16);
   }
 
   .home-brand-header__top,
@@ -830,18 +849,19 @@ img {
   }
 
   .home-content {
+    gap: 1.85rem;
     width: 100%;
     max-width: 68rem;
-    padding-inline: 1.5rem;
+    padding: 1.75rem 2rem calc(8.75rem + env(safe-area-inset-bottom));
   }
 
   .home-service-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1.1rem;
   }
 
   .home-secondary-actions {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0.9rem;
   }
 }

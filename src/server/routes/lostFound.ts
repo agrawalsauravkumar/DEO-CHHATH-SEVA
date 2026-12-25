@@ -52,6 +52,24 @@ lostFoundRouter.get('/', asyncHandler(async (req, res) => {
   });
 }));
 
+// 1b. Admin List of ALL Reports (including SUBMITTED / UNDER_REVIEW with full details)
+lostFoundRouter.get(
+  '/admin',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'HELP_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const type = req.query.type as string | undefined;
+    if (type && !isLostFoundType(type)) {
+      return res.status(400).json({ error: 'Valid lost-and-found report type required' });
+    }
+    const reports = await repository.getLostFoundReports(type);
+    return res.json({
+      total: reports.length,
+      reports,
+    });
+  })
+);
+
 // 2. Submit New Report
 lostFoundRouter.post('/', requirePersistentDatabase, asyncHandler(async (req, res) => {
   const body = req.body as Record<string, unknown> | null;

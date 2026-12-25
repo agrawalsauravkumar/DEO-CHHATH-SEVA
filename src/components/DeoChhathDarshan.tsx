@@ -97,7 +97,7 @@ export const DeoChhathDarshan: React.FC = () => {
   ];
 
   return (
-    <section aria-label="देव छठ दर्शन एवं प्रामाणिक इतिहास" className="space-y-3.5 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <section aria-label="देव छठ दर्शन एवं प्रामाणिक इतिहास" className="space-y-4 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
         <div className="flex items-center gap-2.5">
@@ -154,13 +154,13 @@ export const DeoChhathDarshan: React.FC = () => {
 
       {/* TAB 1: AUTHENTIC PHOTOGRAPHIC GALLERY */}
       {activeTab === 'PHOTOS' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           {galleryItems.map((item) => {
             const ActionIcon = item.actionIcon;
             return (
               <div
                 key={item.id}
-                className="group bg-[#FFFDF8] rounded-3xl overflow-hidden border-2 border-amber-300/80 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+                className="group bg-[#FFFDF8] rounded-3xl overflow-hidden border border-amber-300/70 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
               >
                 {/* Image Container */}
                 <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-stone-900">

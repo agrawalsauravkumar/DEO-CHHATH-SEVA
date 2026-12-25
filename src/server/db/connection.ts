@@ -14,7 +14,7 @@ const __dirname = path.dirname(__filename);
 export interface DatabaseStatus {
   engine: 'PostgreSQL + PostGIS';
   isConfigured: boolean;
-  connectionState: 'CONNECTED' | 'STANDBY_LOCAL_FALLBACK' | 'ERROR';
+  connectionState: 'CONNECTED' | 'NOT_CONFIGURED' | 'ERROR';
   databaseUrlMasked?: string;
   hasPostGIS: boolean;
   activePoolSize: number;
@@ -22,31 +22,46 @@ export interface DatabaseStatus {
   error?: string;
 }
 
+export class DatabaseUnavailableError extends Error {
+  readonly status = 503;
+
+  constructor() {
+    super('Persistent database is unavailable.');
+    this.name = 'DatabaseUnavailableError';
+  }
+}
+
 let pool: Pool | null = null;
 let isConnected = false;
 let hasPostGisExtension = false;
 let connectionError: string | undefined;
 
-const databaseUrl = process.env.DATABASE_URL;
+const directDatabaseUrl = process.env.DATABASE_URL?.trim();
+const pooledDatabaseUrl = process.env.DATABASE_URL_POOLED?.trim();
+const databaseUrl = pooledDatabaseUrl || directDatabaseUrl;
+const isUsableDatabaseUrl = (value: string | undefined): value is string =>
+  !!value && !/placeholder|change.?me|example|replace|generate|my_/i.test(value);
+const sslForDatabaseUrl = (value: string): { rejectUnauthorized: true } | undefined =>
+  process.env.NODE_ENV === 'production' && !/localhost/i.test(value)
+    ? { rejectUnauthorized: true }
+    : undefined;
 
-if (databaseUrl && !databaseUrl.includes('placeholder_password')) {
+if (isUsableDatabaseUrl(databaseUrl)) {
   try {
     pool = new Pool({
       connectionString: databaseUrl,
-      ssl: process.env.NODE_ENV === 'production' && !databaseUrl.includes('localhost')
-        ? { rejectUnauthorized: true }
-        : undefined,
+      ssl: sslForDatabaseUrl(databaseUrl),
       max: 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
     });
 
-    pool.on('error', (err) => {
-      console.warn('⚠️ [PostgreSQL Pool Warning]:', err.message);
+    pool.on('error', () => {
+      console.warn('⚠️ [PostgreSQL Pool Warning]: Database connection error.');
     });
-  } catch (err: any) {
-    connectionError = err.message;
-    console.warn('⚠️ [PostgreSQL Init Notice]: Using robust local dataset store.', err.message);
+  } catch {
+    connectionError = 'Database connection unavailable';
+    console.warn('⚠️ [PostgreSQL Init Notice]: Database connection could not be initialized.');
   }
 }
 
@@ -56,13 +71,33 @@ if (databaseUrl && !databaseUrl.includes('placeholder_password')) {
 export async function initializeDatabase(): Promise<DatabaseStatus> {
   if (!pool) {
     if (process.env.NODE_ENV === 'production') {
-      console.warn('⚠️ [PostgreSQL]: DATABASE_URL is not configured in production environment. Server operating in STANDBY_LOCAL_FALLBACK mode.');
+      console.warn('⚠️ [PostgreSQL]: Database is not configured; production database-backed APIs will be unavailable.');
     }
     return getDatabaseStatus();
   }
 
+  if (
+    process.env.NODE_ENV === 'production' &&
+    pooledDatabaseUrl &&
+    !isUsableDatabaseUrl(directDatabaseUrl)
+  ) {
+    connectionError = 'Direct database URL required for schema initialization';
+    console.error('⚠️ [PostgreSQL]: DATABASE_URL is required alongside DATABASE_URL_POOLED in production.');
+    return getDatabaseStatus();
+  }
+
+  const migrationPool = pooledDatabaseUrl && isUsableDatabaseUrl(directDatabaseUrl)
+    ? new Pool({
+      connectionString: directDatabaseUrl,
+      ssl: sslForDatabaseUrl(directDatabaseUrl),
+      max: 1,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 5000,
+    })
+    : pool;
+
   try {
-    const client = await pool.connect();
+    const client = await migrationPool.connect();
     try {
       // 1. Verify PostGIS extension
       const postgisCheck = await client.query(`
@@ -127,6 +162,12 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
           seed_key VARCHAR(100) PRIMARY KEY,
           seeded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS festival_config (
+          config_key VARCHAR(50) PRIMARY KEY,
+          config_json JSONB NOT NULL,
+          updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+          updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
       `);
 
       isConnected = true;
@@ -137,10 +178,13 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
     }
   } catch (err: any) {
     isConnected = false;
-    connectionError = err.message;
-    console.warn('⚠️ [PostgreSQL]: Database connection or migration notice:', err.message);
-    console.warn('ℹ️ Running in resilient fallback mode.');
+    connectionError = 'Database connection unavailable';
+    console.warn('⚠️ [PostgreSQL]: Database connection or schema initialization failed.');
     return getDatabaseStatus();
+  } finally {
+    if (migrationPool !== pool) {
+      await migrationPool.end();
+    }
   }
 
   return getDatabaseStatus();
@@ -150,7 +194,7 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
  * Returns current database connection and PostGIS status
  */
 export function getDatabaseStatus(): DatabaseStatus {
-  const isConfigured = !!(databaseUrl && !databaseUrl.includes('placeholder_password'));
+  const isConfigured = isUsableDatabaseUrl(databaseUrl);
   let masked = '';
   if (databaseUrl) {
     try {
@@ -168,7 +212,7 @@ export function getDatabaseStatus(): DatabaseStatus {
       ? 'CONNECTED'
       : connectionError
         ? 'ERROR'
-        : 'STANDBY_LOCAL_FALLBACK',
+        : 'NOT_CONFIGURED',
     databaseUrlMasked: isConfigured ? masked : 'Not configured (development-only in-memory fallback)',
     hasPostGIS: hasPostGisExtension,
     activePoolSize: pool ? pool.totalCount : 0,
@@ -183,19 +227,19 @@ export function getDatabaseStatus(): DatabaseStatus {
 export async function executeQuery<T = any>(text: string, params: any[] = []): Promise<T[] | null> {
   if (!pool || !isConnected) {
     if (process.env.NODE_ENV === 'production') {
-      console.warn('⚠️ [PostgreSQL Standby]: Database is not connected; operating in resilient standby fallback mode.');
+      throw new DatabaseUnavailableError();
     }
     return null;
   }
   try {
     const res = await pool.query(text, params);
     return res.rows as T[];
-  } catch (err: any) {
-    console.error('Database query error:', err.message);
+  } catch {
+    console.error('Database query failed.');
     if (process.env.NODE_ENV === 'production') {
       isConnected = false;
-      connectionError = err.message;
+      connectionError = 'Database connection unavailable';
     }
-    throw err;
+    throw new DatabaseUnavailableError();
   }
 }

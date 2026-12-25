@@ -61,7 +61,7 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
       {/* River Ghat Bottom SVG */}
       <footer className="w-full relative z-10 pb-4">
         <p className="text-[11px] text-amber-200/70 font-semibold">
-          देव सूर्य मंदिर व सूर्य कुंड महातीर्थ • कार्तिक महापर्व 2026
+          देव सूर्य मंदिर व सूर्य कुंड महातीर्थ • कार्तिक महापर्व 2027
         </p>
       </footer>
     </div>

@@ -593,6 +593,7 @@ class DataRepository {
   private auditLogs: DbAuditLog[] = [];
   private teamMembers: DbTeamMember[] = [];
   private demoTeamSeeded = false;
+  private festivalConfigCache: import('../../config/festivalConfig').FestivalConfig | null = null;
 
   // ================= USERS & AUTH =================
   public async findUserByPhoneOrUsername(identifier: string): Promise<DbUser | null> {
@@ -1701,6 +1702,105 @@ class DataRepository {
   }
 
   // ================= FESTIVAL CONFIGURATION =================
+  public async getFestivalConfig(): Promise<import('../../config/festivalConfig').FestivalConfig | null> {
+    const rows = await executeQuery<{ config_json: import('../../config/festivalConfig').FestivalConfig; updated_at: string }>(
+      `SELECT config_json, updated_at FROM festival_config WHERE config_key = 'current' LIMIT 1`
+    );
+    if (!rows || !rows[0]) return this.festivalConfigCache;
+    return {
+      ...rows[0].config_json,
+      updatedAt: new Date(rows[0].updated_at).toISOString(),
+    };
+  }
+
+  public async saveFestivalConfig(
+    config: import('../../config/festivalConfig').FestivalConfig,
+    updatedBy?: string
+  ): Promise<import('../../config/festivalConfig').FestivalConfig> {
+    const saved: import('../../config/festivalConfig').FestivalConfig = {
+      ...config,
+      updatedAt: new Date().toISOString(),
+    };
+    const rows = await executeQuery<{ config_json: import('../../config/festivalConfig').FestivalConfig; updated_at: string }>(
+      `INSERT INTO festival_config (config_key, config_json, updated_by, updated_at)
+       VALUES ('current', $1::jsonb, $2, NOW())
+       ON CONFLICT (config_key)
+       DO UPDATE SET config_json = EXCLUDED.config_json,
+                     updated_by = EXCLUDED.updated_by,
+                     updated_at = NOW()
+       RETURNING config_json, updated_at`,
+      [JSON.stringify(saved), updatedBy || null]
+    );
+    if (!rows || !rows[0]) {
+      this.festivalConfigCache = saved;
+      return saved;
+    }
+    return {
+      ...rows[0].config_json,
+      updatedAt: new Date(rows[0].updated_at).toISOString(),
+    };
+  }
+
+  public async getFamilyGroupSummary(): Promise<{ activeGroups: number; totalMembers: number }> {
+    const groupRows = await executeQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM family_groups`
+    );
+    const memberRows = await executeQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM family_members`
+    );
+    if (groupRows !== null && memberRows !== null) {
+      return {
+        activeGroups: Number(groupRows[0]?.count || 0),
+        totalMembers: Number(memberRows[0]?.count || 0),
+      };
+    }
+    return {
+      activeGroups: this.familyGroups.length,
+      totalMembers: this.familyMembers.length,
+    };
+  }
+
+  public async createRouteAlert(alert: DbRouteAlert): Promise<DbRouteAlert> {
+    const rows = await executeQuery<DbRouteAlert>(
+      `INSERT INTO route_alerts (
+         id, announcement_id, type, title, road_name, reason, affected_area,
+         latitude, longitude, radius_meters, start_time, end_time,
+         alternative_route_available, alternative_route_advice, is_active, is_verified
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6, $7,
+         $8, $9, $10, $11, $12,
+         $13, $14, $15, $16
+       )
+       RETURNING id, announcement_id AS "announcementId", type, title,
+         road_name AS "roadName", reason, affected_area AS "affectedArea",
+         latitude, longitude, radius_meters AS "radiusMeters", start_time AS "startTime",
+         end_time AS "endTime", alternative_route_available AS "alternativeRouteAvailable",
+         alternative_route_advice AS "alternativeRouteAdvice", is_active AS "isActive",
+         is_verified AS "isVerified"`,
+      [
+        alert.id,
+        alert.announcementId,
+        alert.type,
+        alert.title,
+        alert.roadName,
+        alert.reason,
+        alert.affectedArea,
+        alert.latitude,
+        alert.longitude,
+        alert.radiusMeters ?? 350,
+        alert.startTime || null,
+        alert.endTime || null,
+        alert.alternativeRouteAvailable,
+        alert.alternativeRouteAdvice || null,
+        alert.isActive,
+        alert.isVerified,
+      ]
+    );
+    if (rows?.[0]) return rows[0];
+    const parent = this.announcements.find((a) => a.id === alert.announcementId);
+    if (parent) parent.routeAlert = alert;
+    return alert;
+  }
 }
 
 export const repository = new DataRepository();

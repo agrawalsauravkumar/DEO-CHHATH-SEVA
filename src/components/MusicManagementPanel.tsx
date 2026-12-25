@@ -222,8 +222,15 @@ export const MusicManagementPanel: React.FC<MusicManagementPanelProps> = ({ noti
     try {
       let finalAudioUrl = audioUrl.trim();
 
-      // If a file was uploaded, convert to data URL or object URL
+      // Guard against browser localStorage (~5MB) quota overflow from base64 audio blobs
       if (audioFile) {
+        if (audioFile.size > 1.5 * 1024 * 1024) {
+          setFormError(
+            'ब्राउज़र स्टोरेज सीमा के कारण 1.5 MB से बड़ी MP3 फ़ाइल सीधे लोकल सेव नहीं हो सकती। कृपया फ़ाइल को CDN/सर्वर पर अपलोड करके सीधा HTTPS MP3 URL दर्ज करें।'
+          );
+          setIsSubmitting(false);
+          return;
+        }
         finalAudioUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result as string);
@@ -317,6 +324,14 @@ export const MusicManagementPanel: React.FC<MusicManagementPanelProps> = ({ noti
         onEnded={() => setIsPlayingPreview(false)}
         onPause={() => setIsPlayingPreview(false)}
       />
+
+      {/* Storage Honesty Banner */}
+      <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl p-3 text-xs font-medium flex items-start gap-2">
+        <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <span>
+          <strong>ध्यान दें:</strong> अभी इस पैनल में जोड़े गए कस्टम गीत केवल इसी ब्राउज़र (`localStorage`) में सहेजे जाते हैं। सभी श्रद्धालुओं तक पहुँचाने हेतु ऑडियो फ़ाइलों को CDN/रिपॉज़िटरी में होस्ट कर HTTPS URL जोड़ें। (बड़ी फ़ाइलों के लिए 1.5 MB से कम या बाहरी HTTPS URL उपयोग करें।)
+        </span>
+      </div>
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-[#0B132B] via-[#111A35] to-[#070B19] text-white p-5 rounded-2xl border border-amber-500/40 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

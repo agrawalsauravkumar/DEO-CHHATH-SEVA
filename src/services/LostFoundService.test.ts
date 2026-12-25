@@ -33,7 +33,8 @@ test('LostFoundService creates a report locally and retrieves it correctly', () 
   });
 
   assert.ok(report.id, 'Report ID must exist');
-  assert.match(report.reportId, /^LF-2026-\d{6}$/, 'Report reference must match LF-2026-XXXXXX');
+  const currentYear = new Date().getUTCFullYear();
+  assert.match(report.reportId, new RegExp(`^LF-${currentYear}-\\d{6}$`), `Report reference must match LF-${currentYear}-XXXXXX`);
   assert.equal(report.status, 'SUBMITTED');
 
   const all = LostFoundService.getAllReports();

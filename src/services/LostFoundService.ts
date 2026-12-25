@@ -30,6 +30,7 @@ const getStorage = (): Storage | null => {
 
 class LostFoundServiceManager {
   private currentUserId: string;
+  private adminReports: LostFoundReport[] = [];
 
   constructor() {
     this.currentUserId = this.initUserId();
@@ -76,7 +77,7 @@ class LostFoundServiceManager {
     photoUrl?: string;
   }): LostFoundReport {
     const randomSuffix = Math.floor(100000 + Math.random() * 900000).toString();
-    const reportId = `LF-2026-${randomSuffix}`;
+    const reportId = `LF-${new Date().getUTCFullYear()}-${randomSuffix}`;
 
     const newReport: LostFoundReport = {
       id: 'rep_' + Date.now(),
@@ -215,6 +216,80 @@ class LostFoundServiceManager {
 
   public getAllPublicReports(): LostFoundReport[] {
     return this.getPublicReports();
+  }
+
+  public getAdminReports(): LostFoundReport[] {
+    return [...this.adminReports];
+  }
+
+  public async syncAdminReports(): Promise<LostFoundReport[]> {
+    const res = await apiRequest<{
+      reports: Array<{
+        id: string;
+        reportId: string;
+        type: LostFoundType;
+        category: string;
+        title: string;
+        description: string;
+        locationName: string;
+        latitude?: number;
+        longitude?: number;
+        contactName?: string;
+        contactPhone?: string;
+        identifyingFeatures?: string;
+        photoUrl?: string;
+        status: LostFoundStatus;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>('/api/lost-found/admin', {}, true, 'admin');
+
+    this.adminReports = (res.reports || []).map((r) => ({
+      id: r.id,
+      reportId: r.reportId,
+      type: r.type,
+      category: r.category,
+      title: r.title,
+      description: r.description,
+      location: r.locationName || 'देव मेला क्षेत्र',
+      latitude: r.latitude,
+      longitude: r.longitude,
+      createdBy: 'server',
+      contactName: r.contactName,
+      contactPhone: r.contactPhone,
+      identifyingFeatures: r.identifyingFeatures,
+      photoUrl: r.photoUrl,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      status: r.status,
+      verificationStatus: r.status === 'RESOLVED' || r.status === 'MATCH_FOUND' ? 'VERIFIED' : 'PENDING',
+    }));
+    return this.getAdminReports();
+  }
+
+  public async updateReportStatusOnServer(
+    id: string,
+    status: LostFoundStatus
+  ): Promise<LostFoundReport> {
+    const updated = await apiRequest<{
+      id: string;
+      reportId: string;
+      status: LostFoundStatus;
+      updatedAt: string;
+    }>(
+      `/api/lost-found/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      },
+      true,
+      'admin'
+    );
+    this.adminReports = this.adminReports.map((r) =>
+      r.id === id ? { ...r, status: updated.status, updatedAt: updated.updatedAt } : r
+    );
+    this.updateReportStatus(id, updated.status);
+    return this.adminReports.find((r) => r.id === id) as LostFoundReport;
   }
 
   public updateReportStatus(reportId: string, status: LostFoundStatus): boolean {

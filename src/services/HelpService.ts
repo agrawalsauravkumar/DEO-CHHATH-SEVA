@@ -102,7 +102,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-01',
     name: 'राहुल कुमार (सेवा दल प्रमुख)',
-    volunteerId: 'NXG-DEO-2026-01',
+    volunteerId: 'NXG-DEO-2027-01',
     serviceArea: 'सूर्य मंदिर पूर्वी द्वार एवं गर्भगृह कतार',
     verified: true,
     active: true,
@@ -113,7 +113,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-02',
     name: 'अमित कुमार सिंह',
-    volunteerId: 'NXG-DEO-2026-08',
+    volunteerId: 'NXG-DEO-2027-08',
     serviceArea: 'सूर्य कुंड घाट 1 एवं 2',
     verified: true,
     active: true,
@@ -124,7 +124,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-03',
     name: 'पूजा कुमारी',
-    volunteerId: 'NXG-DEO-2026-14',
+    volunteerId: 'NXG-DEO-2027-14',
     serviceArea: 'महिला सहायता व खोया-पाया केंद्र',
     verified: true,
     active: true,
@@ -135,7 +135,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-04',
     name: 'विकास रंजन',
-    volunteerId: 'NXG-DEO-2026-22',
+    volunteerId: 'NXG-DEO-2027-22',
     serviceArea: 'P2 कॉलेज शटल पड़ाव',
     verified: true,
     active: true,

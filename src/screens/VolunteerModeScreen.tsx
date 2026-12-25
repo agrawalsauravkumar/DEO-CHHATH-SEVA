@@ -6,6 +6,7 @@ import { HelpService } from '../services/HelpService';
 import { LocationService } from '../services/LocationService';
 import { Volunteer, HelpRequest, LocationItem } from '../types';
 import { DeoMap } from '../components/DeoMap';
+import { VolunteerIdCard } from '../components/VolunteerIdCard';
 import {
   ShieldCheck,
   MapPin,
@@ -206,7 +207,7 @@ export const VolunteerModeScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="⚡ Volunteer Mode Dashboard" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
@@ -283,6 +284,8 @@ export const VolunteerModeScreen: React.FC = () => {
         </div>
 
         {/* Queue Navigation Tabs: 4 Tabs */}
+        {volunteer && <VolunteerIdCard volunteer={volunteer} />}
+
         <div className="grid grid-cols-4 gap-1 bg-stone-200/80 p-1 rounded-2xl text-xs font-bold">
           <button
             onClick={() => setActiveTab('NEW')}

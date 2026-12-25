@@ -25,11 +25,11 @@ export const ChhathFloatingSOS: React.FC = () => {
   return (
     <>
       {/* Floating SOS Trigger Button */}
-      <div className="fixed bottom-20 right-3.5 z-40 select-none font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <div className="fixed bottom-[calc(5.1rem+env(safe-area-inset-bottom))] right-4 lg:right-[max(1.25rem,calc((100vw-72rem)/2+1.25rem))] z-40 select-none font-['Noto_Sans_Devanagari','Inter',sans-serif]">
         <button
           onClick={() => setShowQuickModal(true)}
           aria-label="24x7 आपातकालीन सहायता (Emergency SOS)"
-          className="group relative flex items-center gap-1.5 pl-3 pr-3.5 py-2 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white font-black text-xs shadow-[0_8px_25px_rgba(220,38,38,0.5)] border-2 border-[#FFD54F] active:scale-95 transition-all hover:brightness-110"
+          className="group relative flex items-center gap-1.5 pl-3.5 pr-4 py-2.5 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white font-black text-xs shadow-[0_8px_28px_rgba(185,28,28,0.42)] border border-[#FFD54F]/90 active:scale-95 transition-all hover:brightness-110"
         >
           <span className="relative flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-80" />

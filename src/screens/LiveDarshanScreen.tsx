@@ -6,6 +6,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
+import { FestivalConfigService } from '../services/FestivalConfigService';
 import {
   Sparkles,
   Volume2,
@@ -70,9 +71,24 @@ export const LiveDarshanScreen: React.FC = () => {
   const [diyaLit, setDiyaLit] = useState(false);
   const [flowerShower, setFlowerShower] = useState(false);
   const [flowerPetals, setFlowerPetals] = useState<{ id: number; left: number; delay: number }[]>([]);
-  const [jaiCount, setJaiCount] = useState(38420);
+  const [jaiCount, setJaiCount] = useState(0);
   const [userCheered, setUserCheered] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [liveStreamUrl, setLiveStreamUrl] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    FestivalConfigService.fetchPublicConfig()
+      .then((cfg) => {
+        if (active && cfg.liveStreamUrl) {
+          setLiveStreamUrl(cfg.liveStreamUrl);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -205,7 +221,7 @@ export const LiveDarshanScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#07131D] text-slate-100 pb-28 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[#07131D] text-slate-100 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="देव सूर्य मंदिर लाइव दर्शन" showBack />
 
       {/* Flower Shower Animation Layer */}
@@ -227,7 +243,7 @@ export const LiveDarshanScreen: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-5">
+      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-5 sm:p-6 space-y-6">
         {/* Live Status Header */}
         <div className="flex items-center justify-between bg-gradient-to-r from-amber-500/20 via-sky-500/10 to-transparent p-3 rounded-2xl border border-amber-500/30">
           <div className="flex items-center gap-2.5">
@@ -237,10 +253,13 @@ export const LiveDarshanScreen: React.FC = () => {
             </span>
             <div>
               <p className="text-xs font-black text-white flex items-center gap-1.5">
-                सीधा प्रसारण • देवार्क धाम, औरंगाबाद
+                {liveStreamUrl ? 'सीधा प्रसारण • देवार्क धाम, औरंगाबाद' : 'दर्शन झलक • देवार्क धाम, औरंगाबाद'}
               </p>
               <p className="text-[10px] text-amber-300 font-bold">
-                आज {jaiCount.toLocaleString('hi-IN')} श्रद्धालुओं ने दर्शन लाभ प्राप्त किया
+                {liveStreamUrl
+                  ? 'एडमिन पैनल से लाइव स्ट्रीम सक्रिय है'
+                  : 'डिजिटल ई-पूजा सक्रिय • लाइव स्ट्रीम लिंक एडमिन पैनल से जोड़ा जा सकता है'}
+                {jaiCount > 0 ? ` • आपका नमन: ${jaiCount}` : ''}
               </p>
             </div>
           </div>
@@ -256,29 +275,41 @@ export const LiveDarshanScreen: React.FC = () => {
 
         {/* Video Player / Sacred Darshan Screen */}
         <div className="relative rounded-3xl overflow-hidden border-2 border-amber-400/80 shadow-2xl bg-black aspect-video flex items-center justify-center">
-          {/* Authentic Deo Sun Temple Heritage Video / Visual */}
-          {activeCamera === 'TEMPLE' && (
-            <img
-              src="/images/chhath/deo-sun-temple.jpg"
-              alt="देव सूर्य मंदिर मुख्य गर्भगृह"
-              className="w-full h-full object-cover"
+          {liveStreamUrl ? (
+            <iframe
+              src={liveStreamUrl}
+              title="देव सूर्य मंदिर लाइव दर्शन"
+              className="w-full h-full border-0"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
             />
-          )}
+          ) : (
+            <>
+              {/* Authentic Deo Sun Temple Heritage Visual */}
+              {activeCamera === 'TEMPLE' && (
+                <img
+                  src="/images/chhath/deo-sun-temple.jpg"
+                  alt="देव सूर्य मंदिर मुख्य गर्भगृह"
+                  className="w-full h-full object-cover"
+                />
+              )}
 
-          {activeCamera === 'KUND' && (
-            <img
-              src="/images/chhath/surya-kund-arghya.jpg"
-              alt="सूर्य कुंड महातीर्थ पावन घाट"
-              className="w-full h-full object-cover"
-            />
-          )}
+              {activeCamera === 'KUND' && (
+                <img
+                  src="/images/chhath/surya-kund-arghya.jpg"
+                  alt="सूर्य कुंड महातीर्थ पावन घाट"
+                  className="w-full h-full object-cover"
+                />
+              )}
 
-          {activeCamera === 'AARTI' && (
-            <img
-              src="/images/chhath/sandhya-arghya.jpg"
-              alt="सांध्य व उषा महाआरती"
-              className="w-full h-full object-cover"
-            />
+              {activeCamera === 'AARTI' && (
+                <img
+                  src="/images/chhath/sandhya-arghya.jpg"
+                  alt="सांध्य व उषा महाआरती"
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </>
           )}
 
           {/* Diya Overlay when lit */}

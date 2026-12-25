@@ -411,6 +411,26 @@ class AnnouncementServiceManager {
   }
 
   // Admin / Simulator capabilities for verification testing (Req 13)
+  public async createRouteAlert(input: {
+    title: string;
+    type: RouteAlert['type'];
+    roadName: string;
+    reason: string;
+    affectedArea?: string;
+    alternativeRouteAdvice?: string;
+    latitude?: number;
+    longitude?: number;
+    startTime?: string;
+    endTime?: string;
+  }): Promise<RouteAlert> {
+    const res = await apiRequest<{ success: boolean; alert: RouteAlert }>('/api/announcements/route-alerts', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }, true);
+    await this.syncAnnouncements(true);
+    return res.alert;
+  }
+
   public async toggleRouteAlert(alertId: string, active: boolean): Promise<void> {
     await apiRequest(`/api/announcements/route-alerts/${encodeURIComponent(alertId)}`, {
       method: 'PATCH',

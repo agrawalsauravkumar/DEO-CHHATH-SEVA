@@ -36,7 +36,7 @@ export const SettingsScreen: React.FC = () => {
   } = useApp();
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="ऐप सेटिंग्स" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
@@ -196,7 +196,7 @@ export const SettingsScreen: React.FC = () => {
         {/* App Version Info & Location Availability */}
         <div className="text-center text-xs text-stone-500 pt-3 space-y-3">
           <div className="space-y-1">
-            <p className="font-bold text-stone-700">DEO CHHATH SEVA • v1.4.0 (Mela 2026)</p>
+            <p className="font-bold text-stone-700">DEO CHHATH SEVA • v1.5.0 (Mela 2027)</p>
             <p className="font-bold text-amber-900">NEXTGEN DEVBHOOMI FOUNDATION</p>
             <p className="text-[11px] text-stone-400">“रास्ता भी • सहायता भी • सेवा भी”</p>
           </div>

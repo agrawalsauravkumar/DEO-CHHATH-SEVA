@@ -123,6 +123,89 @@ announcementsRouter.patch(
   })
 );
 
+announcementsRouter.post(
+  '/route-alerts',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'),
+  requirePersistentDatabase,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const {
+      title,
+      type,
+      roadName,
+      reason,
+      affectedArea,
+      alternativeRouteAdvice,
+      latitude,
+      longitude,
+      startTime,
+      endTime,
+    } = req.body ?? {};
+    const validTypes = ['ROUTE_ALERT', 'ROAD_CLOSURE', 'DIVERSION'];
+    const alertType = (
+      typeof type === 'string' && validTypes.includes(type) ? type : 'DIVERSION'
+    ) as 'ROUTE_ALERT' | 'ROAD_CLOSURE' | 'DIVERSION';
+    const lat = Number(latitude ?? 24.6538);
+    const lng = Number(longitude ?? 84.4365);
+    if (
+      typeof title !== 'string' || !title.trim() || title.length > 200 ||
+      typeof roadName !== 'string' || !roadName.trim() || roadName.length > 200 ||
+      typeof reason !== 'string' || !reason.trim() || reason.length > 1000 ||
+      !Number.isFinite(lat) || lat < -90 || lat > 90 ||
+      !Number.isFinite(lng) || lng < -180 || lng > 180
+    ) {
+      return res.status(400).json({ error: 'Valid route alert title, road name, reason, and coordinates are required.' });
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const parentAnnouncement = await repository.createAnnouncement({
+      id: randomUUID(),
+      title: title.trim(),
+      shortDescription: reason.trim(),
+      category: 'ROUTE',
+      priority: alertType === 'ROAD_CLOSURE' ? 'URGENT' : 'IMPORTANT',
+      status: 'PUBLISHED',
+      isVerifiedOfficial: true,
+      source: req.user?.fullName || 'मेला यातायात नियंत्रण कक्ष',
+      publishedAt: now.toISOString(),
+      expiresAt,
+      createdBy: req.user?.id,
+    });
+
+    const alert = await repository.createRouteAlert({
+      id: randomUUID(),
+      announcementId: parentAnnouncement.id,
+      type: alertType,
+      title: title.trim(),
+      roadName: roadName.trim(),
+      reason: reason.trim(),
+      affectedArea: typeof affectedArea === 'string' && affectedArea.trim() ? affectedArea.trim() : roadName.trim(),
+      latitude: lat,
+      longitude: lng,
+      radiusMeters: 350,
+      startTime: typeof startTime === 'string' && startTime.trim() ? startTime.trim() : '05:00 AM',
+      endTime: typeof endTime === 'string' && endTime.trim() ? endTime.trim() : '11:00 PM',
+      alternativeRouteAvailable: Boolean(typeof alternativeRouteAdvice === 'string' && alternativeRouteAdvice.trim()),
+      alternativeRouteAdvice: typeof alternativeRouteAdvice === 'string' ? alternativeRouteAdvice.trim() : undefined,
+      isActive: true,
+      isVerified: true,
+    });
+
+    await repository.logAudit({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'CREATE_ROUTE_ALERT',
+      entity: 'RouteAlert',
+      entityId: alert.id,
+      newValueSummary: `${alert.title} (${alert.roadName})`,
+      ipAddress: req.ip,
+    });
+
+    return res.status(201).json({ success: true, alert, announcement: parentAnnouncement });
+  })
+);
+
 announcementsRouter.patch(
   '/route-alerts/:id',
   requireAuth,

@@ -13,6 +13,7 @@ import {
 import { apiUrl } from '../services/apiUrl';
 import { LostFoundService } from '../services/LostFoundService';
 import { OfflineDataService } from '../services/OfflineDataService';
+import { LostFoundPhotoMatch } from '../components/LostFoundPhotoMatch';
 import {
   Search,
   UserX,
@@ -366,7 +367,7 @@ export const LostFoundScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100/70 pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-stone-100/70 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="खोया-पाया सहायता" showBack />
 
       {/* Toast Notice */}
@@ -445,6 +446,19 @@ export const LostFoundScreen: React.FC = () => {
             📋 दर्ज रिपोर्ट देखें ({allReports.length})
           </button>
         </div>
+
+        {/* ======================================================== */}
+        {/* PHOTO & ATTRIBUTE MATCH HELPER                           */}
+        {/* ======================================================== */}
+        {(currentView === 'MENU' || currentView === 'LIST') && (
+          <LostFoundPhotoMatch
+            reports={allReports}
+            onSelectReport={(report) => {
+              setSelectedReport(report);
+              setCurrentView('DETAIL');
+            }}
+          />
+        )}
 
         {/* ======================================================== */}
         {/* VIEW 1: FOUR LARGE MAIN OPTIONS (Requirement 1)          */}
@@ -1213,7 +1227,7 @@ export const LostFoundScreen: React.FC = () => {
                     `पहचान: ${selectedReport.identifyingFeatures || 'सामान्य'}\n` +
                     `मेला नियंत्रण कक्ष: 112 / 06186-222100`
                   );
-                  window.open(`https://wa.me/?text=${text}`, '_blank');
+                  window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
                 }}
                 className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5"
               >

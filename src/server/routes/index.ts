@@ -27,16 +27,33 @@ import { teamRouter } from './team';
 import { routesRouter } from './routes';
 import { getDatabaseStatus } from '../db/connection';
 import { requirePersistentDatabase } from '../middleware/requirePersistentDatabase';
+import { repository } from '../db/repository';
+import { DEFAULT_FESTIVAL_CONFIG } from '../../config/festivalConfig';
 
 export const apiRouter = Router();
 
 apiRouter.use((req, res, next) => {
   const databaseIndependentRequest =
-    (req.method === 'GET' && ['/health', '/database/status', '/routes/config'].includes(req.path)) ||
+    (req.method === 'GET' && ['/health', '/database/status', '/routes/config', '/festival-config'].includes(req.path)) ||
     (req.method === 'POST' && req.path === '/routes/calculate');
   if (databaseIndependentRequest) return next();
 
   return requirePersistentDatabase(req, res, next);
+});
+
+apiRouter.get('/festival-config', async (_req, res) => {
+  try {
+    const stored = await repository.getFestivalConfig();
+    return res.json({
+      config: stored || DEFAULT_FESTIVAL_CONFIG,
+      isDefault: !stored,
+    });
+  } catch {
+    return res.json({
+      config: DEFAULT_FESTIVAL_CONFIG,
+      isDefault: true,
+    });
+  }
 });
 
 function getPublicDatabaseStatus() {
@@ -70,7 +87,7 @@ apiRouter.get('/health', (req, res) => {
     service: 'DEO CHHATH SEVA Backend',
     organization: 'NEXTGEN DEVBHOOMI FOUNDATION',
     tagline: 'रास्ता भी • सहायता भी • सेवा भी',
-    version: '1.4.0',
+    version: '1.5.0',
     database,
     timestamp: new Date().toISOString(),
   });
