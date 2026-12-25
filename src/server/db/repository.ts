@@ -1384,6 +1384,46 @@ class DataRepository {
     };
   }
 
+  public async getLostFoundReportByIdOrCode(idOrCode: string): Promise<DbLostFoundReport | null> {
+    const trimmed = idOrCode.trim();
+    if (!trimmed) return null;
+    const rows = await executeQuery<LostFoundRow>(
+      `SELECT id, report_id, type, category, title, description, location_name,
+              latitude, longitude, identifying_features, contact_name, contact_phone,
+              photo_url, status, is_flagged_misuse, created_at, updated_at
+       FROM lost_found_reports
+       WHERE id = $1 OR report_id = $1
+       LIMIT 1`,
+      [trimmed]
+    );
+    if (!rows) {
+      return (
+        this.lostFoundReports.find((r) => r.id === trimmed || r.reportId === trimmed) || null
+      );
+    }
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      reportId: row.report_id,
+      type: row.type,
+      category: row.category,
+      title: row.title,
+      description: row.description,
+      locationName: row.location_name || '',
+      latitude: row.latitude === null ? undefined : Number(row.latitude),
+      longitude: row.longitude === null ? undefined : Number(row.longitude),
+      identifyingFeatures: row.identifying_features || undefined,
+      contactName: row.contact_name || '',
+      contactPhone: row.contact_phone || '',
+      photoUrl: row.photo_url || undefined,
+      status: row.status,
+      isFlaggedMisuse: row.is_flagged_misuse,
+      createdAt: new Date(row.created_at).toISOString(),
+      updatedAt: new Date(row.updated_at).toISOString(),
+    };
+  }
+
   public async updateLostFoundStatus(
     id: string,
     status: DbLostFoundReport['status']

@@ -11,6 +11,7 @@ import {
   LostFoundType,
 } from '../types';
 import { apiUrl } from '../services/apiUrl';
+import { apiRequest } from '../services/apiClient';
 import { LostFoundService } from '../services/LostFoundService';
 import { OfflineDataService } from '../services/OfflineDataService';
 import { LostFoundPhotoMatch } from '../components/LostFoundPhotoMatch';
@@ -353,17 +354,71 @@ export const LostFoundScreen: React.FC = () => {
     }
   };
 
-  const handleReportMisuseConfirm = () => {
-    if (!misuseReportId) return;
-    setMisuseReportId(null);
-    showToast('दुरुपयोग रिपोर्ट भेजी नहीं गई है; इस ऐप में यह सुविधा अभी उपलब्ध नहीं है। कृपया सहायता डेस्क से संपर्क करें।');
+  const [isSubmittingMisuse, setIsSubmittingMisuse] = useState<boolean>(false);
+  const [isSubmittingClaim, setIsSubmittingClaim] = useState<boolean>(false);
+
+  const handleReportMisuseConfirm = async () => {
+    if (!misuseReportId || isSubmittingMisuse) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      showToast('ऑफ़लाइन स्थिति में दुरुपयोग सूचना नहीं भेजी जा सकी। कृपया 112 या सहायता केंद्र से संपर्क करें।');
+      return;
+    }
+    setIsSubmittingMisuse(true);
+    try {
+      const response = await apiRequest<{ success?: boolean; message?: string }>(
+        `/api/lost-found/${encodeURIComponent(misuseReportId)}/flag-misuse`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: misuseReason }),
+        }
+      );
+      setMisuseReportId(null);
+      showToast(response.message || 'दुरुपयोग सूचना प्रशासनिक समीक्षा के लिए दर्ज हो गई है।');
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'दुरुपयोग सूचना भेजी नहीं जा सकी। कृपया सहायता डेस्क से संपर्क करें।'
+      );
+    } finally {
+      setIsSubmittingMisuse(false);
+    }
   };
 
-  const handleClaimSubmit = (e: React.FormEvent) => {
+  const handleClaimSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setShowClaimModal(false);
-    setClaimDetails('');
-    showToast('दावा भेजा नहीं गया है; इस ऐप में यह सुविधा अभी उपलब्ध नहीं है। कृपया सहायता डेस्क से संपर्क करें।');
+    if (!selectedReport || isSubmittingClaim) return;
+    const trimmed = claimDetails.trim();
+    if (trimmed.length < 5) {
+      showToast('कृपया पहचान सत्यापन हेतु कम से कम 5 अक्षरों का विवरण लिखें।');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      showToast('ऑफ़लाइन स्थिति में दावा नहीं भेजा जा सका। कृपया सहायता केंद्र से संपर्क करें।');
+      return;
+    }
+    setIsSubmittingClaim(true);
+    try {
+      const targetId = selectedReport.reportId || selectedReport.id;
+      const response = await apiRequest<{ success?: boolean; message?: string }>(
+        `/api/lost-found/${encodeURIComponent(targetId)}/claim`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ details: trimmed }),
+        }
+      );
+      setShowClaimModal(false);
+      setClaimDetails('');
+      showToast(response.message || 'आपका सत्यापन दावा प्रशासन को भेज दिया गया है।');
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'दावा भेजा नहीं जा सका। कृपया सहायता डेस्क से संपर्क करें।'
+      );
+    } finally {
+      setIsSubmittingClaim(false);
+    }
   };
 
   return (
@@ -1102,9 +1157,10 @@ export const LostFoundScreen: React.FC = () => {
               </button>
               <button
                 onClick={handleReportMisuseConfirm}
-                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                disabled={isSubmittingMisuse}
+                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
               >
-                प्रशासन को भेजें
+                {isSubmittingMisuse ? 'भेज रहे हैं…' : 'प्रशासन को भेजें'}
               </button>
             </div>
           </div>
@@ -1148,9 +1204,10 @@ export const LostFoundScreen: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                disabled={isSubmittingClaim}
+                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
               >
-                सत्यापन भेजें
+                {isSubmittingClaim ? 'भेज रहे हैं…' : 'सत्यापन भेजें'}
               </button>
             </div>
           </form>

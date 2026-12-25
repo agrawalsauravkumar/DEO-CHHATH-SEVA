@@ -10,8 +10,11 @@ import { repository } from '../db/repository';
 import { DbLostFoundStatus, DbLostFoundType } from '../db/types';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requirePersistentDatabase } from '../middleware/requirePersistentDatabase';
+import { LoginAttemptLimiter } from '../auth/loginRateLimit';
 
 export const lostFoundRouter = Router();
+
+const publicReportActionLimiter = new LoginAttemptLimiter(10, 15 * 60 * 1000, 2000);
 
 function isLostFoundStatus(value: unknown): value is DbLostFoundStatus {
   return value === 'SUBMITTED' ||
@@ -163,7 +166,78 @@ lostFoundRouter.post('/', requirePersistentDatabase, asyncHandler(async (req, re
   });
 }));
 
-// 3. Update Report Status (Help Desk / Admin)
+// 3. Submit Ownership / Family Verification Claim (public, rate-limited, admin-reviewed)
+lostFoundRouter.post('/:id/claim', requirePersistentDatabase, asyncHandler(async (req, res) => {
+  const clientKey = `claim:${req.ip || 'unknown'}`;
+  if (!publicReportActionLimiter.consume(clientKey).allowed) {
+    return res.status(429).json({ error: 'बहुत अधिक अनुरोध भेजे गए हैं। कृपया कुछ समय बाद पुनः प्रयास करें।' });
+  }
+
+  const body = req.body as Record<string, unknown> | null;
+  const details = typeof body?.details === 'string' ? body.details.trim() : '';
+  if (details.length < 5 || details.length > 500) {
+    return res.status(400).json({ error: 'कृपया सत्यापन हेतु कम से कम 5 अक्षरों का पहचान विवरण दर्ज करें।' });
+  }
+
+  const report = await repository.getLostFoundReportByIdOrCode(req.params.id);
+  if (!report) {
+    return res.status(404).json({ error: 'यह रिपोर्ट रिकॉर्ड में उपलब्ध नहीं मिली।' });
+  }
+  if (report.status === 'RESOLVED' || report.status === 'CLOSED' || report.status === 'CANCELLED') {
+    return res.status(409).json({ error: 'यह रिपोर्ट पहले ही बंद या हल की जा चुकी है।' });
+  }
+
+  if (report.status === 'MATCH_FOUND' || report.status === 'TRANSFERRED_TO_HELP_POINT') {
+    await repository.updateLostFoundStatus(report.id, 'VERIFICATION_REQUIRED');
+  }
+
+  await repository.logAudit({
+    action: 'LOST_FOUND_CLAIM_SUBMITTED',
+    entity: 'LostFoundReport',
+    entityId: report.id,
+    newValueSummary: `Claim submitted for ${report.reportId} (${details.slice(0, 120)})`,
+    ipAddress: req.ip,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'आपका सत्यापन दावा प्रशासन को भेज दिया गया है। अंतिम पहचान के लिए सहायता केंद्र पर संपर्क करें।',
+  });
+}));
+
+// 4. Flag Report for Misuse Review (does NOT auto-hide real reports; logged for admin review)
+lostFoundRouter.post('/:id/flag-misuse', requirePersistentDatabase, asyncHandler(async (req, res) => {
+  const clientKey = `misuse:${req.ip || 'unknown'}`;
+  if (!publicReportActionLimiter.consume(clientKey).allowed) {
+    return res.status(429).json({ error: 'बहुत अधिक अनुरोध भेजे गए हैं। कृपया कुछ समय बाद पुनः प्रयास करें।' });
+  }
+
+  const body = req.body as Record<string, unknown> | null;
+  const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
+  if (reason.length < 3 || reason.length > 200) {
+    return res.status(400).json({ error: 'कृपया दुरुपयोग का वैध कारण चुनें।' });
+  }
+
+  const report = await repository.getLostFoundReportByIdOrCode(req.params.id);
+  if (!report) {
+    return res.status(404).json({ error: 'यह रिपोर्ट रिकॉर्ड में उपलब्ध नहीं मिली।' });
+  }
+
+  await repository.logAudit({
+    action: 'LOST_FOUND_MISUSE_REPORTED',
+    entity: 'LostFoundReport',
+    entityId: report.id,
+    newValueSummary: `Misuse flagged on ${report.reportId}: ${reason}`,
+    ipAddress: req.ip,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'दुरुपयोग सूचना प्रशासनिक समीक्षा के लिए दर्ज कर दी गई है। धन्यवाद।',
+  });
+}));
+
+// 5. Update Report Status (Help Desk / Admin)
 lostFoundRouter.patch('/:id/status', requireAuth, requireRole('SUPER_ADMIN', 'ADMIN', 'HELP_ADMIN'), requirePersistentDatabase, asyncHandler(async (req: AuthenticatedRequest, res) => {
   const { status } = req.body;
   if (!isLostFoundStatus(status)) {
