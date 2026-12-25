@@ -309,6 +309,7 @@ class HelpServiceManager {
   public cancelHelpRequest(id: string): boolean {
     const list = this.getHelpRequests();
     const filtered = list.filter((req) => req.id !== id);
+    this.requests = filtered;
     try {
       localStorage.setItem(STORAGE_HELP_REQUESTS_KEY, JSON.stringify(filtered));
       return true;

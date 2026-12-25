@@ -53,7 +53,7 @@ const PRASAD_CAMPS: PrasadCamp[] = [
     walkingTime: '4 मिनट',
     latitude: 24.6548,
     longitude: 84.4346,
-    contact: '06186-222100',
+    contact: '06186-224200',
     badge: 'सामग्री वितरण',
   },
   {

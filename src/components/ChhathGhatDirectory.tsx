@@ -114,7 +114,7 @@ export const ChhathGhatDirectory: React.FC = () => {
       distance: '900 मी',
       walkingTime: '11 मिनट',
       latitude: 24.6508,
-      longitude: 84.4342,
+      longitude: 84.4325,
       isVerified: true,
       crowdStatus: {
         label: 'अल्प भीड़ (अत्यंत शांत)',

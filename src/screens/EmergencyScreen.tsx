@@ -420,7 +420,7 @@ export const EmergencyScreen: React.FC = () => {
             <button
               onClick={() => handleInitiateCall({
                 title: '💧 स्वयंसेवक जल-सेवा सहायता',
-                number: '06186-222100',
+                number: '06186-224200',
                 desc: 'पारण पूर्व पवित्र जल, ओआरएस एवं प्राथमिक सहायता दल',
               })}
               className="p-3 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 rounded-2xl text-left transition-all active:scale-95"

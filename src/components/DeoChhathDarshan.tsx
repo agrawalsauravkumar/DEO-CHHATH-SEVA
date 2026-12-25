@@ -29,7 +29,7 @@ export const DeoChhathDarshan: React.FC = () => {
   const handleNavigateToLocation = (locationId: string) => {
     const loc = DEO_LOCATIONS.find((l) => l.id === locationId) || DEO_LOCATIONS[0];
     startNavigation(loc);
-    navigate('map');
+    navigate('navigation-preview');
   };
 
   const galleryItems = [
@@ -65,7 +65,7 @@ export const DeoChhathDarshan: React.FC = () => {
       title: 'सांध्य व उषा अर्घ्य (Sandhya & Usha Arghya)',
       subtitle: 'अस्ताचलगामी एवं उदीयमान भुवन भास्कर को पावन सूप से अर्घ्य अर्पण',
       badge: '🌅 पावन अर्घ्य विधान',
-      pills: ['षष्ठी सांध्य 05:14 PM', 'सप्तमी उषा 06:08 AM', '36 घंटे निर्जला'],
+      pills: ['षष्ठी सांध्य 05:17 PM*', 'सप्तमी उषा 06:01 AM*', '36 घंटे निर्जला'],
       description:
         'छठ महापर्व की मुख्य विशेषता — डूबते सूर्य को पहला अर्घ्य तथा उगते सूर्य को दूसरा अर्घ्य। बांस के सूप में शुद्ध ऋतुफल, नारियल व दीप प्रज्वलित कर भगवान भुवन भास्कर की आराधना की जाती है।',
       actionLabel: 'अर्घ्य मुहूर्त व समय सारणी',

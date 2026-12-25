@@ -60,16 +60,16 @@ export const NavigationScreen: React.FC = () => {
   const currentStep = steps[Math.min(currentStepIndex, steps.length - 1)];
   const nextStep = currentStepIndex + 1 < steps.length ? steps[currentStepIndex + 1] : null;
 
-  // Speak instruction whenever current step changes
+  // Speak instruction whenever current step changes (works offline via Web Speech API)
   useEffect(() => {
-    if (isOnline && activeRoute && !isPaused && !isMuted && currentStep) {
+    if (activeRoute && !isPaused && !isMuted && currentStep) {
       VoiceNavigationService.speak(currentStep.instruction);
     }
-  }, [currentStepIndex, isPaused, isMuted, isOnline, activeRoute, currentStep]);
+  }, [currentStepIndex, isPaused, isMuted, activeRoute, currentStep]);
 
-  // Monitor live GPS for off-route, arrival, and step progression
+  // Monitor live GPS for off-route, arrival, and step progression (GPS works offline!)
   useEffect(() => {
-    if (!deviceLocation || !destinationCoordinates || !activeRoute || !isOnline || isPaused || isDestinationReached) return;
+    if (!deviceLocation || !destinationCoordinates || !activeRoute || isPaused || isDestinationReached) return;
 
     // 1. Check Arrival Detection (within 35 meters)
     if (RouteService.isUserAtDestination(deviceLocation.latitude, deviceLocation.longitude, destinationCoordinates[0], destinationCoordinates[1], 35)) {
@@ -109,14 +109,13 @@ export const NavigationScreen: React.FC = () => {
     }
   }, [deviceLocation, isPaused, isDestinationReached, activeRoute, destinationCoordinates, isOnline]);
 
-  // Recalculate route if off-route
+  // Recalculate route if off-route (RouteService falls back to OfflineRouteService when offline)
   const handleRecalculate = async () => {
     if (!deviceLocation || !destination || !destinationCoordinates || isRecalculating) return;
 
     if (!isOnline) {
-      setVoiceNotice('नया मार्ग प्राप्त करने के लिए इंटरनेट की आवश्यकता है।');
+      setVoiceNotice('ऑफलाइन मोड: स्थानीय सड़क ग्राफ से नया मार्ग बनाया जा रहा है।');
       setTimeout(() => setVoiceNotice(null), 4000);
-      return;
     }
 
     setIsRecalculating(true);

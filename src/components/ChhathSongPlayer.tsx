@@ -85,6 +85,8 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
   const isSeekingRef = useRef<boolean>(false);
+  const pendingAutoPlayRef = useRef<boolean | null>(null);
+  const activeLyricIndexRef = useRef<number>(-1);
 
   // Active track
   const currentTrack: ChhathSongTrack = useMemo(() => {
@@ -167,16 +169,24 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
     [playbackSpeed, isMuted, volume]
   );
 
-  // When track index changes, load the new track
+  // When track index changes, load the new track once without double-load races
   useEffect(() => {
     if (currentTrack?.id) {
-      loadTrackSource(currentTrack, isPlaying);
+      const shouldAutoPlay =
+        pendingAutoPlayRef.current !== null ? pendingAutoPlayRef.current : isPlaying;
+      pendingAutoPlayRef.current = null;
+      loadTrackSource(currentTrack, shouldAutoPlay);
     }
     // Inform parent if callback provided
     if (onSelectTrack && activeTrackIndex !== currentTrackIndex) {
       onSelectTrack(activeTrackIndex);
     }
   }, [activeTrackIndex]);
+
+  // Keep active lyric ref synced
+  useEffect(() => {
+    activeLyricIndexRef.current = activeLyricIndex;
+  }, [activeLyricIndex]);
 
   // Setup audio event listeners
   useEffect(() => {
@@ -204,7 +214,8 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
             break;
           }
         }
-        if (matchedIndex !== activeLyricIndex) {
+        if (matchedIndex !== activeLyricIndexRef.current) {
+          activeLyricIndexRef.current = matchedIndex;
           setActiveLyricIndex(matchedIndex);
           // Scroll active lyric verse smoothly into view
           const activeEl = document.getElementById(`lyric-line-${matchedIndex}`);
@@ -259,7 +270,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
     };
-  }, [currentTrack, activeLyricIndex, repeatMode, activeTrackIndex, playlist.length]);
+  }, [currentTrack, repeatMode, activeTrackIndex, playlist.length]);
 
   // Audio control functions
   const togglePlayPause = async () => {
@@ -404,9 +415,12 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
   };
 
   // Jump audio playback to specific lyric timestamp
-  const handleSeekToLyric = (timeSec: number) => {
+  const handleSeekToLyric = async (timeSec: number) => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (!audio.src || audio.src === '' || audio.src.endsWith('/')) {
+      await loadTrackSource(currentTrack, false);
+    }
     audio.currentTime = timeSec;
     setCurrentTime(timeSec);
     if (!isPlaying) {
@@ -804,10 +818,11 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                 </span>
               </div>
 
-              <div
-                ref={lyricsContainerRef}
-                className="max-h-56 overflow-y-auto space-y-2 pr-2 scrollbar-thin scrollbar-thumb-amber-500/30"
-              >
+              <div className="relative">
+                <div
+                  ref={lyricsContainerRef}
+                  className="max-h-72 overflow-y-auto space-y-2 pr-2 pb-6 scrollbar-thin scrollbar-thumb-amber-500/30"
+                >
                 {currentTrack.timestampedLyrics && currentTrack.timestampedLyrics.length > 0 ? (
                   currentTrack.timestampedLyrics.map((line, idx) => {
                     const isActive = idx === activeLyricIndex;
@@ -845,6 +860,8 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                   </div>
                 )}
               </div>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#111A35] to-transparent" />
+              </div>
             </div>
           </div>
         )}
@@ -874,9 +891,14 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                   >
                     <div
                       onClick={() => {
-                        setActiveTrackIndex(idx);
-                        setActiveTab('NOW_PLAYING');
-                        loadTrackSource(track, true);
+                        if (idx === activeTrackIndex) {
+                          setActiveTab('NOW_PLAYING');
+                          if (!isPlaying) void togglePlayPause();
+                        } else {
+                          pendingAutoPlayRef.current = true;
+                          setActiveTrackIndex(idx);
+                          setActiveTab('NOW_PLAYING');
+                        }
                       }}
                       className="flex items-center space-x-3 flex-1 cursor-pointer min-w-0 pr-2"
                     >
@@ -955,9 +977,9 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                           if (isSelected) {
                             togglePlayPause();
                           } else {
+                            pendingAutoPlayRef.current = true;
                             setActiveTrackIndex(idx);
                             setActiveTab('NOW_PLAYING');
-                            loadTrackSource(track, true);
                           }
                         }}
                         className={`p-2 rounded-lg transition ${
@@ -1029,9 +1051,14 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                       onClick={() => {
                         const targetIdx = playlist.findIndex((p) => p.id === track.id);
                         if (targetIdx >= 0) {
-                          setActiveTrackIndex(targetIdx);
-                          setActiveTab('NOW_PLAYING');
-                          loadTrackSource(track, true);
+                          if (targetIdx === activeTrackIndex) {
+                            setActiveTab('NOW_PLAYING');
+                            if (!isPlaying) void togglePlayPause();
+                          } else {
+                            pendingAutoPlayRef.current = true;
+                            setActiveTrackIndex(targetIdx);
+                            setActiveTab('NOW_PLAYING');
+                          }
                         }
                       }}
                       className="flex items-center space-x-3 flex-1 cursor-pointer min-w-0 pr-2"
@@ -1070,9 +1097,14 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                         onClick={() => {
                           const targetIdx = playlist.findIndex((p) => p.id === track.id);
                           if (targetIdx >= 0) {
-                            setActiveTrackIndex(targetIdx);
-                            setActiveTab('NOW_PLAYING');
-                            loadTrackSource(track, true);
+                            if (targetIdx === activeTrackIndex) {
+                              setActiveTab('NOW_PLAYING');
+                              if (!isPlaying) void togglePlayPause();
+                            } else {
+                              pendingAutoPlayRef.current = true;
+                              setActiveTrackIndex(targetIdx);
+                              setActiveTab('NOW_PLAYING');
+                            }
                           }
                         }}
                         className="p-2 rounded-lg bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition"

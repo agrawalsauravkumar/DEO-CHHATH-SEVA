@@ -1192,7 +1192,7 @@ export const LostFoundScreen: React.FC = () => {
                 “कृपया ध्यान दें! एक {selectedReport.category || 'व्यक्ति'} जिनका नाम <strong>{selectedReport.title}</strong> है, अंतिम बार <strong>{selectedReport.location}</strong> के समीप देखे गए थे। {selectedReport.identifyingFeatures ? `पहचान: ${selectedReport.identifyingFeatures}।` : ''}”
               </p>
               <p className="pt-1 text-xs font-sans text-stone-700">
-                “यदि किसी को इनके विषय में जानकारी मिले, तो तुरंत निकटतम सहायता केंद्र, स्वयंसेवक, अथवा केंद्रीय नियंत्रण कक्ष (फोन: 112 / 06186-222100) पर संपर्क करें। रिपोर्ट संख्या: <strong>{selectedReport.reportId}</strong>।”
+                “यदि किसी को इनके विषय में जानकारी मिले, तो तुरंत निकटतम सहायता केंद्र, स्वयंसेवक, अथवा केंद्रीय नियंत्रण कक्ष (फोन: 112 / 06186-224200) पर संपर्क करें। रिपोर्ट संख्या: <strong>{selectedReport.reportId}</strong>।”
               </p>
             </div>
 
@@ -1206,7 +1206,7 @@ export const LostFoundScreen: React.FC = () => {
                     `नाम/विवरण: ${selectedReport.title}\n` +
                     `स्थान: ${selectedReport.location}\n` +
                     `पहचान: ${selectedReport.identifyingFeatures || 'विवरण ऐप में उपलब्ध'}\n` +
-                    `सहायता नंबर: 112 / 06186-222100`;
+                    `सहायता नंबर: 112 / 06186-224200`;
                   navigator.clipboard?.writeText(text);
                   setSlipCopied(true);
                   setTimeout(() => setSlipCopied(false), 2000);
@@ -1225,7 +1225,7 @@ export const LostFoundScreen: React.FC = () => {
                     `नाम: *${selectedReport.title}*\n` +
                     `स्थान: ${selectedReport.location}\n` +
                     `पहचान: ${selectedReport.identifyingFeatures || 'सामान्य'}\n` +
-                    `मेला नियंत्रण कक्ष: 112 / 06186-222100`
+                    `मेला नियंत्रण कक्ष: 112 / 06186-224200`
                   );
                   window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
                 }}

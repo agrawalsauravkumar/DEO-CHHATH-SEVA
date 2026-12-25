@@ -37,13 +37,21 @@ export const SearchScreen: React.FC = () => {
   }, [isOnline]);
 
   function toLocationItem(facility: MapFacility): LocationItem {
+    const idAndName = `${facility.id} ${facility.name} ${facility.nameEn || ''}`.toLowerCase();
+    const mappedCategory: LocationCategory =
+      facility.category === 'RELIGIOUS'
+        ? /kund|कुंड|घाट|ghat/.test(idAndName)
+          ? 'kund'
+          : 'temple'
+        : (['PARKING', 'MEDICAL', 'TOILET', 'WATER', 'HELP', 'SHUTTLE'].includes(facility.category)
+            ? (facility.category.toLowerCase() as LocationCategory)
+            : 'other');
+
     return {
       id: facility.id,
       name: facility.name,
       nameEn: facility.nameEn || facility.name,
-      category: facility.category === 'RELIGIOUS'
-        ? 'temple'
-        : (facility.category.toLowerCase() as LocationCategory),
+      category: mappedCategory,
       distance: 'रूट सेवा उपलब्ध नहीं',
       walkingTime: 'रूट सेवा उपलब्ध नहीं',
       description: facility.description,
