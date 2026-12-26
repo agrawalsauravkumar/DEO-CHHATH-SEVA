@@ -169,7 +169,7 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
           updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS donations (
-          id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           reference_code VARCHAR(32) UNIQUE NOT NULL,
           donor_name VARCHAR(120) NOT NULL,
           phone VARCHAR(20) NOT NULL,
@@ -191,7 +191,7 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
         CREATE INDEX IF NOT EXISTS idx_donations_status_created
           ON donations (status, created_at DESC);
         CREATE TABLE IF NOT EXISTS pilgrim_feedback (
-          id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           reference_code VARCHAR(32) UNIQUE NOT NULL,
           name VARCHAR(120),
           phone VARCHAR(20),
@@ -215,7 +215,8 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
   } catch (err: any) {
     isConnected = false;
     connectionError = 'Database connection unavailable';
-    console.warn('⚠️ [PostgreSQL]: Database connection or schema initialization failed.');
+    const safeCode = err?.code ? ` (${String(err.code)})` : '';
+    console.warn(`⚠️ [PostgreSQL]: Database connection or schema initialization failed${safeCode}.`);
     return getDatabaseStatus();
   } finally {
     if (migrationPool !== pool) {
@@ -270,12 +271,9 @@ export async function executeQuery<T = any>(text: string, params: any[] = []): P
   try {
     const res = await pool.query(text, params);
     return res.rows as T[];
-  } catch {
-    console.error('Database query failed.');
-    if (process.env.NODE_ENV === 'production') {
-      isConnected = false;
-      connectionError = 'Database connection unavailable';
-    }
+  } catch (err: any) {
+    const safeCode = err?.code ? ` code=${String(err.code)}` : '';
+    console.error(`Database query failed.${safeCode}`);
     throw new DatabaseUnavailableError();
   }
 }
