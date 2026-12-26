@@ -274,7 +274,7 @@ export const VolunteerModeScreen: React.FC = () => {
               onClick={handleToggleLocationSharing}
               className={`min-h-[34px] px-3 rounded-lg text-xs font-bold transition-colors ${
                 volunteer?.locationSharingEnabled
-                  ? 'bg-[#075985] text-white'
+                  ? 'bg-[var(--chhath-royal-blue)] text-white'
                   : 'bg-stone-200 text-stone-600'
               }`}
             >

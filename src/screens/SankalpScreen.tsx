@@ -126,7 +126,7 @@ export const SankalpScreen: React.FC = () => {
 
       <main className="flex-1 max-w-2xl mx-auto w-full p-4 sm:p-6 space-y-5">
         {/* Divine Intro Card */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-5 shadow-lg border-2 border-amber-400 relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[var(--chhath-river-blue)] via-[#07476F] to-[#04283F] text-white rounded-3xl p-5 shadow-lg border-2 border-amber-400 relative overflow-hidden">
           <div className="space-y-1 relative z-10">
             <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/20 border border-amber-300 text-amber-300 px-2.5 py-0.5 rounded-full inline-block">
               घर बैठे देव सूर्य मंदिर संकल्प सेवा
@@ -161,7 +161,7 @@ export const SankalpScreen: React.FC = () => {
                 <span className="text-[11px] font-black text-[#F47B20] tracking-widest uppercase block">
                   ॥ श्री सूर्य नारायणाय नमः • जय छठी मइया ॥
                 </span>
-                <h3 className="text-2xl font-black text-[#0B5E8E] font-serif">
+                <h3 className="text-2xl font-black text-[var(--chhath-river-blue)] font-serif">
                   देवार्क धाम पावन ई-संकल्प पत्र
                 </h3>
                 <p className="text-xs font-bold text-stone-600">
@@ -181,7 +181,7 @@ export const SankalpScreen: React.FC = () => {
                 <div className="bg-[#FFF8E1] p-4 rounded-2xl border border-amber-300/80 space-y-2 text-xs sm:text-sm">
                   <div className="flex justify-between border-b border-amber-200 pb-1.5">
                     <span className="font-bold text-stone-600">यजमान (Devotee):</span>
-                    <span className="font-black text-[#0B5E8E] text-base">{activeSankalp.name}</span>
+                    <span className="font-black text-[var(--chhath-river-blue)] text-base">{activeSankalp.name}</span>
                   </div>
                   <div className="flex justify-between border-b border-amber-200 pb-1.5">
                     <span className="font-bold text-stone-600">पिता/पति का नाम:</span>
@@ -220,7 +220,7 @@ export const SankalpScreen: React.FC = () => {
                   <p className="text-[#2E7D32] font-black">स्थिति: संकल्प स्वीकृत एवं समर्पित ✓</p>
                 </div>
                 <div className="text-right">
-                  <div className="inline-flex items-center gap-1 font-black text-[#0B5E8E]">
+                  <div className="inline-flex items-center gap-1 font-black text-[var(--chhath-river-blue)]">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
                     संस्था डिजिटल मुहर
                   </div>
@@ -233,7 +233,7 @@ export const SankalpScreen: React.FC = () => {
             <div className="flex gap-3">
               <button
                 onClick={handleShare}
-                className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#0B5E8E] to-[#07476F] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
+                className="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[var(--chhath-river-blue)] to-[#07476F] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
               >
                 <Share2 className="w-4 h-4" />
                 <span>{shareSuccess ? 'विवरण कॉपी हुआ!' : 'प्रमाणपत्र शेयर करें'}</span>
@@ -254,7 +254,7 @@ export const SankalpScreen: React.FC = () => {
             className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-300 shadow-md space-y-4"
           >
             <div className="border-b border-stone-200 pb-2">
-              <h3 className="text-base font-black text-[#0B5E8E]">
+              <h3 className="text-base font-black text-[var(--chhath-river-blue)]">
                 यजमान व संकल्प विवरण दर्ज करें
               </h3>
               <p className="text-xs text-stone-500">
@@ -273,7 +273,7 @@ export const SankalpScreen: React.FC = () => {
                   placeholder="उदा. राहुल कुमार"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                 />
               </div>
 
@@ -287,7 +287,7 @@ export const SankalpScreen: React.FC = () => {
                     placeholder="उदा. श्री रमेश सिंह"
                     value={guardianName}
                     onChange={(e) => setGuardianName(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                   />
                 </div>
                 <div>
@@ -299,7 +299,7 @@ export const SankalpScreen: React.FC = () => {
                     placeholder="उदा. कश्यप / शांडिल्य"
                     value={gotra}
                     onChange={(e) => setGotra(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                   />
                 </div>
               </div>
@@ -315,7 +315,7 @@ export const SankalpScreen: React.FC = () => {
                     placeholder="उदा. पटना, दिल्ली, मुंबई"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                   />
                 </div>
                 <div>
@@ -327,7 +327,7 @@ export const SankalpScreen: React.FC = () => {
                     placeholder="उदा. सीमा, रोहन, आर्या"
                     value={familyMembers}
                     onChange={(e) => setFamilyMembers(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                    className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                   />
                 </div>
               </div>
@@ -339,7 +339,7 @@ export const SankalpScreen: React.FC = () => {
                 <select
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                 >
                   {SANKALP_PURPOSES.map((p) => (
                     <option key={p} value={p}>
@@ -358,7 +358,7 @@ export const SankalpScreen: React.FC = () => {
                   placeholder="भगवान भास्कर एवं षष्ठी मैया से अपनी विशेष प्रार्थना लिखें..."
                   value={customPrayer}
                   onChange={(e) => setCustomPrayer(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#0B5E8E] bg-stone-50 text-stone-900 font-medium"
+                  className="w-full p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[var(--chhath-river-blue)] bg-stone-50 text-stone-900 font-medium"
                 />
               </div>
             </div>

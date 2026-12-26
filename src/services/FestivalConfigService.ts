@@ -4,13 +4,30 @@
  */
 
 import {
+  APP_THEME_OPTIONS,
+  AppThemeId,
   DEFAULT_FESTIVAL_CONFIG,
   FestivalConfig,
+  isValidAppTheme,
   isValidFestivalConfig,
 } from '../config/festivalConfig';
 import { apiRequest } from './apiClient';
 
 const STORAGE_KEY = 'deo_festival_config_v1';
+export const FESTIVAL_CONFIG_UPDATED_EVENT = 'deo:festival-config-updated';
+
+export function applyAppTheme(themeId?: string): AppThemeId {
+  const safeTheme: AppThemeId = isValidAppTheme(themeId) ? themeId : 'sandstone-dawn';
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', safeTheme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const option = APP_THEME_OPTIONS.find((t) => t.id === safeTheme);
+    if (meta && option) {
+      meta.setAttribute('content', option.primary);
+    }
+  }
+  return safeTheme;
+}
 
 class FestivalConfigServiceManager {
   private cached: FestivalConfig = DEFAULT_FESTIVAL_CONFIG;
@@ -26,7 +43,11 @@ class FestivalConfigServiceManager {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (isValidFestivalConfig(parsed)) {
-        this.cached = parsed;
+        this.cached = {
+          ...DEFAULT_FESTIVAL_CONFIG,
+          ...parsed,
+          activeTheme: isValidAppTheme(parsed.activeTheme) ? parsed.activeTheme : 'sandstone-dawn',
+        };
       }
     } catch {
       // Keep default 2027 config
@@ -34,12 +55,20 @@ class FestivalConfigServiceManager {
   }
 
   private saveLocal(config: FestivalConfig): void {
-    this.cached = config;
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-    } catch {
-      // Ignore storage quota issues
+    const merged: FestivalConfig = {
+      ...DEFAULT_FESTIVAL_CONFIG,
+      ...config,
+      activeTheme: isValidAppTheme(config.activeTheme) ? config.activeTheme : 'sandstone-dawn',
+    };
+    this.cached = merged;
+    applyAppTheme(merged.activeTheme);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // Ignore storage quota issues
+      }
+      window.dispatchEvent(new CustomEvent(FESTIVAL_CONFIG_UPDATED_EVENT, { detail: merged }));
     }
   }
 

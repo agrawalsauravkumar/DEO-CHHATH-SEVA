@@ -4,24 +4,9 @@
  */
 
 /**
- * DEO CHHATH SEVA — OFFICIAL DESIGN SYSTEM & CHHATH PUJA PALETTE
- * NEXTGEN DEVBHOOMI FOUNDATION
- * "रास्ता भी • सहायता भी • सेवा भी"
- *
- * OFFICIAL COLOR PALETTE:
- * - Royal Blue:      #073B78 (मुख्य नेविगेशन, टॉप बार व हेडर बार)
- * - River Blue:      #0B5E8E (पवित्र सूर्य कुंड, पुनपुन नदी का गहरा पावन जल, मैप्स)
- * - Sunrise Saffron: #FF8C00 (प्रातःकालीन सूर्योदय, प्रमुख एक्शन बटन, एक्टिव बॉर्डर्स)
- * - Deep Saffron:    #FF6B00 (सायंकालीन अस्ताचलगामी अर्घ्य सिंदूर, बटन ग्रेडिएंट शेड)
- * - Golden Yellow:   #FFD54F (प्रज्वलित दीप ज्योति, गेंदा पुष्प माला, हाइलाइट्स)
- * - Cream:           #FFF8E1 (सात्विक ठेकुआ, शुद्ध कच्चा दूध, मुख्य पृष्ठ पृष्ठभूमि)
- * - Deep Red:        #C62828 (आपातकालीन SOS, एम्बुलेंस 108, पुलिस 112)
- * - Leaf Green:      #2E7D32 (पवित्र ईख, केला का पत्ता, बांस का सूप/दउरा, ऑनलाइन बैज)
- * - White:           #FFFFFF (स्वच्छ कार्ड सरफेस, पठन पठनीयता)
- *
- * TYPOGRAPHY:
- * - Hindi Font: Noto Sans Devanagari
- * - English Font: Inter
+ * DEO CHHATH SEVA — "DEOARK SANDSTONE & VERMILION DAWN"
+ * Unique Heritage Design System for Deo Surya Mandir, Bihar
+ * NEXTGEN DEVBHOOMI FOUNDATION — "रास्ता भी • सहायता भी • सेवा भी"
  */
 
 export const CHHATH_THEME = {
@@ -30,116 +15,102 @@ export const CHHATH_THEME = {
     tagline: 'रास्ता भी • सहायता भी • सेवा भी',
     organization: 'NEXTGEN DEVBHOOMI FOUNDATION',
     subTitleHi: 'देव छठ सेवा • NEXTGEN DEVBHOOMI FOUNDATION',
-    initiativeTitleHi: 'सार्वजनिक सेवा पहल (A Public-Service Initiative)',
+    initiativeTitleHi: 'सार्वजनिक सेवा पहल',
     locationHi: 'देव • औरंगाबाद • बिहार',
   },
 
   tokens: {
-    royalBlue: '#073B78',
-    riverBlue: '#0B5E8E',
-    sunriseSaffron: '#FF8C00',
-    deepSaffron: '#FF6B00',
-    goldenYellow: '#FFD54F',
-    cream: '#FFF8E1',
-    deepRed: '#C62828',
-    leafGreen: '#2E7D32',
-    white: '#FFFFFF',
+    royalBlue: '#171D38',
+    riverBlue: '#22294D',
+    sunriseSaffron: '#C85518',
+    deepSaffron: '#A93F0B',
+    goldenYellow: '#E7C266',
+    cream: '#FAF4EA',
+    deepRed: '#A92638',
+    leafGreen: '#126165',
+    white: '#FFFDF9',
 
-    // Supporting neutral surfaces
-    softIvory: '#FFFDF7',
-    charcoal: '#1C1917',
-    slateMuted: '#44403C',
-    stoneSubtle: '#78716C',
-    borderGold: 'rgba(255, 213, 79, 0.7)',
-    borderBlue: 'rgba(11, 94, 142, 0.25)',
+    softIvory: '#FFFDF9',
+    charcoal: '#1E1916',
+    slateMuted: '#4B4038',
+    stoneSubtle: '#786B61',
+    borderGold: 'rgba(201, 154, 46, 0.38)',
+    borderBlue: 'rgba(23, 29, 56, 0.22)',
   },
 
   typography: {
-    hindiFont: "'Noto Sans Devanagari', sans-serif",
-    englishFont: "'Inter', sans-serif",
-    fontFamily: "'Noto Sans Devanagari', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    hindiFont: "'Noto Sans Devanagari', 'Nirmala UI', sans-serif",
+    englishFont: "'Inter', 'Noto Sans Devanagari', sans-serif",
+    fontFamily: "'Noto Sans Devanagari', 'Inter', 'Nirmala UI', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   },
 
   colors: {
-    // Navigation & Primary Structure - Royal Blue & River Blue
     primary: {
-      DEFAULT: '#073B78',
-      river: '#0B5E8E',
-      light: '#1260A3',
-      dark: '#04244D',
-      contrast: '#FFFFFF',
+      DEFAULT: '#171D38',
+      river: '#22294D',
+      light: '#126165',
+      dark: '#0F1326',
+      contrast: '#FFFDF9',
     },
-
-    // Interactive Actions - Sunrise Saffron & Deep Saffron
     secondary: {
-      DEFAULT: '#FF8C00',
-      deep: '#FF6B00',
-      light: '#FFA633',
-      dark: '#D95700',
-      contrast: '#FFFFFF',
+      DEFAULT: '#C85518',
+      deep: '#A93F0B',
+      light: '#DE6E26',
+      dark: '#8C3105',
+      contrast: '#FFFDF9',
     },
-
-    // Highlights & Badges - Golden Yellow
     accent: {
-      DEFAULT: '#FFD54F',
-      light: '#FFE082',
-      dark: '#F59E0B',
-      contrast: '#073B78',
+      DEFAULT: '#E7C266',
+      light: '#F3DC9B',
+      dark: '#C99A2E',
+      contrast: '#171D38',
     },
-
-    // Nature & Verification - Leaf Green
     green: {
-      DEFAULT: '#2E7D32',
-      light: '#4CAF50',
-      dark: '#1B5E20',
-      contrast: '#FFFFFF',
+      DEFAULT: '#126165',
+      light: '#1E7F84',
+      dark: '#0E4B4E',
+      contrast: '#FFFDF9',
     },
-
-    // Background - Cream & White
     background: {
-      DEFAULT: '#FFF8E1',
-      soft: '#FFFDF7',
-      card: '#FFFFFF',
+      DEFAULT: '#FAF4EA',
+      soft: '#FFFDF9',
+      card: '#FFFDF9',
     },
-
-    // Emergency - Deep Red strictly for SOS
     emergency: {
-      DEFAULT: '#C62828',
-      light: '#E53935',
-      dark: '#8E0000',
-      contrast: '#FFFFFF',
+      DEFAULT: '#A92638',
+      light: '#C83246',
+      dark: '#7F1828',
+      contrast: '#FFFDF9',
     },
-
-    // Status Colors
     success: {
-      DEFAULT: '#2E7D32',
-      badge: '#E8F5E9',
-      border: '#81C784',
-      text: '#1B5E20',
+      DEFAULT: '#126165',
+      badge: '#E7F3F2',
+      border: '#72B4B7',
+      text: '#0E4B4E',
     },
     warning: {
-      DEFAULT: '#F59E0B',
-      badge: '#FFFBEB',
-      border: '#FCD34D',
-      text: '#92400E',
+      DEFAULT: '#C99A2E',
+      badge: '#FBF3DE',
+      border: '#E7C266',
+      text: '#6E4E12',
     },
     offline: {
-      DEFAULT: '#78716C',
-      badge: '#F5F5F4',
-      border: '#D6D3D1',
-      text: '#44403C',
+      DEFAULT: '#786B61',
+      badge: '#F4EDE2',
+      border: '#D9CBB8',
+      text: '#4B4038',
     },
     online: {
-      DEFAULT: '#2E7D32',
-      badge: '#E8F5E9',
-      border: '#A5D6A7',
-      text: '#1B5E20',
+      DEFAULT: '#126165',
+      badge: '#E7F3F2',
+      border: '#72B4B7',
+      text: '#0E4B4E',
     },
     verified: {
-      badge: '#E0F2FE',
-      border: '#0B5E8E',
-      text: '#073B78',
-      icon: '#0B5E8E',
+      badge: '#ECEEF7',
+      border: '#22294D',
+      text: '#171D38',
+      icon: '#126165',
     },
   },
 } as const;

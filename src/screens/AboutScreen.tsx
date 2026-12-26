@@ -47,10 +47,10 @@ export const AboutScreen: React.FC = () => {
             lang="hi"
             aria-pressed={!isEnglish}
             onClick={() => setLanguage('hi')}
-            className={`min-h-11 rounded-l-xl border px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E] ${
+            className={`min-h-11 rounded-l-xl border px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)] ${
               !isEnglish
-                ? 'border-[#0B5E8E] bg-[#0B5E8E] text-white'
-                : 'border-[#0B5E8E]/30 bg-white text-[#0B5E8E]'
+                ? 'border-[var(--chhath-river-blue)] bg-[var(--chhath-river-blue)] text-white'
+                : 'border-[var(--chhath-river-blue)]/30 bg-white text-[var(--chhath-river-blue)]'
             }`}
           >
             हिन्दी
@@ -60,10 +60,10 @@ export const AboutScreen: React.FC = () => {
             lang="en"
             aria-pressed={isEnglish}
             onClick={() => setLanguage('en')}
-            className={`min-h-11 rounded-r-xl border border-l-0 px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E] ${
+            className={`min-h-11 rounded-r-xl border border-l-0 px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)] ${
               isEnglish
-                ? 'border-[#0B5E8E] bg-[#0B5E8E] text-white'
-                : 'border-[#0B5E8E]/30 bg-white text-[#0B5E8E]'
+                ? 'border-[var(--chhath-river-blue)] bg-[var(--chhath-river-blue)] text-white'
+                : 'border-[var(--chhath-river-blue)]/30 bg-white text-[var(--chhath-river-blue)]'
             }`}
           >
             English
@@ -71,16 +71,17 @@ export const AboutScreen: React.FC = () => {
         </div>
 
         <section
-          className="relative isolate overflow-hidden rounded-3xl border border-[#FFD54F] bg-[#0B5E8E] text-white shadow-lg"
+          className="relative isolate overflow-hidden rounded-3xl border border-[#FFD54F] bg-[var(--chhath-river-blue)] text-white shadow-lg"
           aria-labelledby="foundation-name"
         >
           <ChhathSunriseBackdrop height={116} label={copy.heroImageAlt} />
           <div className="relative -mt-7 space-y-3 px-5 pb-6 text-center sm:px-8">
-            <div className="mx-auto inline-flex rounded-full border-4 border-[#FFD54F] bg-[#FFF8E1] p-1 shadow-lg">
+            <div className="mx-auto inline-flex items-center justify-center">
               <DeoChhathSevaLogo
-                size={92}
+                size={112}
+                variant="emblem"
                 alt={copy.logoAlt}
-                className="rounded-full sm:h-28 sm:w-28"
+                className="drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)] sm:h-32 sm:w-32"
               />
             </div>
             <div className="space-y-1">
@@ -113,7 +114,7 @@ export const AboutScreen: React.FC = () => {
           <p className="text-right text-xs font-black text-stone-600">
             {copy.appPurposeAttribution}
           </p>
-          <p className="rounded-2xl bg-[#FFF8E1] px-3 py-2 text-sm font-black text-[#0B5E8E]">
+          <p className="rounded-2xl bg-[#FFF8E1] px-3 py-2 text-sm font-black text-[var(--chhath-river-blue)]">
             {copy.serviceTagline}
           </p>
         </section>
@@ -137,7 +138,7 @@ export const AboutScreen: React.FC = () => {
         </section>
 
         <section className="rounded-3xl border border-[#FF8C42]/50 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-[#0B5E8E]">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-[var(--chhath-river-blue)]">
             <BookOpen className="h-5 w-5 text-[#FF8C42]" aria-hidden="true" />
             {copy.descriptionTitle}
           </h2>
@@ -145,8 +146,8 @@ export const AboutScreen: React.FC = () => {
         </section>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <section className="rounded-3xl border border-[#0B5E8E]/20 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-[#0B5E8E]">
+          <section className="rounded-3xl border border-[var(--chhath-river-blue)]/20 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-[var(--chhath-river-blue)]">
               <Target className="h-5 w-5 text-[#FF8C42]" aria-hidden="true" />
               {copy.missionTitle}
             </h2>
@@ -193,7 +194,7 @@ export const AboutScreen: React.FC = () => {
           className="rounded-3xl border border-[#FFD54F] bg-white p-5 shadow-sm sm:p-6"
           aria-labelledby="focus-areas-heading"
         >
-          <h2 id="focus-areas-heading" className="mb-3 text-lg font-black text-[#0B5E8E]">
+          <h2 id="focus-areas-heading" className="mb-3 text-lg font-black text-[var(--chhath-river-blue)]">
             {copy.focusTitle}
           </h2>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -202,7 +203,7 @@ export const AboutScreen: React.FC = () => {
               return (
                 <li
                   key={area}
-                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#0B5E8E]/10 bg-[#FFF8E1]/70 p-3 text-sm font-semibold leading-6 text-stone-800"
+                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-[var(--chhath-river-blue)]/10 bg-[#FFF8E1]/70 p-3 text-sm font-semibold leading-6 text-stone-800"
                 >
                   <Icon
                     className="h-5 w-5 shrink-0 text-[#2E7D32]"
@@ -221,11 +222,11 @@ export const AboutScreen: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0B5E8E]/10 text-[#0B5E8E]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--chhath-river-blue)]/10 text-[var(--chhath-river-blue)]">
                 <UsersRound className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h2 id="team-highlight-heading" className="text-base font-black text-[#0B5E8E]">
+                <h2 id="team-highlight-heading" className="text-base font-black text-[var(--chhath-river-blue)]">
                   {isEnglish ? 'Our Dedicated Team' : 'हमारी समर्पित टीम'}
                 </h2>
                 <p className="text-xs text-stone-600">
@@ -236,7 +237,7 @@ export const AboutScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('team')}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#0B5E8E] px-3.5 py-1.5 text-xs font-black text-white transition-colors hover:bg-[#084569]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--chhath-river-blue)] px-3.5 py-1.5 text-xs font-black text-white transition-colors hover:bg-[var(--chhath-royal-blue-dark)]"
             >
               <span>{isEnglish ? 'View All' : 'सभी देखें'}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -245,30 +246,39 @@ export const AboutScreen: React.FC = () => {
         </section>
 
         <section
-          className="space-y-3 rounded-3xl border border-[#0B5E8E]/15 bg-white p-5 shadow-sm sm:p-6"
+          className="space-y-3 rounded-3xl border border-[var(--chhath-river-blue)]/15 bg-white p-5 shadow-sm sm:p-6"
           aria-label={copy.joinSection}
         >
-          <h2 className="text-lg font-black text-[#0B5E8E]">{copy.joinSection}</h2>
+          <h2 className="text-lg font-black text-[var(--chhath-river-blue)]">{copy.joinSection}</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => navigate('team')}
-              className="min-h-12 rounded-2xl border border-[#0B5E8E]/25 bg-white px-4 font-black text-[#0B5E8E] transition-colors hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E]"
+              className="min-h-12 rounded-2xl border border-[var(--chhath-river-blue)]/25 bg-white px-4 font-black text-[var(--chhath-river-blue)] transition-colors hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               {copy.team}
             </button>
             <button
               type="button"
               onClick={() => navigate('volunteer')}
-              className="min-h-12 rounded-2xl bg-[#2E7D32] px-4 font-black text-white transition-colors hover:bg-[#256629] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E]"
+              className="min-h-12 rounded-2xl bg-[#2E7D32] px-4 font-black text-white transition-colors hover:bg-[#256629] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               {copy.volunteer}
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('donation')}
+            style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border px-4 font-bold text-[#FFFDF9] shadow-sm transition-all hover:brightness-110"
+          >
+            <HeartHandshake className="h-5 w-5 text-[#F3DC9B]" aria-hidden="true" />
+            <span>{language === 'en' ? 'Support Seva / Donate' : 'सेवा सहयोग / दान करें'}</span>
+          </button>
           <a
             href="mailto:nextgendevbhoomi@gmail.com"
             aria-label={`${copy.emailLabel}: nextgendevbhoomi@gmail.com`}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 break-all font-bold text-[#0B5E8E] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E]"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 break-all font-bold text-[var(--chhath-river-blue)] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
           >
             <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
             nextgendevbhoomi@gmail.com
@@ -279,7 +289,7 @@ export const AboutScreen: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${copy.website}. ${copy.openLink}`}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#0B5E8E]/20 px-3 text-center font-bold text-[#0B5E8E] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E]"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               <span>{copy.website}</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -289,7 +299,7 @@ export const AboutScreen: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${copy.linkedinLabel}. ${copy.openLink}`}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#0B5E8E]/20 px-3 text-center font-bold text-[#0B5E8E] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5E8E]"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               <span>{copy.linkedinLabel}</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -310,7 +320,7 @@ export const AboutScreen: React.FC = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#FFD54F] bg-[#041E2F]/90 border border-[#FFD54F]/50 px-2 py-0.5 rounded-md">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#FFD54F] bg-[var(--chhath-royal-blue-dark)]/90 border border-[#FFD54F]/50 px-2 py-0.5 rounded-md">
                 पवित्र देवार्क धाम • औरंगाबाद, बिहार
               </span>
               <p className="text-white text-xs sm:text-sm font-bold drop-shadow-md mt-1 leading-snug">
@@ -331,7 +341,7 @@ export const AboutScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0B5E8E] px-4 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#084569] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8C42]"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--chhath-river-blue)] px-4 text-sm font-black text-white shadow-sm transition-colors hover:bg-[var(--chhath-royal-blue-dark)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8C42]"
           >
             <span>{copy.home}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

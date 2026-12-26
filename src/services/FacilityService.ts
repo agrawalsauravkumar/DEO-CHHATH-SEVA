@@ -14,7 +14,7 @@ export const DEO_FACILITIES_DATABASE: Facility[] = [
     name: 'शटल पिकअप प्वाइंट 1 - देव डिग्री कॉलेज पड़ाव',
     nameEn: 'Shuttle Pickup 1 - Deo Degree College',
     category: 'SHUTTLE',
-    latitude: 24.6568,
+    latitude: 24.6565,
     longitude: 84.4285,
     address: 'देव डिग्री कॉलेज मैदान, अंबा-देव बाईपास मार्ग',
     description: 'बुजुर्गों, दिव्यांगजनों एवं छठव्रतियों हेतु निःशुल्क ई-रिक्शा सेवा। सूर्य कुंड तक सीधी कनेक्टिविटी।',

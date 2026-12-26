@@ -28,7 +28,9 @@ export const MyParkingScreen: React.FC = () => {
     setSelectedMapItem,
     navigate,
     goBack,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [isEditingNote, setIsEditingNote] = useState<boolean>(false);
   const [noteInput, setNoteInput] = useState<string>(savedParking?.note || savedParking?.notes || '');
@@ -38,7 +40,7 @@ export const MyParkingScreen: React.FC = () => {
   // Live distance from user GPS to parked vehicle
   const distanceToCarText = useMemo(() => {
     if (!savedParking || !deviceLocation) {
-      return 'GPS उपलब्ध होने पर दूरी दिखाई जाएगी';
+      return isEnglish ? 'Distance shown when GPS is available' : 'GPS उपलब्ध होने पर दूरी दिखाई जाएगी';
     }
     return LocationService.formatDistanceHindi(
       { latitude: deviceLocation.latitude, longitude: deviceLocation.longitude },
@@ -85,10 +87,10 @@ export const MyParkingScreen: React.FC = () => {
     try {
       await updateSavedParkingNote(noteInput.trim());
       setIsEditingNote(false);
-      setFeedbackNotice('नोट सफलतापूर्वक सुरक्षित किया गया।');
+      setFeedbackNotice(isEnglish ? 'Note saved successfully.' : 'नोट सफलतापूर्वक सुरक्षित किया गया।');
       setTimeout(() => setFeedbackNotice(null), 3000);
     } catch (error) {
-      setFeedbackNotice(error instanceof Error ? error.message : 'पार्किंग नोट सुरक्षित नहीं हुआ।');
+      setFeedbackNotice(error instanceof Error ? error.message : isEnglish ? 'Could not save parking note.' : 'पार्किंग नोट सुरक्षित नहीं हुआ।');
     }
   };
 
@@ -98,13 +100,13 @@ export const MyParkingScreen: React.FC = () => {
       setShowDeleteConfirm(false);
       navigate('parking');
     } catch (error) {
-      setFeedbackNotice(error instanceof Error ? error.message : 'पार्किंग हटाई नहीं जा सकी।');
+      setFeedbackNotice(error instanceof Error ? error.message : isEnglish ? 'Could not remove saved parking.' : 'पार्किंग हटाई नहीं जा सकी।');
     }
   };
 
   return (
     <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="🚗 मेरी गाड़ी" showBack />
+      <TopBar title={isEnglish ? '🚗 My Parked Vehicle' : '🚗 मेरी गाड़ी'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {feedbackNotice && (
@@ -122,17 +124,19 @@ export const MyParkingScreen: React.FC = () => {
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-black text-stone-900">
-                अभी कोई पार्किंग सहेजी नहीं गई है
+                {isEnglish ? 'No parking saved yet' : 'अभी कोई पार्किंग सहेजी नहीं गई है'}
               </h3>
               <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
-                जब आप अपनी गाड़ी पार्क करें, तो पार्किंग सूची में “📍 यहाँ पार्क किया” बटन दबाएँ।
+                {isEnglish
+                  ? 'After parking your vehicle, tap “Save Parking” from the Parking list.'
+                  : 'जब आप अपनी गाड़ी पार्क करें, तो पार्किंग सूची में “📍 यहाँ पार्क किया” बटन दबाएँ।'}
               </p>
             </div>
             <button
               onClick={() => navigate('parking')}
               className="px-6 py-3 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-black text-sm rounded-2xl shadow-md transition-all"
             >
-              🅿️ पार्किंग सूची देखें
+              {isEnglish ? '🅿️ View Parking List' : '🅿️ पार्किंग सूची देखें'}
             </button>
           </div>
         ) : (
@@ -147,7 +151,7 @@ export const MyParkingScreen: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[11px] font-black text-indigo-700 uppercase tracking-wider block">
-                      सहेजी गई पार्किंग
+                      {isEnglish ? 'Saved Parking' : 'सहेजी गई पार्किंग'}
                     </span>
                     <h2 className="text-lg font-black text-stone-900 leading-tight">
                       {savedParking.parkingName}
@@ -158,18 +162,18 @@ export const MyParkingScreen: React.FC = () => {
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
                   className="p-2 text-stone-400 hover:text-rose-600 active:scale-90 transition-colors"
-                  title="पार्किंग हटाएँ"
-                  aria-label="पार्किंग हटाएँ"
+                  title={isEnglish ? 'Remove Parking' : 'पार्किंग हटाएँ'}
+                  aria-label={isEnglish ? 'Remove Parking' : 'पार्किंग हटाएँ'}
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Status Note: “आपकी गाड़ी यहाँ पार्क है।” */}
+              {/* Status Note */}
               <div className="bg-indigo-50/80 border border-indigo-150 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs text-indigo-950 font-bold">
                 <div className="flex items-center gap-2">
                   <span className="text-base">📍</span>
-                  <span>“आपकी गाड़ी यहाँ पार्क है।”</span>
+                  <span>{isEnglish ? 'Your vehicle is parked here.' : '“आपकी गाड़ी यहाँ पार्क है।”'}</span>
                 </div>
                 {savedParking.savedAt && (
                   <span className="text-[11px] text-indigo-800 font-mono">
@@ -181,13 +185,17 @@ export const MyParkingScreen: React.FC = () => {
               {/* Live Distance from user */}
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="bg-stone-50 rounded-2xl p-2.5 border border-stone-200">
-                  <span className="text-[11px] text-stone-500 font-semibold block">वर्तमान दूरी</span>
+                  <span className="text-[11px] text-stone-500 font-semibold block">
+                    {isEnglish ? 'Current Distance' : 'वर्तमान दूरी'}
+                  </span>
                   <span className="text-sm font-black text-stone-900">
                     {distanceToCarText}
                   </span>
                 </div>
                 <div className="bg-stone-50 rounded-2xl p-2.5 border border-stone-200">
-                  <span className="text-[11px] text-stone-500 font-semibold block">पैदल समय</span>
+                  <span className="text-[11px] text-stone-500 font-semibold block">
+                    {isEnglish ? 'Walking Time' : 'पैदल समय'}
+                  </span>
                   <span className="text-sm font-black text-amber-700">
                     {walkingTimeToCarText}
                   </span>
@@ -199,7 +207,7 @@ export const MyParkingScreen: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-stone-600 flex items-center gap-1">
                     <FileText className="w-3.5 h-3.5 text-stone-500" />
-                    <span>पहचान नोट:</span>
+                    <span>{isEnglish ? 'Landmark Note:' : 'पहचान नोट:'}</span>
                   </span>
                   <button
                     onClick={() => {
@@ -209,23 +217,22 @@ export const MyParkingScreen: React.FC = () => {
                     className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>✏️ नोट बदलें</span>
+                    <span>{isEnglish ? 'Edit Note' : '✏️ नोट बदलें'}</span>
                   </button>
                 </div>
                 <p className="text-xs text-stone-800 font-medium bg-white p-2.5 rounded-xl border border-stone-200">
-                  {savedParking.note || savedParking.notes || 'कोई विशेष नोट नहीं जोड़ा गया। (जैसे: “Gate के पास”, “पीपल के पेड़ के सामने”)'}
+                  {savedParking.note || savedParking.notes || (isEnglish ? 'No note added yet (e.g. near Gate 2).' : 'कोई विशेष नोट नहीं जोड़ा गया। (जैसे: “Gate के पास”, “पीपल के पेड़ के सामने”)')}
                 </p>
               </div>
 
-              {/* Action Buttons: 🧭 गाड़ी तक रास्ता, ✏️ नोट बदलें, 🗑️ Parking हटाएँ */}
+              {/* Action Buttons */}
               <div className="space-y-2 pt-1">
-                {/* 🧭 गाड़ी तक रास्ता */}
                 <button
                   onClick={handleNavigateToCar}
                   className="w-full min-h-[50px] bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all"
                 >
                   <Navigation className="w-5 h-5 fill-white" />
-                  <span>🧭 गाड़ी तक रास्ता (Navigate Back)</span>
+                  <span>{isEnglish ? 'Navigate Back to Vehicle' : '🧭 गाड़ी तक रास्ता (Navigate Back)'}</span>
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -237,7 +244,7 @@ export const MyParkingScreen: React.FC = () => {
                     className="min-h-[44px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Edit3 className="w-4 h-4 text-stone-600" />
-                    <span>✏️ नोट बदलें</span>
+                    <span>{isEnglish ? 'Edit Note' : '✏️ नोट बदलें'}</span>
                   </button>
 
                   <button
@@ -245,7 +252,7 @@ export const MyParkingScreen: React.FC = () => {
                     className="min-h-[44px] bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-xs rounded-xl border border-rose-200 flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Trash2 className="w-4 h-4 text-rose-700" />
-                    <span>🗑️ Parking हटाएँ</span>
+                    <span>{isEnglish ? 'Remove Parking' : '🗑️ Parking हटाएँ'}</span>
                   </button>
                 </div>
               </div>
@@ -254,7 +261,7 @@ export const MyParkingScreen: React.FC = () => {
             {/* Map Preview */}
             <div className="bg-white rounded-3xl p-3 border border-stone-200 shadow-sm space-y-2">
               <span className="text-xs font-black text-stone-800 block px-1">
-                नक्शे पर गाड़ी का स्थान:
+                {isEnglish ? 'Vehicle Location on Map:' : 'नक्शे पर गाड़ी का स्थान:'}
               </span>
               <div className="h-64 rounded-2xl overflow-hidden border border-stone-200">
                 <DeoMap heightClass="h-full" showRouteLine={false} />
@@ -270,7 +277,7 @@ export const MyParkingScreen: React.FC = () => {
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in">
             <div className="flex items-center justify-between border-b border-stone-100 pb-2">
               <h4 className="text-base font-black text-stone-900">
-                पहचान नोट जोड़ें / बदलें
+                {isEnglish ? 'Add / Edit Note' : 'पहचान नोट जोड़ें / बदलें'}
               </h4>
               <button onClick={() => setIsEditingNote(false)} className="p-1 text-stone-500">
                 <X className="w-5 h-5" />
@@ -279,18 +286,18 @@ export const MyParkingScreen: React.FC = () => {
 
             <div className="space-y-2 text-xs">
               <label className="font-bold text-stone-700 block">
-                गाड़ी के पास का कोई लैंडमार्क या खंभा संख्या लिखें:
+                {isEnglish ? 'Enter a nearby landmark or pole number:' : 'गाड़ी के पास का कोई लैंडमार्क या खंभा संख्या लिखें:'}
               </label>
               <input
                 type="text"
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
-                placeholder="उदा. Gate 2 के पास, पीपल के पेड़ के सामने, Blue board"
+                placeholder={isEnglish ? 'e.g. Near Gate 2, Blue board' : 'उदा. Gate 2 के पास, पीपल के पेड़ के सामने, Blue board'}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-bold text-stone-900"
                 maxLength={60}
               />
               <p className="text-[11px] text-stone-500">
-                यह नोट आपकी डिवाइस में ही सुरक्षित रहेगा।
+                {isEnglish ? 'This note is saved securely on your device.' : 'यह नोट आपकी डिवाइस में ही सुरक्षित रहेगा।'}
               </p>
             </div>
 
@@ -299,13 +306,13 @@ export const MyParkingScreen: React.FC = () => {
                 onClick={() => setIsEditingNote(false)}
                 className="min-h-[44px] bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl"
               >
-                रद्द करें
+                {isEnglish ? 'Cancel' : 'रद्द करें'}
               </button>
               <button
                 onClick={handleSaveNote}
                 className="min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs"
               >
-                सुरक्षित करें
+                {isEnglish ? 'Save' : 'सुरक्षित करें'}
               </button>
             </div>
           </div>
@@ -321,10 +328,10 @@ export const MyParkingScreen: React.FC = () => {
             </div>
             <div className="space-y-1">
               <h4 className="text-base font-black text-stone-900">
-                क्या आप सहेजी गई पार्किंग हटाना चाहते हैं?
+                {isEnglish ? 'Remove saved parking?' : 'क्या आप सहेजी गई पार्किंग हटाना चाहते हैं?'}
               </h4>
               <p className="text-xs text-stone-600">
-                हटाने के बाद आपको गाड़ी की लोकेशन फिर से सेव करनी होगी।
+                {isEnglish ? 'You will need to save your vehicle location again.' : 'हटाने के बाद आपको गाड़ी की लोकेशन फिर से सेव करनी होगी।'}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2">
@@ -332,13 +339,13 @@ export const MyParkingScreen: React.FC = () => {
                 onClick={() => setShowDeleteConfirm(false)}
                 className="min-h-[44px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
               >
-                रद्द करें
+                {isEnglish ? 'Cancel' : 'रद्द करें'}
               </button>
               <button
                 onClick={handleConfirmDelete}
                 className="min-h-[44px] bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-xl shadow-xs"
               >
-                हाँ, हटाएँ
+                {isEnglish ? 'Yes, Remove' : 'हाँ, हटाएँ'}
               </button>
             </div>
           </div>

@@ -36,7 +36,7 @@ export const BrandFooter: React.FC<{
         {isEnglish ? 'A public-service initiative by' : 'की एक सार्वजनिक सेवा पहल'}
       </p>
 
-      <p className="text-xs font-black tracking-wide text-[#075985]">
+      <p className="text-xs font-black tracking-wide text-[var(--chhath-royal-blue)]">
         NEXTGEN DEVBHOOMI FOUNDATION
       </p>
 
@@ -191,7 +191,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   const getVariantStyles = () => {
     switch (variant) {
       case 'primary':
-        return 'bg-gradient-to-br from-[#075985] to-[#073B5A] text-white border-[#075985] shadow-sm';
+        return 'bg-gradient-to-br from-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue)] text-white border-[var(--chhath-royal-blue)] shadow-sm';
       case 'secondary':
         return 'bg-gradient-to-br from-amber-50 to-orange-50 text-stone-900 border-amber-200 hover:border-amber-400 shadow-2xs';
       case 'emergency':

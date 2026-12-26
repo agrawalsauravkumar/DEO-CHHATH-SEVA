@@ -99,7 +99,7 @@ export const VolunteerIdCard: React.FC<Props> = ({ volunteer }) => {
   };
 
   return (
-    <div className="rounded-3xl overflow-hidden border-2 border-amber-400 shadow-lg bg-gradient-to-br from-[#04283F] via-[#0B5E8E] to-[#063B5C] text-white">
+    <div className="rounded-3xl overflow-hidden border-2 border-amber-400 shadow-lg bg-gradient-to-br from-[#04283F] via-[var(--chhath-river-blue)] to-[var(--chhath-royal-blue)] text-white">
       {/* Top Gold Stripe */}
       <div className="bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 px-4 py-2.5 text-[#04283F] flex items-center justify-between gap-2">
         <div>

@@ -28,7 +28,9 @@ export const ShuttleScreen: React.FC = () => {
     setSelectedMapItem,
     isOnline,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [activeTab, setActiveTab] = useState<'POINTS' | 'ROUTES' | 'MAP'>('POINTS');
   const [filterType, setFilterType] = useState<'ALL' | 'PICKUP' | 'DROP'>('ALL');
@@ -125,29 +127,33 @@ export const ShuttleScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="शटल सेवा" showBack />
+      <TopBar title={isEnglish ? 'Shuttle Service' : 'शटल सेवा'} showBack />
       <DataFreshnessNotice />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
+        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-bold text-2xl shrink-0">
               🛺
             </div>
             <div>
               <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">
-                NEXTGEN DEVBHOOMI FOUNDATION सेवा
+                {isEnglish ? 'NEXTGEN DEVBHOOMI FOUNDATION SERVICE' : 'NEXTGEN DEVBHOOMI FOUNDATION सेवा'}
               </span>
               <h2 className="text-lg font-black text-white leading-tight">
-                शटल सेवा की जानकारी
+                {isEnglish ? 'Shuttle Service Info' : 'शटल सेवा की जानकारी'}
               </h2>
             </div>
           </div>
           <p className="text-xs text-amber-100/90 leading-relaxed">
             {shuttlePoints.length
-              ? 'दिखाए गए पड़ाव अधिकृत स्रोत से सत्यापित हैं; समय-सारणी और वर्तमान संचालन की स्थानीय पुष्टि करें।'
-              : 'सत्यापित शटल पड़ावों का डेटा अभी उपलब्ध नहीं है। यहाँ कोई अनुमानित मार्ग या सेवा उपलब्धता नहीं दिखाई जाएगी।'}
+              ? isEnglish
+                ? 'Listed stops are from verified sources; please confirm timetable and availability locally.'
+                : 'दिखाए गए पड़ाव अधिकृत स्रोत से सत्यापित हैं; समय-सारणी और वर्तमान संचालन की स्थानीय पुष्टि करें।'
+              : isEnglish
+                ? 'Verified shuttle stops are currently unavailable.'
+                : 'सत्यापित शटल पड़ावों का डेटा अभी उपलब्ध नहीं है। यहाँ कोई अनुमानित मार्ग या सेवा उपलब्धता नहीं दिखाई जाएगी।'}
           </p>
 
           <div className="pt-1 flex items-center gap-2">
@@ -156,7 +162,7 @@ export const ShuttleScreen: React.FC = () => {
               className="flex-1 min-h-[44px] bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-all"
             >
               <Compass className="w-4 h-4" />
-              <span>📍 सबसे नजदीक शटल प्वाइंट</span>
+              <span>{isEnglish ? '📍 Nearest Shuttle Point' : '📍 सबसे नजदीक शटल प्वाइंट'}</span>
             </button>
           </div>
         </div>
@@ -166,7 +172,7 @@ export const ShuttleScreen: React.FC = () => {
           <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between text-xs text-amber-950">
             <span className="font-bold flex items-center gap-1.5">
               <WifiOff className="w-4 h-4 text-amber-800" />
-              <span>Offline Mode • सहेजी गई शटल जानकारी उपलब्ध</span>
+              <span>{isEnglish ? 'Offline Mode • Saved shuttle info available' : 'Offline Mode • सहेजी गई शटल जानकारी उपलब्ध'}</span>
             </span>
           </div>
         )}
@@ -179,7 +185,7 @@ export const ShuttleScreen: React.FC = () => {
           </div>
         )}
 
-        {/* Navigation Tabs: प्वाइंट्स | रूट विवरण | नक्शा */}
+        {/* Navigation Tabs */}
         <div className="grid grid-cols-3 gap-1.5 bg-stone-200/80 p-1 rounded-2xl text-xs font-bold">
           <button
             onClick={() => setActiveTab('POINTS')}
@@ -189,7 +195,7 @@ export const ShuttleScreen: React.FC = () => {
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            📍 शटल प्वाइंट्स
+            {isEnglish ? '📍 Stops' : '📍 शटल प्वाइंट्स'}
           </button>
           <button
             onClick={() => setActiveTab('ROUTES')}
@@ -199,7 +205,7 @@ export const ShuttleScreen: React.FC = () => {
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            🛣️ रूट विवरण
+            {isEnglish ? '🛣️ Routes' : '🛣️ रूट विवरण'}
           </button>
           <button
             onClick={() => setActiveTab('MAP')}
@@ -209,7 +215,7 @@ export const ShuttleScreen: React.FC = () => {
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            🗺️ नक्शे पर देखें
+            {isEnglish ? '🗺️ Map' : '🗺️ नक्शे पर देखें'}
           </button>
         </div>
 
@@ -226,7 +232,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('ALL')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'ALL'
-                      ? 'bg-[#075985] text-white shadow-xs'
+                      ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -236,7 +242,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('PICKUP')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'PICKUP'
-                      ? 'bg-[#075985] text-white shadow-xs'
+                      ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -246,7 +252,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('DROP')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'DROP'
-                      ? 'bg-[#075985] text-white shadow-xs'
+                      ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -348,7 +354,7 @@ export const ShuttleScreen: React.FC = () => {
         {activeTab === 'ROUTES' && (
           <div className="space-y-3">
             {/* Mela Special Regional Corridor & Fare Advisory */}
-            <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400 shadow-md space-y-3">
+            <div className="bg-gradient-to-br from-[var(--chhath-river-blue)] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400 shadow-md space-y-3">
               <div className="space-y-0.5 border-b border-white/15 pb-2">
                 <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
                   मेला स्पेशल परिवहन मार्गदर्शिका

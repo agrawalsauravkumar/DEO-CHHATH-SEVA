@@ -22,7 +22,8 @@ interface ContactToCall {
 }
 
 export const EmergencyScreen: React.FC = () => {
-  const { deviceLocation, requestDeviceLocation, navigate } = useApp();
+  const { deviceLocation, requestDeviceLocation, navigate, language } = useApp();
+  const isEnglish = language === 'en';
 
   const [sirenOn, setSirenOn] = useState<boolean>(false);
   const [callModalContact, setCallModalContact] = useState<ContactToCall | null>(null);
@@ -52,41 +53,41 @@ export const EmergencyScreen: React.FC = () => {
     {
       id: 'medical',
       icon: '🚑',
-      title: 'मेडिकल सहायता',
+      title: isEnglish ? 'Medical Emergency' : 'मेडिकल सहायता',
       number: '108',
-      desc: 'सरकारी एम्बुलेंस एवं प्राथमिक चिकित्सा',
+      desc: isEnglish ? 'Government ambulance & first aid' : 'सरकारी एम्बुलेंस एवं प्राथमिक चिकित्सा',
       color: 'from-rose-600 to-red-700',
     },
     {
       id: 'police',
       icon: '👮',
-      title: 'पुलिस सहायता',
+      title: isEnglish ? 'Police Emergency' : 'पुलिस सहायता',
       number: '112',
-      desc: 'राष्ट्रीय आपातकालीन पुलिस हेल्पलाइन',
+      desc: isEnglish ? 'National emergency police helpline' : 'राष्ट्रीय आपातकालीन पुलिस हेल्पलाइन',
       color: 'from-blue-600 to-indigo-800',
     },
     {
       id: 'fire',
       icon: '🔥',
-      title: 'आग / अग्निशमन',
+      title: isEnglish ? 'Fire Service' : 'आग / अग्निशमन',
       number: '101',
-      desc: 'आपातकालीन दमकल सेवा',
+      desc: isEnglish ? 'Emergency fire brigade' : 'आपातकालीन दमकल सेवा',
       color: 'from-amber-600 to-orange-700',
     },
     {
       id: 'women',
       icon: '👩',
-      title: 'महिला सहायता',
+      title: isEnglish ? 'Women Helpline' : 'महिला सहायता',
       number: '181',
-      desc: 'महिला एवं बाल सुरक्षा हेल्पलाइन',
+      desc: isEnglish ? 'Women & child safety helpline' : 'महिला एवं बाल सुरक्षा हेल्पलाइन',
       color: 'from-purple-600 to-indigo-700',
     },
     {
       id: 'senior',
       icon: '👴',
-      title: 'वरिष्ठ नागरिक',
+      title: isEnglish ? 'Senior Citizen Line' : 'वरिष्ठ नागरिक',
       number: '14567',
-      desc: 'एल्डरलाइन राष्ट्रीय बुजुर्ग हेल्पलाइन',
+      desc: isEnglish ? 'Elderline national helpline' : 'एल्डरलाइन राष्ट्रीय बुजुर्ग हेल्पलाइन',
       color: 'from-teal-600 to-emerald-700',
     },
   ];
@@ -213,42 +214,45 @@ export const EmergencyScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-950 text-white pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif] select-none">
-      <TopBar title="🚨 आपातकालीन सहायता" showBack />
+    <div className="min-h-screen bg-stone-950 text-white pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col select-none">
+      <TopBar title={isEnglish ? '🚨 Emergency Assistance' : '🚨 आपातकालीन सहायता'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-5">
-        {/* Success Alert */}
         {locationSharedNotice && (
-          <div className="bg-emerald-900/90 border border-emerald-500 text-emerald-100 px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 shadow-lg animate-fade-in">
+          <div className="bg-emerald-900/90 border border-emerald-500 text-emerald-100 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-lg animate-fade-in">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{locationSharedNotice}</span>
           </div>
         )}
 
-        {/* Emergency Prompt */}
-        <div className="bg-[#C62828] border-2 border-[#EF5350] rounded-3xl p-4 text-center space-y-1 shadow-lg text-white">
-          <span className="text-[11px] font-black uppercase tracking-widest text-[#FFCDD2] block">
-            तत्काल आपातकालीन सहायता • 24x7
+        <div className="bg-[#A92638] border border-rose-300/60 rounded-3xl p-4 text-center space-y-1 shadow-lg text-white">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-rose-100 block">
+            {isEnglish ? 'Immediate Emergency Help • 24x7' : 'तत्काल आपातकालीन सहायता • 24x7'}
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-white">
-            किसी भी सहायता के लिए हम आपके साथ हैं
+          <h2 className="text-xl sm:text-2xl font-bold text-white">
+            {isEnglish ? 'We are here to help you immediately' : 'किसी भी सहायता के लिए हम आपके साथ हैं'}
           </h2>
-          <p className="text-xs text-[#FFEBEE]">
-            सीधे कॉल करने हेतु नीचे संबंधित आपातकालीन सेवा पर टैप करें।
+          <p className="text-xs text-rose-100">
+            {isEnglish
+              ? 'Tap any helpline below to place an immediate call.'
+              : 'सीधे कॉल करने हेतु नीचे संबंधित आपातकालीन सेवा पर टैप करें।'}
           </p>
         </div>
 
-        {/* Audible Siren Alert Toggle */}
         <button
           onClick={handleToggleSiren}
-          className={`w-full min-h-[50px] rounded-2xl flex items-center justify-center gap-2.5 font-black text-sm transition-all active:scale-98 shadow-md border ${
+          className={`w-full min-h-[50px] rounded-2xl flex items-center justify-center gap-2.5 font-bold text-sm transition-all active:scale-98 shadow-md border ${
             sirenOn
               ? 'bg-red-600 text-white border-red-400 animate-pulse'
               : 'bg-stone-900 hover:bg-stone-800 text-stone-200 border-stone-800'
           }`}
         >
           {sirenOn ? <VolumeX className="w-5 h-5 text-white" /> : <Volume2 className="w-5 h-5 text-amber-400" />}
-          <span>{sirenOn ? 'अलार्म सायरन बंद करें (STOP SIREN)' : '🔊 भीड़ में ध्यान आकर्षित करने हेतु अलार्म सायरन बजाएं'}</span>
+          <span>
+            {sirenOn
+              ? isEnglish ? 'Stop Alarm Siren' : 'अलार्म सायरन बंद करें'
+              : isEnglish ? '🔊 Sound Alarm Siren for Crowd Attention' : '🔊 भीड़ में ध्यान आकर्षित करने हेतु अलार्म सायरन बजाएं'}
+          </span>
         </button>
 
         {/* Large Emergency Action Buttons */}

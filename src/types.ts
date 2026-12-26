@@ -41,6 +41,11 @@ export type ScreenId =
   | 'sankalp'
   | 'accommodation'
   | 'puja-samagri'
+  | 'donation'
+  | 'how-to-reach'
+  | 'gallery'
+  | 'yatra-card'
+  | 'feedback'
   | 'admin-login'
   | 'admin-dashboard';
 

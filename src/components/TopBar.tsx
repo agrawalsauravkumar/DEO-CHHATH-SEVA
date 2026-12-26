@@ -117,7 +117,13 @@ export const TopBar: React.FC<Props> = ({ title, subtitle, showBack, onBack }) =
     : title || SCREEN_TITLES[currentScreen] || 'देव छठ सेवा';
 
   return (
-    <header className="sticky top-0 z-40 bg-gradient-to-r from-[#073B78] via-[#0B5E8E] to-[#073B78] text-white border-b-2 border-[#FFD54F] shadow-md px-3 sm:px-4 py-2 select-none font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <header
+      style={{
+        background: 'var(--theme-header-bg)',
+        borderColor: 'var(--theme-border-accent)',
+      }}
+      className="sticky top-0 z-40 text-[#FFFDF9] border-b shadow-[0_6px_24px_rgba(15,19,38,0.28)] px-3 sm:px-4 py-2 select-none"
+    >
       <div className="max-w-4xl mx-auto flex items-center justify-between min-h-[46px] gap-2">
         {/* Left Slot: Back or Official NGO Seal Logo */}
         <div className="flex min-w-0 flex-1 items-center gap-2">

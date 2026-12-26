@@ -596,7 +596,7 @@ export const DeoMap: React.FC<Props> = ({
       </div>
 
       <div className="absolute top-14 left-3 right-3 z-[980] pointer-events-none space-y-1">
-        <div className="inline-flex rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#063B5C] shadow-sm">
+        <div className="inline-flex rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[var(--chhath-royal-blue)] shadow-sm">
           मानचित्र क्षेत्र • देव, औरंगाबाद, बिहार
         </div>
         <div className="max-w-[calc(100%-3.5rem)] rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-stone-800 shadow-sm">
@@ -633,7 +633,7 @@ export const DeoMap: React.FC<Props> = ({
         {locationErrorMessage && (
           <button
             onClick={() => void requestDeviceLocation()}
-            className="pointer-events-auto min-h-[40px] rounded-lg bg-white px-3 text-xs font-black text-[#075985] shadow-sm"
+            className="pointer-events-auto min-h-[40px] rounded-lg bg-white px-3 text-xs font-black text-[var(--chhath-royal-blue)] shadow-sm"
           >
             GPS फिर से प्रयास करें
           </button>
@@ -754,7 +754,7 @@ export const DeoMap: React.FC<Props> = ({
               {!OfflineMapService.isOfflineMapAvailable() && (
                 <button
                   onClick={() => navigate('offline-map')}
-                  className="min-h-[40px] px-3 bg-[#075985] hover:bg-[#063B5C] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shadow-md active:scale-95"
+                  className="min-h-[40px] px-3 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shadow-md active:scale-95"
                 >
                   <span>ऑफलाइन मैप डाउनलोड करें</span>
                 </button>
@@ -785,7 +785,7 @@ export const DeoMap: React.FC<Props> = ({
             onClick={handleMyLocationPress}
             aria-label="मेरा स्थान"
             disabled={locationStatus === 'loading'}
-            className="min-h-[46px] px-3.5 rounded-2xl bg-white shadow-lg flex items-center justify-center gap-1.5 text-[#075985] hover:bg-stone-50 active:scale-95 border border-stone-300 text-xs font-black transition-all"
+            className="min-h-[46px] px-3.5 rounded-2xl bg-white shadow-lg flex items-center justify-center gap-1.5 text-[var(--chhath-royal-blue)] hover:bg-stone-50 active:scale-95 border border-stone-300 text-xs font-black transition-all"
             title="मेरा स्थान दिखाएँ"
           >
             {locationStatus === 'loading' ? (
@@ -833,7 +833,7 @@ export const DeoMap: React.FC<Props> = ({
           <div className="flex items-center gap-2 pt-1">
             <button
               onClick={handleNavigateClick}
-              className="flex-1 min-h-[48px] bg-gradient-to-r from-[#075985] to-[#123052] hover:from-[#08182B] hover:to-[#075985] active:scale-95 text-white font-black text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all border border-[#075985]/40"
+              className="flex-1 min-h-[48px] bg-gradient-to-r from-[var(--chhath-royal-blue)] to-[#123052] hover:from-[#08182B] hover:to-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all border border-[var(--chhath-royal-blue)]/40"
             >
               <Navigation className="w-4 h-4 fill-white" />
               <span>🧭 रास्ता दिखाएँ</span>
@@ -852,7 +852,7 @@ export const DeoMap: React.FC<Props> = ({
 
       {!selectedPOI && (
         <section className="border-t border-stone-200 bg-white p-4 text-sm text-stone-700" aria-live="polite">
-          <h3 className="font-black text-[#063B5C]">
+          <h3 className="font-black text-[var(--chhath-royal-blue)]">
             {facilityLoadStatus === 'loading'
               ? 'सत्यापित सुविधाएँ लोड हो रही हैं…'
               : facilityLoadStatus === 'error'
@@ -875,7 +875,7 @@ export const DeoMap: React.FC<Props> = ({
           {facilityLoadStatus === 'error' && (
             <button
               onClick={() => setFacilityReload((count) => count + 1)}
-              className="mt-3 min-h-[44px] rounded-xl bg-[#075985] px-4 text-sm font-bold text-white"
+              className="mt-3 min-h-[44px] rounded-xl bg-[var(--chhath-royal-blue)] px-4 text-sm font-bold text-white"
             >
               सुविधाएँ फिर से लोड करें
             </button>

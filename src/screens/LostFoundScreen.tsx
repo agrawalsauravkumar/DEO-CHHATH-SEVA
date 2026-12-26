@@ -599,7 +599,7 @@ export const LostFoundScreen: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <span className="text-2xl">👨‍👩‍👧</span>
                 <div>
-                  <h4 className="text-sm font-black text-[#041E2F]">
+                  <h4 className="text-sm font-black text-[var(--chhath-royal-blue-dark)]">
                     क्या परिवार का सदस्य नहीं मिल रहा?
                   </h4>
                   <p className="text-[11px] text-stone-600">
@@ -609,7 +609,7 @@ export const LostFoundScreen: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('family')}
-                className="px-3.5 py-2 bg-[#0B5E8E] hover:bg-[#073B5A] text-white font-black text-xs rounded-xl shadow-xs shrink-0 active:scale-95"
+                className="px-3.5 py-2 bg-[var(--chhath-river-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-black text-xs rounded-xl shadow-xs shrink-0 active:scale-95"
               >
                 परिवार देखें
               </button>
@@ -762,7 +762,7 @@ export const LostFoundScreen: React.FC = () => {
                   checked={includeLocation}
                   disabled={!deviceLocation}
                   onChange={(e) => setIncludeLocation(e.target.checked)}
-                  className="h-4 w-4 accent-[#075985]"
+                  className="h-4 w-4 accent-[var(--chhath-royal-blue)]"
                 />
                 <span>
                   {deviceLocation
@@ -835,7 +835,7 @@ export const LostFoundScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmittingReport}
-                className="w-full min-h-[50px] bg-[#075985] hover:bg-[#073B5A] disabled:opacity-60 disabled:cursor-not-allowed active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full min-h-[50px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] disabled:opacity-60 disabled:cursor-not-allowed active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
               >
                 <span>{isSubmittingReport ? 'रिपोर्ट भेजी जा रही है…' : 'रिपोर्ट दर्ज करें'}</span>
                 <ChevronRight className="w-4 h-4" />
@@ -1049,7 +1049,7 @@ export const LostFoundScreen: React.FC = () => {
             <div className="pt-2 space-y-2">
               <button
                 onClick={() => setShowClaimModal(true)}
-                className="w-full min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-2xl shadow-xs flex items-center justify-center gap-1.5"
+                className="w-full min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-2xl shadow-xs flex items-center justify-center gap-1.5"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>यह मेरा परिजन / सामान है (सत्यापन का दावा करें)</span>
@@ -1205,7 +1205,7 @@ export const LostFoundScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmittingClaim}
-                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
               >
                 {isSubmittingClaim ? 'भेज रहे हैं…' : 'सत्यापन भेजें'}
               </button>

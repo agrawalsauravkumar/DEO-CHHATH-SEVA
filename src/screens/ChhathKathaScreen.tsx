@@ -103,7 +103,7 @@ export const ChhathKathaScreen: React.FC = () => {
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full px-4 py-5 sm:p-6 space-y-6">
         {/* Divine Hero Card */}
-        <div className="bg-gradient-to-br from-[#075985] via-[#063B5C] to-[#041E2F] text-white rounded-3xl p-5 shadow-lg relative overflow-hidden border border-[#FFB52E]/50">
+        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 shadow-lg relative overflow-hidden border border-[#FFB52E]/50">
           <div className="pointer-events-none absolute -right-6 -bottom-6 w-36 h-36 bg-[#F47B20]/25 rounded-full blur-2xl" />
           <div className="relative z-10 flex items-center justify-between">
             <div className="space-y-1">
@@ -142,7 +142,7 @@ export const ChhathKathaScreen: React.FC = () => {
             onClick={() => setActiveTab('KATHA')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'KATHA'
-                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[#041E2F] font-black shadow-md border border-amber-300'
+                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[var(--chhath-royal-blue-dark)] font-black shadow-md border border-amber-300'
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -152,7 +152,7 @@ export const ChhathKathaScreen: React.FC = () => {
             onClick={() => setActiveTab('GEET')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'GEET'
-                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[#041E2F] font-black shadow-md border border-amber-300'
+                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[var(--chhath-royal-blue-dark)] font-black shadow-md border border-amber-300'
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -162,7 +162,7 @@ export const ChhathKathaScreen: React.FC = () => {
             onClick={() => setActiveTab('MANTRA')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'MANTRA'
-                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[#041E2F] font-black shadow-md border border-amber-300'
+                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[var(--chhath-royal-blue-dark)] font-black shadow-md border border-amber-300'
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -172,7 +172,7 @@ export const ChhathKathaScreen: React.FC = () => {
             onClick={() => setActiveTab('AARTI')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'AARTI'
-                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[#041E2F] font-black shadow-md border border-amber-300'
+                ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-[var(--chhath-royal-blue-dark)] font-black shadow-md border border-amber-300'
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -187,7 +187,7 @@ export const ChhathKathaScreen: React.FC = () => {
               <span className="text-[11px] font-black text-[#F47B20] uppercase tracking-wider block">
                 पौराणिक संदर्भ • ब्रह्मवैवर्त पुराण
               </span>
-              <h3 className="text-lg font-black text-[#075985]">
+              <h3 className="text-lg font-black text-[var(--chhath-royal-blue)]">
                 छठ महापर्व की प्रामाणिक व्रत कथा
               </h3>
               <p className="text-xs text-stone-500 font-medium">
@@ -225,9 +225,9 @@ export const ChhathKathaScreen: React.FC = () => {
               </div>
 
               <div className="p-3 bg-sky-50 rounded-2xl border border-sky-200/80 text-sky-950">
-                <span className="font-black block text-sm mb-1 text-[#075985]">✨ ३. देवसेना (षष्ठी देवी) का दिव्य प्राकट्य:</span>
+                <span className="font-black block text-sm mb-1 text-[var(--chhath-royal-blue)]">✨ ३. देवसेना (षष्ठी देवी) का दिव्य प्राकट्य:</span>
                 उसी क्षण आकाश में एक अलौकिक ज्योतिर्मय विमान उतरा, जिस पर भगवान ब्रह्मा की मानस पुत्री <strong>देवी षष्ठी (छठी मइया)</strong> विराजमान थीं। देवी ने कहा:
-                <blockquote className="my-2 p-2.5 bg-white/80 rounded-xl border-l-4 border-[#075985] italic font-semibold text-stone-800">
+                <blockquote className="my-2 p-2.5 bg-white/80 rounded-xl border-l-4 border-[var(--chhath-royal-blue)] italic font-semibold text-stone-800">
                   “हे राजन! मैं मूल प्रकृति के छठे अंश से उत्पन्न हुई हूँ, इसलिए मेरा नाम ‘षष्ठी’ है। मैं समस्त जगत के शिशुओं की रक्षिका और निःसंतानों को संतान व आरोग्य प्रदान करने वाली हूँ। तुम मेरी आराधना करो और प्रजा में मेरा प्रचार करो।”
                 </blockquote>
                 देवी ने अपने दिव्य स्पर्श से बालक को जीवित कर दिया।
@@ -241,7 +241,7 @@ export const ChhathKathaScreen: React.FC = () => {
 
             {/* Arghya Significance Banner */}
             <div className="bg-[#FFF7E5] border border-[#FFB52E]/60 p-4 rounded-2xl text-xs space-y-1.5 text-stone-900">
-              <span className="font-black text-[#075985] flex items-center gap-1.5 text-sm">
+              <span className="font-black text-[var(--chhath-royal-blue)] flex items-center gap-1.5 text-sm">
                 <Sparkles className="w-4 h-4 text-[#F47B20]" />
                 छठ पूजा की अद्वितीय विशेषता:
               </span>
@@ -266,7 +266,7 @@ export const ChhathKathaScreen: React.FC = () => {
         {activeTab === 'MANTRA' && (
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="border-b border-stone-100 pb-2">
-              <h3 className="text-base font-black text-[#075985]">
+              <h3 className="text-base font-black text-[var(--chhath-royal-blue)]">
                 वैदिक सूर्य अर्घ्य मन्त्र व गायत्री
               </h3>
               <p className="text-xs text-stone-500 font-medium">
@@ -293,7 +293,7 @@ export const ChhathKathaScreen: React.FC = () => {
               <span className="text-[10px] font-black uppercase tracking-wider text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full inline-block">
                 सूर्य गायत्री मन्त्र
               </span>
-              <p className="text-sm font-black text-[#075985] leading-relaxed">
+              <p className="text-sm font-black text-[var(--chhath-royal-blue)] leading-relaxed">
                 ॐ भास्कराय विद्महे महातेजाय धीमहि।<br />
                 तन्नः सूर्यः प्रचोदयात्॥
               </p>
@@ -332,7 +332,7 @@ export const ChhathKathaScreen: React.FC = () => {
         {activeTab === 'AARTI' && (
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="border-b border-stone-100 pb-2">
-              <h3 className="text-base font-black text-[#075985]">
+              <h3 className="text-base font-black text-[var(--chhath-royal-blue)]">
                 भगवान भास्कर एवं षष्ठी माता की पावन आरती
               </h3>
               <p className="text-xs text-stone-500 font-medium">
@@ -341,7 +341,7 @@ export const ChhathKathaScreen: React.FC = () => {
             </div>
 
             <div className="space-y-2 p-4 bg-amber-50/70 rounded-2xl border border-amber-200 text-xs sm:text-sm font-semibold text-stone-800 leading-relaxed">
-              <p className="font-black text-[#075985] text-base text-center pb-2 border-b border-amber-200">
+              <p className="font-black text-[var(--chhath-royal-blue)] text-base text-center pb-2 border-b border-amber-200">
                 ॥ श्री सूर्य देव की आरती ॥
               </p>
               <p>जय कश्यप-नंदन, ॐ जय अदिति-नंदन।</p>

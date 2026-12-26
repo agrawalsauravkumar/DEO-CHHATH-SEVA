@@ -251,6 +251,53 @@ CREATE TABLE IF NOT EXISTS team_demo_seed_state (
     seeded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS festival_config (
+    config_key VARCHAR(50) PRIMARY KEY,
+    config_json JSONB NOT NULL,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS donations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    reference_code VARCHAR(32) UNIQUE NOT NULL,
+    donor_name VARCHAR(120) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(160),
+    city VARCHAR(120),
+    pan VARCHAR(16),
+    amount_inr INTEGER NOT NULL CHECK (amount_inr >= 1 AND amount_inr <= 10000000),
+    purpose VARCHAR(60) NOT NULL,
+    payment_mode VARCHAR(30) NOT NULL,
+    utr_reference VARCHAR(80),
+    message TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING_VERIFICATION',
+    admin_note TEXT,
+    verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_donations_status_created
+    ON donations (status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS pilgrim_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    reference_code VARCHAR(32) UNIQUE NOT NULL,
+    name VARCHAR(120),
+    phone VARCHAR(20),
+    city VARCHAR(120),
+    category VARCHAR(40) NOT NULL DEFAULT 'EXPERIENCE',
+    rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    message TEXT NOT NULL,
+    status VARCHAR(24) NOT NULL DEFAULT 'NEW',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_pilgrim_feedback_created
+    ON pilgrim_feedback (created_at DESC);
+
 -- 13. Spatial Indexes (PostGIS GIST)
 CREATE INDEX IF NOT EXISTS idx_facilities_location ON facilities USING GIST (location);
 CREATE INDEX IF NOT EXISTS idx_volunteers_location ON volunteers USING GIST (location);

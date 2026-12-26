@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 
 export const SearchScreen: React.FC = () => {
-  const { setSelectedMapItem, navigate, goBack, isOnline } = useApp();
+  const { setSelectedMapItem, navigate, goBack, isOnline, language } = useApp();
+  const isEnglish = language === 'en';
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [sourceLocations, setSourceLocations] = useState<LocationItem[]>([]);
@@ -52,8 +53,8 @@ export const SearchScreen: React.FC = () => {
       name: facility.name,
       nameEn: facility.nameEn || facility.name,
       category: mappedCategory,
-      distance: 'रूट सेवा उपलब्ध नहीं',
-      walkingTime: 'रूट सेवा उपलब्ध नहीं',
+      distance: isEnglish ? 'Route available on map' : 'नक्शे पर मार्ग देखें',
+      walkingTime: isEnglish ? 'Tap to preview' : 'प्रीव्यू के लिए टैप करें',
       description: facility.description,
       landmark: facility.landmark || '',
       latitude: facility.latitude,
@@ -73,15 +74,15 @@ export const SearchScreen: React.FC = () => {
     filterCategory?: LocationCategory;
     targetKeyword?: string;
   }[] = [
-    { id: 'temple', icon: '☀️', label: 'सूर्य मंदिर', filterCategory: 'temple', targetKeyword: 'सूर्य' },
-    { id: 'ghat', icon: '🙏', label: 'छठ घाट', filterCategory: 'kund', targetKeyword: 'घाट' },
-    { id: 'parking', icon: '🅿️', label: 'Parking', filterCategory: 'parking', targetKeyword: 'parking' },
-    { id: 'medical', icon: '🚑', label: 'Medical', filterCategory: 'medical', targetKeyword: 'medical' },
-    { id: 'toilet', icon: '🚻', label: 'Toilet', filterCategory: 'toilet', targetKeyword: 'toilet' },
-    { id: 'water', icon: '💧', label: 'Water', filterCategory: 'water', targetKeyword: 'water' },
-    { id: 'help', icon: '🆘', label: 'सहायता केंद्र', filterCategory: 'help', targetKeyword: 'सहायता' },
-    { id: 'shuttle', icon: '🛺', label: 'Shuttle Point', filterCategory: 'shuttle', targetKeyword: 'shuttle' },
-    { id: 'other', icon: '📍', label: 'अन्य स्थान', filterCategory: 'other', targetKeyword: 'अन्य' },
+    { id: 'temple', icon: '☀️', label: isEnglish ? 'Sun Temple' : 'सूर्य मंदिर', filterCategory: 'temple', targetKeyword: 'सूर्य' },
+    { id: 'ghat', icon: '🙏', label: isEnglish ? 'Chhath Ghats' : 'छठ घाट', filterCategory: 'kund', targetKeyword: 'घाट' },
+    { id: 'parking', icon: '🅿️', label: isEnglish ? 'Parking' : 'पार्किंग', filterCategory: 'parking', targetKeyword: 'parking' },
+    { id: 'medical', icon: '🚑', label: isEnglish ? 'Medical' : 'चिकित्सा', filterCategory: 'medical', targetKeyword: 'medical' },
+    { id: 'toilet', icon: '🚻', label: isEnglish ? 'Toilets' : 'शौचालय', filterCategory: 'toilet', targetKeyword: 'toilet' },
+    { id: 'water', icon: '💧', label: isEnglish ? 'Water' : 'पेयजल', filterCategory: 'water', targetKeyword: 'water' },
+    { id: 'help', icon: '🆘', label: isEnglish ? 'Help Desk' : 'सहायता केंद्र', filterCategory: 'help', targetKeyword: 'सहायता' },
+    { id: 'shuttle', icon: '🛺', label: isEnglish ? 'Shuttle' : 'शटल प्वाइंट', filterCategory: 'shuttle', targetKeyword: 'shuttle' },
+    { id: 'other', icon: '📍', label: isEnglish ? 'Other' : 'अन्य स्थान', filterCategory: 'other', targetKeyword: 'अन्य' },
   ];
 
   // Search logic supporting Hindi and English, case-insensitive
@@ -148,20 +149,19 @@ export const SearchScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      {/* Top Header */}
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col">
       <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 py-3 shadow-xs">
         <div className="max-w-3xl sm:max-w-4xl mx-auto flex items-center justify-between min-h-[44px]">
           <button
             onClick={goBack}
-            aria-label="वापस जाएं"
+            aria-label={isEnglish ? 'Go back' : 'वापस जाएं'}
             className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-800 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 text-stone-800" />
           </button>
 
-          <h1 className="text-lg sm:text-xl font-black text-stone-900 truncate">
-            आप कहाँ जाना चाहते हैं?
+          <h1 className="text-lg sm:text-xl font-bold text-stone-900 truncate">
+            {isEnglish ? 'Where would you like to go?' : 'आप कहाँ जाना चाहते हैं?'}
           </h1>
 
           <div className="w-8" />
@@ -169,28 +169,27 @@ export const SearchScreen: React.FC = () => {
       </header>
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
-        {/* Large Search Box */}
         <div className="space-y-1.5">
-          <label htmlFor="destination-search" className="block text-xs font-black uppercase tracking-wider text-stone-600">
-            🔍 कहाँ जाना है?
+          <label htmlFor="destination-search" className="block text-xs font-bold uppercase tracking-wider text-stone-600">
+            {isEnglish ? '🔍 Search Destination' : '🔍 कहाँ जाना है?'}
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
-              <Search className="w-5 h-5 text-amber-700" />
+              <Search className="w-5 h-5 text-[#C85518]" />
             </div>
             <input
               id="destination-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="जैसे सूर्य मंदिर, छठ घाट, Parking…"
-              className="w-full min-h-[52px] pl-11 pr-11 bg-white border-2 border-stone-300 rounded-2xl text-stone-900 text-base font-semibold focus:outline-none focus:border-[#075985] focus:ring-2 focus:ring-[#075985]/20 shadow-xs"
+              placeholder={isEnglish ? 'e.g. Sun Temple, Surya Kund, Parking…' : 'जैसे सूर्य मंदिर, छठ घाट, पार्किंग…'}
+              className="w-full min-h-[52px] pl-11 pr-11 bg-white border-2 border-stone-300 rounded-2xl text-stone-900 text-base font-semibold focus:outline-none focus:border-[#C85518] focus:ring-2 focus:ring-[#C85518]/20 shadow-xs"
               autoFocus
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
-                aria-label="खोज साफ करें"
+                aria-label={isEnglish ? 'Clear search' : 'खोज साफ करें'}
                 className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-700"
               >
                 <X className="w-5 h-5" />
@@ -199,18 +198,17 @@ export const SearchScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* लोकप्रिय स्थान (Selectable Cards) */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-stone-800 tracking-tight">
-              सेवा श्रेणियाँ
+            <h3 className="text-sm font-bold text-stone-800 tracking-tight">
+              {isEnglish ? 'Service Categories' : 'सेवा श्रेणियाँ'}
             </h3>
             {activeCategory && (
               <button
                 onClick={() => setActiveCategory(null)}
-                className="text-xs font-bold text-amber-700 hover:underline"
+                className="text-xs font-bold text-[#C85518] hover:underline"
               >
-                सभी दिखाएँ
+                {isEnglish ? 'Show All' : 'सभी दिखाएँ'}
               </button>
             )}
           </div>
@@ -241,39 +239,44 @@ export const SearchScreen: React.FC = () => {
         {/* Results List */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs font-bold text-stone-500 px-1">
-            <span>उपलब्ध स्थल ({filteredLocations.length})</span>
+            <span>
+              {isEnglish ? `Available places (${filteredLocations.length})` : `उपलब्ध स्थल (${filteredLocations.length})`}
+            </span>
             <span className="text-right text-[11px] text-amber-800">
               {facilityCacheTimestamp
-                ? `सहेजा डेटा • अंतिम सिंक ${new Date(facilityCacheTimestamp).toLocaleString('hi-IN')}`
-                : 'टच करके नक्शे पर देखें'}
+                ? isEnglish
+                  ? `Cached • ${new Date(facilityCacheTimestamp).toLocaleString('en-IN')}`
+                  : `सहेजा डेटा • अंतिम सिंक ${new Date(facilityCacheTimestamp).toLocaleString('hi-IN')}`
+                : isEnglish ? 'Tap to view on map' : 'टच करके नक्शे पर देखें'}
             </span>
           </div>
 
           {filteredLocations.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 text-center border border-stone-200 space-y-2">
               <span className="text-3xl block">{isOnline ? '🔍' : '🟠'}</span>
-              <h4 className="text-base font-black text-stone-800">
+              <h4 className="text-base font-bold text-stone-800">
                 {facilityStatus === 'loading'
-                  ? 'सत्यापित स्थान लोड हो रहे हैं…'
+                  ? isEnglish ? 'Loading verified locations…' : 'सत्यापित स्थान लोड हो रहे हैं…'
                   : facilityStatus === 'error'
-                    ? 'स्थान खोज सेवा उपलब्ध नहीं है'
+                    ? isEnglish ? 'Search service unavailable' : 'स्थान खोज सेवा उपलब्ध नहीं है'
                     : !isOnline && !sourceLocations.length
-                    ? 'ऑफलाइन — सहेजा सत्यापित स्थान डेटा उपलब्ध नहीं है'
+                      ? isEnglish ? 'Offline — no saved locations found' : 'ऑफ़लाइन — सहेजा सत्यापित स्थान डेटा उपलब्ध नहीं है'
                       : query
-                        ? 'कोई सत्यापित स्थान नहीं मिला'
-                        : 'सत्यापित स्थान डेटा उपलब्ध नहीं है'}
+                        ? isEnglish ? 'No matching places found' : 'कोई सत्यापित स्थान नहीं मिला'
+                        : isEnglish ? 'No verified places available' : 'सत्यापित स्थान डेटा उपलब्ध नहीं है'}
               </h4>
               <p className="text-xs text-stone-500 max-w-xs mx-auto">
                 {facilityStatus === 'error'
-                  ? 'कृपया नेटवर्क जाँचकर पुनः प्रयास करें।'
-                  : 'अधिकृत स्रोत का सत्यापित डेटा मिलने पर ही स्थान दिखेंगे।'}
+                  ? isEnglish ? 'Please check your connection and retry.' : 'कृपया नेटवर्क जाँचकर पुनः प्रयास करें।'
+                  : isEnglish ? 'Only verified places from authorized sources are listed.' : 'अधिकृत स्रोत का सत्यापित डेटा मिलने पर ही स्थान दिखेंगे।'}
               </p>
               {facilityStatus === 'error' && (
                 <button
                   onClick={() => window.location.reload()}
-                  className="mt-2 min-h-[44px] px-4 bg-[#075985] text-white text-sm font-bold rounded-xl"
+                  style={{ background: 'var(--theme-hero-bg)' }}
+                  className="mt-2 min-h-[44px] px-4 text-white text-sm font-bold rounded-xl"
                 >
-                  फिर से प्रयास करें
+                  {isEnglish ? 'Try Again' : 'फिर से प्रयास करें'}
                 </button>
               )}
             </div>
@@ -310,8 +313,8 @@ export const SearchScreen: React.FC = () => {
                         ? '🛺'
                         : '📍'}
                     </span>
-                    <h4 className="text-base font-black text-stone-900 truncate leading-snug group-hover:text-amber-800 transition-colors">
-                      {loc.name}
+                    <h4 className="text-base font-bold text-stone-900 truncate leading-snug group-hover:text-[#C85518] transition-colors">
+                      {isEnglish ? loc.nameEn || loc.name : loc.name}
                     </h4>
                     {!isOnline && (
                       <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded shrink-0">
