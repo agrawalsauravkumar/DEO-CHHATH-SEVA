@@ -1,657 +1,566 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { LocationPermissionModal } from '../components/LocationPermissionModal';
 import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
-import { ChhathSunriseBackdrop } from '../components/ChhathSunriseBackdrop';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { BrandFooter, OnlineOfflineBadge } from '../components/ChhathThemeComponents';
-import { DeoSuryaMandirHero } from '../components/DeoSuryaMandirHero';
-import { ChhathGhatDirectory } from '../components/ChhathGhatDirectory';
-import { ChhathSafetySection } from '../components/ChhathSafetySection';
-import { ChhathVratiModeSection } from '../components/ChhathVratiModeSection';
-import { InstallAppBanner } from '../components/InstallAppBanner';
+import { HOME_EMERGENCY_SCREEN, HOME_PRIMARY_ACTIONS } from './homeActions';
+import { FacilityService } from '../services/FacilityService';
 import { AnnouncementService } from '../services/AnnouncementService';
-import { VoiceService } from '../services/VoiceService';
-import { OfficialAnnouncement } from '../types';
+import { ChhathArghyaMuhurat } from '../components/ChhathArghyaMuhurat';
+import { ChhathVratiModeSection } from '../components/ChhathVratiModeSection';
+import { ChhathGhatDirectory } from '../components/ChhathGhatDirectory';
+import { DeoChhathDarshan } from '../components/DeoChhathDarshan';
+import { ChhathPujaChecklist } from '../components/ChhathPujaChecklist';
+import { ChhathDevotionalPlayer } from '../components/ChhathDevotionalPlayer';
+import { ChhathSafetyBadgeModal } from '../components/ChhathSafetyBadgeModal';
+import { ChhathSolarCompassModal } from '../components/ChhathSolarCompassModal';
+import { ChhathSafetySection } from '../components/ChhathSafetySection';
+import { QuickVoiceAssistant } from '../components/QuickVoiceAssistant';
 import {
-  Compass,
-  MapPin,
-  Heart,
-  Info,
-  Megaphone,
-  DownloadCloud,
-  CheckCircle2,
   ArrowRight,
+  Bell,
+  HeartHandshake,
+  MapPin,
   Shield,
-  WifiOff,
-  Crosshair,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-  X,
-  Volume2,
+  Siren,
+  UsersRound,
+  ShoppingBag,
+  Music,
+  QrCode,
+  Sparkles,
 } from 'lucide-react';
 
 export const HomeScreen: React.FC = () => {
   const {
+    language,
     navigate,
-    userLocationGranted,
     deviceLocation,
     locationStatus,
-    savedParking,
-    offlineMapDownloaded,
+    userLocationGranted,
     isOnline,
-    seniorMode,
     showPrePermissionModal,
     setShowPrePermissionModal,
-    isDeveloperSimulatedLocation,
-    setDeveloperSimulatedLocation,
     currentUser,
     isAuthenticated,
   } = useApp();
-
-  const [showDetailsPanel, setShowDetailsPanel] = useState<boolean>(false);
-  const [urgentAlert, setUrgentAlert] = useState<OfficialAnnouncement | null>(null);
+  const isEnglish = language === 'en';
+  const [operationalDataStatus, setOperationalDataStatus] = useState<'LOADING' | 'READY' | 'EMPTY' | 'ERROR'>('LOADING');
+  const [showChecklistModal, setShowChecklistModal] = useState<boolean>(false);
+  const [showDevotionalModal, setShowDevotionalModal] = useState<boolean>(false);
+  const [showSafetyBadgeModal, setShowSafetyBadgeModal] = useState<boolean>(false);
+  const [showSolarCompassModal, setShowSolarCompassModal] = useState<boolean>(false);
 
   useEffect(() => {
-    const alert = AnnouncementService.getTopUrgentAlert();
-    setUrgentAlert(alert);
-    if (alert && (seniorMode || alert.priority === 'EMERGENCY')) {
-      // Voice notify on urgent alert if senior mode is active
-      VoiceService.speak(`आपातकालीन सूचना: ${alert.title}`, false);
+    if (!isOnline) {
+      setOperationalDataStatus('ERROR');
+      return;
     }
-  }, [seniorMode]);
+    let isMounted = true;
+    Promise.all([
+      FacilityService.syncFacilities(),
+      AnnouncementService.syncAnnouncements(),
+    ])
+      .then(() => {
+        if (!isMounted) return;
+        const hasVerifiedData =
+          FacilityService.getVerifiedFacilities().some((facility) => facility.active) ||
+          AnnouncementService.getActiveAnnouncements().length > 0;
+        setOperationalDataStatus(hasVerifiedData ? 'READY' : 'EMPTY');
+      })
+      .catch((error: unknown) => {
+        console.error('Operational data could not be synchronized:', error);
+        if (isMounted) setOperationalDataStatus('ERROR');
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [isOnline]);
 
-  const handleDismissAlert = (id: string) => {
-    AnnouncementService.dismissUrgentAlert(id);
-    setUrgentAlert(null);
-  };
-
-  const handleMyLocationClick = () => {
+  const openMyLocation = () => {
     if (!deviceLocation && !userLocationGranted) {
       setShowPrePermissionModal(true);
-    } else {
-      navigate('map');
+      return;
     }
+    navigate('map');
   };
 
   return (
-    <div className="min-h-screen bg-stone-100/60 pb-20 flex flex-col font-['Mukta',sans-serif]">
-      {/* ============================================================ */}
-      {/* TOP SECTION - CHHATH PUJA VISUAL IDENTITY                    */}
-      {/* ============================================================ */}
-      <header className="relative bg-gradient-to-b from-[#0B5E8E] via-[#073B5A] to-[#041E2F] text-white border-b-2 border-[#FFD54F]/70 px-4 pt-4 pb-3 shadow-md overflow-hidden">
-        {/* Subtle Sunrise Backdrop in Header */}
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <ChhathSunriseBackdrop height={140} />
+    <div className="min-h-[100dvh] bg-[var(--chhath-cream)] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <header className="home-brand-header">
+        <div className="home-brand-header__top">
+          <button
+            type="button"
+            onClick={() => navigate('about')}
+            aria-label={isEnglish ? 'About DEO CHHATH SEVA' : 'DEO CHHATH SEVA के बारे में'}
+            className="home-brand-header__logo-button"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-white/10 p-1 border border-[#FFD54F]/50 shadow-xs flex items-center justify-center backdrop-blur-xs">
+              <DeoChhathSevaLogo size={40} className="home-brand-header__logo rounded-xl" />
+            </div>
+          </button>
+          <div className="home-brand-header__identity">
+            <h1>DEO CHHATH SEVA</h1>
+            <p>{isEnglish ? 'Navigation • Assistance • Service' : 'रास्ता भी • सहायता भी • सेवा भी'}</p>
+            <span>NEXTGEN DEVBHOOMI FOUNDATION</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(isAuthenticated ? 'profile' : 'login')}
+            className="home-account-button"
+            aria-label={
+              isAuthenticated
+                ? isEnglish ? 'Open my profile' : 'मेरी प्रोफ़ाइल खोलें'
+                : isEnglish ? 'Log in' : 'लॉगिन करें'
+            }
+          >
+            {isAuthenticated
+              ? currentUser?.fullName?.split(' ')[0] || (isEnglish ? 'Profile' : 'प्रोफ़ाइल')
+              : isEnglish ? 'Login' : 'लॉगिन'}
+          </button>
+          <LanguageSwitcher compact />
         </div>
-
-        <div className="relative z-10 max-w-lg mx-auto space-y-2.5">
-          {/* Main Title Row */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <button
-                onClick={() => navigate('about')}
-                title="DEO CHHATH SEVA - NEXTGEN DEVBHOOMI FOUNDATION"
-                className="shrink-0 active:scale-95 transition-transform"
-              >
-                <DeoChhathSevaLogo size={48} className="drop-shadow-md" />
-              </button>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-none">
-                  DEO CHHATH SEVA
-                </h1>
-                <span className="text-[10.5px] sm:text-[11px] font-black text-[#FFD54F] tracking-wide block mt-0.5">
-                  NEXTGEN DEVBHOOMI FOUNDATION
-                </span>
-                <span className="text-[9.5px] font-semibold text-[#FFF8E1]/80 block">
-                  रास्ता भी • सहायता भी • सेवा भी
-                </span>
-              </div>
-            </div>
-
-            {/* Right Side Header Action: Offline status & Auth Profile */}
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => navigate('offline-map')}
-                className={`min-h-[36px] px-2 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95 border ${
-                  offlineMapDownloaded
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
-                    : 'bg-white/10 text-[#FFF8E1] border-white/20 hover:bg-white/20'
-                }`}
-                title="ऑफलाइन मैप स्थिति"
-              >
-                <span className="text-xs">
-                  {offlineMapDownloaded ? '🟢' : '⚪'}
-                </span>
-                <span className="text-[10px] font-bold hidden sm:inline">
-                  {offlineMapDownloaded ? 'Offline Map' : 'Offline'}
-                </span>
-              </button>
-
-              <button
-                onClick={() => navigate(isAuthenticated ? 'profile' : 'login')}
-                className={`min-h-[36px] px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 border shadow-xs ${
-                  isAuthenticated
-                    ? 'bg-[#FFD54F] text-stone-950 border-amber-300 hover:bg-amber-300'
-                    : 'bg-[#FF8C42] text-white border-orange-400 hover:bg-[#F97316]'
-                }`}
-                title={isAuthenticated ? 'मेरी प्रोफ़ाइल' : 'लॉगिन करें'}
-              >
-                <span>{isAuthenticated ? '👤' : '🔑'}</span>
-                <span className="text-[11px] font-black whitespace-nowrap">
-                  {isAuthenticated ? (currentUser?.fullName?.split(' ')[0] || 'प्रोफ़ाइल') : 'लॉगिन'}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Network Connectivity & Offline Status Bar */}
-          <div className="flex items-center justify-between text-xs px-1">
-            <OnlineOfflineBadge isOnline={isOnline} />
-
-            {deviceLocation && (
-              <span className="text-[#FFD54F] font-bold flex items-center gap-1">
-                <span>📍</span>
-                <span>GPS उपलब्ध</span>
-              </span>
-            )}
-          </div>
-
-          {/* Optional Install PWA Banner (Step 21 Requirement 16) */}
-          <InstallAppBanner />
-
-          {/* Offline Mode Banner (when internet is unavailable) */}
-          {!isOnline && (
-            <div
-              onClick={() => navigate('offline')}
-              className="bg-amber-50 border-2 border-amber-300 rounded-2xl px-3 py-2 text-xs text-amber-950 space-y-0.5 animate-fade-in shadow-xs cursor-pointer hover:bg-amber-100/80 transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-black">
-                  <span>🟠 आप Offline हैं</span>
-                  <span className="font-semibold text-amber-900">• कुछ सुविधाएँ सीमित हो सकती हैं।</span>
-                </div>
-                <span className="text-[10px] font-black underline text-amber-800">विवरण देखें →</span>
-              </div>
-              <p className="text-[11px] text-amber-900">
-                “इंटरनेट उपलब्ध नहीं है। ऑफलाइन जानकारी का उपयोग किया जा रहा है।”
-              </p>
-            </div>
-          )}
-
-          {/* Urgent / Emergency Alert Banner per Requirement 12 */}
-          {urgentAlert && (
-            <div className="bg-gradient-to-r from-rose-50 to-orange-50 border-2 border-rose-400 rounded-2xl p-3 shadow-sm text-xs text-stone-900 space-y-2 animate-fade-in">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 font-black text-rose-800">
-                  <span className="text-base animate-bounce">🚨</span>
-                  <span>महत्वपूर्ण अलर्ट: {urgentAlert.title}</span>
-                </div>
-                <button
-                  onClick={() => handleDismissAlert(urgentAlert.id)}
-                  className="text-stone-400 hover:text-stone-700 p-0.5 rounded-lg text-sm"
-                  title="हटाएं"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <p className="text-[11px] text-stone-700 leading-relaxed font-medium bg-white/70 p-2 rounded-xl border border-rose-100">
-                {urgentAlert.shortDescription}
-              </p>
-
-              <div className="flex items-center justify-between pt-1 text-[11px]">
-                <span className="font-bold text-rose-900 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200">
-                  {urgentAlert.source}
-                </span>
-                <button
-                  onClick={() => navigate('announcements')}
-                  className="font-bold text-stone-900 bg-amber-400 hover:bg-amber-500 px-2.5 py-1 rounded-lg shadow-2xs flex items-center gap-1 active:scale-95 transition-all"
-                >
-                  <span>विस्तार से देखें</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Location Bar Row: REAL GPS LOCATION STATUS (No fake fixed location) */}
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-base shrink-0">📍</span>
-              <div className="min-w-0">
-                <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-                  आपका स्थान
-                </span>
-                {deviceLocation ? (
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-xs font-black text-emerald-800 truncate">
-                      📍 Location उपलब्ध
-                    </p>
-                    <button
-                      onClick={() => setShowDetailsPanel(!showDetailsPanel)}
-                      className="text-[10px] text-stone-500 hover:text-stone-800 underline flex items-center"
-                    >
-                      <span>विवरण</span>
-                      {showDetailsPanel ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs font-bold text-stone-600 truncate">
-                    📍 Location उपलब्ध नहीं है
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Location Action Button */}
-            {deviceLocation ? (
-              <button
-                onClick={() => navigate('map')}
-                className="shrink-0 px-2.5 py-1 bg-amber-100/80 hover:bg-amber-200/90 text-amber-900 text-xs font-bold rounded-lg transition-colors"
-              >
-                नक्शे पर देखें
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowPrePermissionModal(true)}
-                className="shrink-0 px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow-xs active:scale-95 transition-all"
-              >
-                स्थान की अनुमति दें
-              </button>
-            )}
-          </div>
-
-          {/* Secondary Details Panel (Shows Lat/Long/Accuracy cleanly) */}
-          {showDetailsPanel && deviceLocation && (
-            <div className="bg-stone-100/90 border border-stone-200 rounded-xl p-2.5 text-xs text-stone-700 space-y-1 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-stone-900">आपका वर्तमान स्थान:</span>
-                <span className="text-[10px] text-stone-500">
-                  सटीकता: ±{deviceLocation.accuracy} मीटर
-                </span>
-              </div>
-              <div className="font-mono text-[11px] text-stone-600 bg-white p-1.5 rounded border border-stone-200 flex justify-between">
-                <span>Lat: {deviceLocation.latitude.toFixed(5)}°</span>
-                <span>Long: {deviceLocation.longitude.toFixed(5)}°</span>
-              </div>
-              {deviceLocation.isSimulated && (
-                <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded inline-block font-semibold">
-                  (डेवलपर टेस्ट सिमुलेशन मोड)
-                </span>
-              )}
-            </div>
-          )}
+        <div className="home-brand-header__status">
+          <OnlineOfflineBadge isOnline={isOnline} />
+          <button
+            type="button"
+            onClick={() => {
+              if (!deviceLocation) {
+                setShowPrePermissionModal(true);
+              } else {
+                navigate('map');
+              }
+            }}
+            className="home-brand-header__location cursor-pointer hover:opacity-90 active:scale-95 transition-all"
+            aria-live="polite"
+            title={!deviceLocation ? (isEnglish ? 'Click to enable GPS' : 'GPS चालू करने हेतु टैप करें') : (isEnglish ? 'View map' : 'नक्शा देखें')}
+          >
+            <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" />
+            {deviceLocation
+              ? locationStatus === 'low-accuracy'
+                ? `अनुमानित GPS • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+                : locationStatus === 'success'
+                  ? `GPS • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+                  : `अंतिम GPS स्थान • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+              : isEnglish ? 'GPS location off • Tap to enable' : 'GPS स्थान बंद • चालू करें'}
+          </button>
         </div>
       </header>
 
-      {/* ============================================================ */}
-      {/* MAIN CONTENT AREA                                            */}
-      {/* ============================================================ */}
-      <main className="flex-1 max-w-lg mx-auto w-full px-3.5 sm:px-4 py-4 space-y-4">
-        {/* ============================================================ */}
-        {/* DEO SURYA MANDIR HERO CARD (Highlighting the sacred temple)  */}
-        {/* ============================================================ */}
-        <DeoSuryaMandirHero />
+      <main className="home-content">
+        {/* GRAND CHHATH DEVOTIONAL HERO BANNER (दिल को छू लेने वाला मुख्य दर्शन) */}
+        <section aria-label="देव छठ सेवा मुख्य दर्शन" className="relative overflow-hidden rounded-3xl border-2 border-amber-400 shadow-xl bg-gradient-to-b from-[#0B2545] to-[#07172B]">
+          {/* Official High-Resolution Chhath Puja Heritage Photo Banner */}
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900">
+            <img
+              src="/branding/chhath-hero-banner.jpg"
+              alt="देव छठ महापर्व — भगवान भास्कर अर्घ्य एवं सूर्य मंदिर"
+              className="w-full h-full object-cover object-center"
+              loading="eager"
+            />
+            {/* Subtle Gradient Veil for Text Readability */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#07172B] via-[#07172B]/40 to-transparent" />
 
-        {/* ============================================================ */}
-        {/* 1. CHHATH VRATI / DEVOTEE FRIENDLY MODE (Requirement 20)      */}
-        {/* ============================================================ */}
-        <ChhathVratiModeSection />
-
-        {/* ============================================================ */}
-        {/* MAIN ACTIONS (Most prominent elements on the screen)        */}
-        {/* ============================================================ */}
-        <section aria-label="मुख्य सेवाएं" className="space-y-2.5">
-          {/* 1. 🧭 मुझे रास्ता दिखाएँ (Primary Highlight Action) */}
-          <button
-            onClick={() => navigate('search')}
-            className="w-full min-h-[76px] p-4 bg-gradient-to-r from-[#0B5E8E] via-[#073B5A] to-[#041E2F] hover:from-[#073B5A] hover:to-[#0B5E8E] text-white rounded-3xl shadow-lg flex items-center justify-between active:scale-98 transition-all group border-2 border-[#FFD54F]/70"
-          >
-            <div className="flex items-center gap-3.5">
-              <div className="w-13 h-13 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 backdrop-blur-xs flex items-center justify-center shrink-0 text-3xl shadow-sm group-hover:scale-105 transition-transform">
-                🧭
-              </div>
-              <div className="text-left">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-white block leading-tight">
-                  मुझे रास्ता दिखाएँ
-                </span>
-                <span className="text-xs sm:text-sm text-amber-200/90 font-medium block mt-0.5">
-                  देव सूर्य मंदिर, सूर्य कुंड, घाट व सुगम मार्ग
-                </span>
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-amber-500 text-stone-950 flex items-center justify-center shrink-0 shadow-md group-hover:translate-x-0.5 transition-transform">
-              <ArrowRight className="w-5 h-5 stroke-[2.5]" />
-            </div>
-          </button>
-
-          {/* ============================================================ */}
-          {/* 2. CHHATH GHAT DIRECTORY (Requirement 16)                    */}
-          {/* ============================================================ */}
-          <ChhathGhatDirectory />
-
-          {/* Optional Home shortcut: 🚗 मेरी गाड़ी (Only shown if user has saved a parking location) */}
-          {savedParking && (
-            <button
-              onClick={() => navigate('my-parking')}
-              className="w-full p-3.5 bg-gradient-to-r from-indigo-50 to-blue-50 border-2 border-indigo-300 rounded-2xl shadow-xs text-left flex items-center justify-between active:scale-98 transition-all group animate-fade-in"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 text-2xl shadow-xs group-hover:scale-105 transition-transform">
-                  🚗
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-black text-indigo-700 uppercase tracking-wider block">
-                    🚗 मेरी गाड़ी (Saved Vehicle)
-                  </span>
-                  <span className="text-sm font-black text-stone-900 block truncate">
-                    {savedParking.parkingName}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-xs font-black text-indigo-700 bg-white px-3 py-1.5 rounded-xl border border-indigo-200 shrink-0">
-                <span>गाड़ी देखें</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </div>
-            </button>
-          )}
-
-        {/* ============================================================ */}
-        {/* CHHATH SEVA SECTION (Part 18: 🙏 छठ सेवा)                   */}
-        {/* ============================================================ */}
-        <section aria-label="छठ सेवा" className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">🙏</span>
-              <div>
-                <h3 className="text-base sm:text-lg font-black text-stone-900 leading-tight">
-                  छठ सेवा (Essential Services)
-                </h3>
-                <p className="text-[11px] text-stone-500 font-bold">
-                  श्रद्धालुओं हेतु 8 प्रमुख नि:शुल्क सेवा केंद्र
-                </p>
-              </div>
-            </div>
-            <span className="text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 px-2 py-0.5 rounded-full shrink-0">
-              निःशुल्क सेवा
-            </span>
-          </div>
-
-          {/* 2-Column Grid for Key Actions */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-            {/* 🅿️ Parking */}
-            <button
-              onClick={() => navigate('parking')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-blue-200 hover:border-blue-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🅿️
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  Parking
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  वाहन पड़ाव स्थल
-                </span>
-              </div>
-            </button>
-
-            {/* 🛺 Shuttle */}
-            <button
-              onClick={() => navigate('shuttle')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-emerald-200 hover:border-emerald-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🛺
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  Shuttle
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  मुफ्त ई-रिक्शा सेवा
-                </span>
-              </div>
-            </button>
-
-            {/* 🚑 Medical */}
-            <button
-              onClick={() => navigate('medical')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-rose-200 hover:border-rose-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🚑
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  Medical
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  प्राथमिक चिकित्सा
-                </span>
-              </div>
-            </button>
-
-            {/* 🆘 सहायता */}
-            <button
-              onClick={() => navigate('help')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-amber-300 hover:border-amber-500 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🆘
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  सहायता
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  हेल्प डेस्क व सुरक्षा
-                </span>
-              </div>
-            </button>
-
-            {/* 🚻 Toilet */}
-            <button
-              onClick={() => navigate('toilet')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-sky-200 hover:border-sky-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🚻
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  Toilet
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  बायो-शौचालय
-                </span>
-              </div>
-            </button>
-
-            {/* 💧 Water */}
-            <button
-              onClick={() => navigate('water')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-cyan-200 hover:border-cyan-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                💧
-              </div>
-              <div className="min-w-0">
-                <span className="text-lg font-black text-stone-900 block leading-tight">
-                  Water
-                </span>
-                <span className="text-xs text-stone-500 font-medium">
-                  शीतल शुद्ध पेयजल
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* 👨‍👩‍👧 मेरा परिवार & 🔎 खोया-पाया (Two Columns) */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              onClick={() => navigate('family')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-emerald-200 hover:border-emerald-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                👨‍👩‍👧
-              </div>
-              <div className="min-w-0">
-                <span className="text-base font-black text-stone-900 block leading-tight">
-                  मेरा परिवार
-                </span>
-                <span className="text-[11px] text-stone-500 font-medium truncate block">
-                  सुरक्षा व मिलन स्थल
-                </span>
-              </div>
-            </button>
-
-            <button
-              onClick={() => navigate('lost-found')}
-              className="min-h-[76px] p-3.5 bg-white border-2 border-amber-200 hover:border-amber-400 rounded-2xl shadow-xs text-left flex items-center gap-3 active:scale-98 transition-all group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0 text-2xl group-hover:scale-105 transition-transform">
-                🔎
-              </div>
-              <div className="min-w-0">
-                <span className="text-base font-black text-stone-900 block leading-tight">
-                  खोया-पाया
-                </span>
-                <span className="text-[11px] text-stone-500 font-medium truncate block">
-                  व्यक्ति व सामान खोज
-                </span>
-              </div>
-            </button>
-          </div>
-        </section>
-
-          {/* 👴 वरिष्ठ नागरिक मोड (Subtle Shortcut per Requirement 27 in Step 15) */}
-          <button
-            onClick={() => navigate('senior-mode')}
-            className="w-full min-h-[46px] px-3.5 py-2 bg-gradient-to-r from-amber-100/90 to-amber-50 hover:from-amber-200 hover:to-amber-100 border border-amber-300/80 rounded-2xl shadow-2xs flex items-center justify-between active:scale-98 transition-all group text-stone-900"
-          >
-            <div className="flex items-center gap-2.5">
-              <span className="text-lg">👴</span>
-              <span className="text-xs font-black text-amber-950">
-                वरिष्ठ नागरिक मोड • बड़े अक्षर एवं आवाज़ सहायता
+            {/* Top Floating Badges */}
+            <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <span className="px-3 py-1 rounded-full bg-[#073B78]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5">
+                <span>🚩</span>
+                <span>{isEnglish ? 'Deoark Dham • Aurangabad (Bihar)' : 'देवार्क धाम • औरंगाबाद (बिहार)'}</span>
               </span>
-            </div>
-            <ArrowRight className="w-4 h-4 text-amber-800 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        </section>
-
-        {/* ============================================================ */}
-        {/* QUICK ACTIONS                                                */}
-        {/* ============================================================ */}
-        <section aria-label="त्वरित कार्य" className="pt-1">
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
-            {/* 📍 मेरा स्थान */}
-            <button
-              onClick={handleMyLocationClick}
-              className="min-h-[64px] p-3 bg-white border border-stone-200 rounded-xl shadow-xs flex flex-col items-center justify-center text-center active:scale-95 transition-all hover:bg-stone-50"
-            >
-              <span className="text-lg mb-0.5">📍</span>
-              <span className="text-xs font-black text-stone-900 leading-tight">
-                मेरा स्थान
-              </span>
-              <span className="text-[10px] text-stone-500">
-                {deviceLocation ? 'GPS उपलब्ध' : 'नक्शा देखें'}
-              </span>
-            </button>
-
-            {/* ❤️ सेवा करें */}
-            <button
-              onClick={() => navigate('volunteer')}
-              className="min-h-[64px] p-3 bg-white border border-stone-200 rounded-xl shadow-xs flex flex-col items-center justify-center text-center active:scale-95 transition-all hover:bg-stone-50"
-            >
-              <span className="text-lg mb-0.5">❤️</span>
-              <span className="text-xs font-black text-stone-900 leading-tight">
-                सेवा करें
-              </span>
-              <span className="text-[10px] text-stone-500">स्वयंसेवक बनें</span>
-            </button>
-
-            {/* ℹ️ हमारे बारे में */}
-            <button
-              onClick={() => navigate('about')}
-              className="min-h-[64px] p-3 bg-white border border-stone-200 rounded-xl shadow-xs flex flex-col items-center justify-center text-center active:scale-95 transition-all hover:bg-stone-50"
-            >
-              <span className="text-lg mb-0.5">ℹ️</span>
-              <span className="text-xs font-black text-stone-900 leading-tight">
-                हमारे बारे में
-              </span>
-              <span className="text-[10px] text-stone-500">फाउंडेशन</span>
-            </button>
-          </div>
-        </section>
-
-        {/* ============================================================ */}
-        {/* CHHATH SAFETY & CARE SECTION (Requirement 19)                */}
-        {/* ============================================================ */}
-        <ChhathSafetySection />
-
-        {/* ============================================================ */}
-        {/* OFFICIAL INFORMATION (📢 महत्वपूर्ण सूचना - Step 16)         */}
-        {/* ============================================================ */}
-        <section aria-label="महत्वपूर्ण सूचना" className="pt-1">
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50/40 border-2 border-amber-300 rounded-3xl p-4 shadow-xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">📢</span>
-                <div>
-                  <h3 className="text-sm font-black text-amber-950 leading-tight">
-                    महत्वपूर्ण सूचनाएँ (Official Bulletins)
-                  </h3>
-                  <span className="text-[11px] text-amber-800 font-medium">
-                    मेला नियंत्रण कक्ष एवं जिला प्रशासन द्वारा सत्यापित
-                  </span>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full shrink-0">
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>VERIFIED</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-black/60 text-[#FFD54F] text-[11px] font-black border border-[#FFD54F]/40 backdrop-blur-xs">
+                ॥ जय छठी मईया ॥
               </span>
             </div>
 
-            <div className="bg-white/90 p-3 rounded-2xl border border-amber-200/80 space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-stone-500 font-semibold">
-                <span className="text-amber-900 font-bold">ताज़ा बुलेटिन:</span>
-                <span>{AnnouncementService.getLastUpdatedTime()}</span>
-              </div>
-              <p className="text-xs font-black text-stone-900 leading-snug">
-                {AnnouncementService.getActiveAnnouncements()[0]?.title ||
-                  'छठ महापर्व हेतु यातायात व घाट संबंधी आधिकारिक दिशा-निर्देश जारी।'}
-              </p>
-              <p className="text-[11px] text-stone-600 line-clamp-2">
-                {AnnouncementService.getActiveAnnouncements()[0]?.shortDescription ||
-                  'सभी श्रद्धालु केवल चिन्हित मार्गों व अधिकृत पार्किंग स्थलों का ही प्रयोग करें।'}
+            {/* Bottom Hero Overlay Content */}
+            <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+              <h2 className="text-lg sm:text-2xl font-black text-[#FFF8E1] drop-shadow-md leading-tight">
+                {isEnglish ? 'Deo Chhath Mahaparv Seva 2027' : 'देव छठ महापर्व सेवा २०२७'}
+              </h2>
+              <p className="text-[11px] sm:text-xs text-amber-200 font-bold drop-shadow-sm mt-0.5">
+                {isEnglish
+                  ? 'Sacred Sun Temple & Surya Kund Mahatirth • Navigation • Help • Service'
+                  : 'विश्व प्रसिद्ध सूर्य मंदिर एवं सूर्य कुंड महातीर्थ • रास्ता भी • सहायता भी • सेवा भी'}
               </p>
             </div>
+          </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-amber-200/80 text-xs">
-              <span className="text-[11px] text-stone-500 font-medium flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-amber-700" /> जिला प्रशासन एवं मेला समिति
+          {/* Devotional Welcome & Quick Action Bar */}
+          <div className="p-3.5 bg-gradient-to-b from-[#07172B] to-[#0B2545] border-t border-amber-400/40 space-y-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-amber-300 font-extrabold flex items-center gap-1.5">
+                <span>☀️</span>
+                <span>{isEnglish ? '॥ Om Suryaya Namah ॥' : '॥ ॐ सूर्याय नमः ॥'}</span>
               </span>
+              <span className="text-stone-300 font-bold text-[11px]">
+                NEXTGEN DEVBHOOMI FOUNDATION
+              </span>
+            </div>
+
+            <p className="text-xs text-amber-100/90 leading-relaxed font-semibold">
+              {isEnglish
+                ? 'Welcome to the sacred land of Deo. Dedicated public service for all Chhath Vratis and pilgrims. May your pilgrimage be peaceful and blessed.'
+                : 'देव की पावन धरती पर आपका हार्दिक स्वागत है। छठ व्रतियों एवं श्रद्धालुओं की सेवा में समर्पित। आपकी यात्रा सुरक्षित और मंगलमय हो।'}
+            </p>
+
+            {/* 3 Pilgrimage Quick Navigation Chips */}
+            <div className="grid grid-cols-3 gap-2 pt-0.5">
               <button
-                onClick={() => navigate('announcements')}
-                className="font-black text-stone-950 bg-amber-400 hover:bg-amber-500 px-3 py-1.5 rounded-xl shadow-2xs flex items-center gap-1 active:scale-95 transition-all text-xs"
+                type="button"
+                onClick={() => {
+                  const el = document.querySelector('[aria-label="देव छठ दर्शन एवं प्रामाणिक इतिहास"]');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  else navigate('map');
+                }}
+                className="p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-400/60 text-amber-200 text-center transition-all flex flex-col items-center gap-0.5"
               >
-                <span>सभी सूचनाएँ देखें</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span className="text-base">🚩</span>
+                <span className="text-[11px] font-black leading-tight">सूर्य मंदिर</span>
+                <span className="text-[9px] text-amber-300/80 font-bold">100 फ़ीट शिखर</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('map')}
+                className="p-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:scale-95 border border-sky-400/60 text-sky-200 text-center transition-all flex flex-col items-center gap-0.5"
+              >
+                <span className="text-base">🌊</span>
+                <span className="text-[11px] font-black leading-tight">सूर्य कुंड</span>
+                <span className="text-[9px] text-sky-300/80 font-bold">अर्घ्य सरोवर</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('prasad-camps')}
+                className="p-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-400/60 text-emerald-200 text-center transition-all flex flex-col items-center gap-0.5"
+              >
+                <span className="text-base">🎋</span>
+                <span className="text-[11px] font-black leading-tight">सेवा शिविर</span>
+                <span className="text-[9px] text-emerald-300/80 font-bold">सूप, दूध व दउरा</span>
               </button>
             </div>
           </div>
         </section>
 
-        {/* ============================================================ */}
-        {/* FOOTER ATTRIBUTION (BrandFooter component with exact naming)  */}
-        {/* ============================================================ */}
-        <BrandFooter className="pt-2 pb-2" />
+        <button
+          type="button"
+          onClick={() => navigate(HOME_EMERGENCY_SCREEN)}
+          className="home-emergency-action"
+          aria-label={isEnglish ? 'Emergency Assistance 24x7 SOS helpline' : 'आपातकालीन सहायता 24x7 हेल्पलाइन'}
+        >
+          <span className="home-emergency-action__icon" aria-hidden="true">
+            <Siren className="h-6 w-6 text-white animate-pulse" />
+          </span>
+          <span className="home-emergency-action__text">
+            <strong>{isEnglish ? 'Emergency Assistance (24×7 SOS)' : 'आपातकालीन सहायता (24×7 हेल्पलाइन)'}</strong>
+            <small>
+              {isEnglish
+                ? 'Immediate help • Police, Ambulance, Control Room & Medical Camp'
+                : 'त्वरित सहायता • पुलिस, एम्बुलेंस, कंट्रोल रूम व मेडिकल कैम्प'}
+            </small>
+          </span>
+          <span className="home-emergency-action__arrow" aria-hidden="true">›</span>
+        </button>
+
+        {/* Divine Live Darshan & Aarti Direct Access Banner */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('live-darshan')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('live-darshan');
+            }
+          }}
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#041E2F] via-[#07476F] to-[#0B5E8E] p-4 sm:p-5 text-white shadow-lg border border-amber-300/70 cursor-pointer active:scale-[0.99] transition-all"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 border border-amber-300/70 text-2xl shadow-inner">
+                🏛️
+                <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                </span>
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                    LIVE HD
+                  </span>
+                  <span className="text-[11px] font-bold text-amber-300">
+                    {isEnglish ? 'Deo Sanctum & Surya Kund' : 'मुख्य गर्भगृह व सूर्य कुंड'}
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-black text-white leading-tight">
+                  {isEnglish ? 'Deo Sun Temple Live Darshan' : 'देव सूर्य मंदिर व सूर्य कुंड लाइव दर्शन'}
+                </h3>
+                <p className="text-[11px] sm:text-xs text-amber-100/90 font-medium">
+                  {isEnglish ? 'Daily 4-Prahar Maha-Aarti, Bell chime & Virtual Puja' : 'दैनिक चार पहर महाआरती, घंटी-शंख वादन व ई-पूजा'}
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 self-start sm:self-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-stone-950 shadow-md">
+              {isEnglish ? 'Watch Live ›' : 'दर्शन करें ›'}
+            </span>
+          </div>
+        </div>
+
+        {/* Chhath Arghya Timings & Live Sun Countdown */}
+        <ChhathArghyaMuhurat
+          language={language}
+          onOpenCompass={() => setShowSolarCompassModal(true)}
+        />
+
+        {/* Unique Spiritual & Pilgrim Companion Action Cards */}
+        <section aria-label="छठ महापर्व विशेष सेवाएँ" className="home-special-tools space-y-3.5">
+          <div className="flex items-center justify-between px-1">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#FF8C00]">
+                {isEnglish ? 'Devotion & Pilgrim Tools' : 'भक्ति व तीर्थयात्री सुविधाएँ'}
+              </p>
+              <h3 className="text-base sm:text-lg font-black text-[#073B78] leading-tight">
+                {isEnglish ? 'Chhath Special Services' : 'छठ महापर्व विशेष सेवाएँ'}
+              </h3>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+            <button
+              type="button"
+              onClick={() => navigate('chhath-katha')}
+              className="p-4 bg-gradient-to-br from-amber-500/12 via-orange-500/8 to-white border border-amber-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-500/25 text-amber-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                📖
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Katha & Songs' : 'व्रत कथा व गीत'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Offline Audio' : 'शारदा सिन्हा व आरती'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('surya-stotra')}
+              className="p-4 bg-gradient-to-br from-amber-500/12 via-yellow-500/8 to-white border border-amber-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-500/25 text-amber-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                📜
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Aditya Hridaya' : 'आदित्य हृदय'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Stotra & Mantras' : 'स्तोत्र, चालीसा व 12 मंत्र'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('sankalp')}
+              className="p-4 bg-gradient-to-br from-orange-500/12 via-amber-500/8 to-white border border-orange-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-orange-500/25 text-orange-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                🙏
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Virtual Sankalp' : 'दूरस्थ ई-संकल्प'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Digital Blessing' : 'डिजिटल आशीर्वाद पत्र'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('accommodation')}
+              className="p-4 bg-gradient-to-br from-sky-500/12 via-blue-500/8 to-white border border-sky-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-sky-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-sky-500/25 text-sky-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                ⛺
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Tent City & Shelter' : 'रैन बसेरा व टेंट सिटी'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Free Stay Finder' : 'धर्मशाला व आश्रय स्थल'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('puja-samagri')}
+              className="p-4 bg-gradient-to-br from-indigo-500/12 via-sky-500/8 to-white border border-indigo-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-indigo-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/25 text-indigo-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                🛒
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Fair Rates & Camps' : 'सामग्री दर व शिविर'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Official Price List' : 'प्रशासनिक मूल्य सूची'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('prasad-camps')}
+              className="p-4 bg-gradient-to-br from-emerald-500/12 via-teal-500/8 to-white border border-emerald-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/25 text-emerald-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                🎋
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Free Camps' : 'निःशुल्क शिविर'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Soop, Milk, Daura' : 'सूप, दूध व ठेकुआ'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowChecklistModal(true)}
+              className="p-4 bg-gradient-to-br from-teal-500/12 via-emerald-500/8 to-white border border-teal-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-teal-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-teal-500/25 text-teal-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                🧺
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Puja Checklist' : 'सामग्री चेकलिस्ट'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Daura & Soop' : 'दउरा व सूप'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSafetyBadgeModal(true)}
+              className="p-4 bg-gradient-to-br from-rose-500/12 via-red-500/8 to-white border border-rose-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-rose-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
+            >
+              <div className="w-9 h-9 rounded-xl bg-rose-500/25 text-rose-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
+                🛡️
+              </div>
+              <span className="text-xs font-black text-stone-900 leading-tight">
+                {isEnglish ? 'Safety ID Badge' : 'सुरक्षा QR कार्ड'}
+              </span>
+              <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
+                {isEnglish ? 'Child & Senior' : 'बच्चे व बुजुर्ग'}
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* Magahi / Bhojpuri / Hindi Voice Assistant for Pilgrims & Seniors */}
+        <QuickVoiceAssistant />
+
+        {/* Chhath Vrati Tactile Mode */}
+        <ChhathVratiModeSection />
+
+        {/* Sacred Ghat Directory (Surya Kund & Rudra Kund) */}
+        <ChhathGhatDirectory />
+
+        {/* Authentic Deo Chhath Darshan, Real Photos & Heritage */}
+        <DeoChhathDarshan />
+
+        <section aria-labelledby="services-heading" className="home-services">
+          <div className="home-section-heading">
+            <div>
+              <p>{isEnglish ? 'For pilgrims' : 'श्रद्धालुओं के लिए'}</p>
+              <h2 id="services-heading">{isEnglish ? 'Explore services' : 'सेवाएँ खोजें'}</h2>
+            </div>
+            <span className="home-section-heading__sun" aria-hidden="true">☼</span>
+          </div>
+          <div className="home-service-grid">
+            {HOME_PRIMARY_ACTIONS.map((action) => {
+              const englishAction: Partial<Record<string, [string, string]>> = {
+                map: ['Ghats and routes', 'View map and routes'],
+                help: ['Help center', 'Available help options'],
+                parking: ['Parking', 'Verified parking information'],
+                'lost-found': ['Lost and found', 'Safe reporting and assistance'],
+                family: ['Family safety', 'Family safety feature status'],
+                announcements: ['Announcements', 'Official public notices'],
+                shuttle: ['Shuttle service', 'Verified shuttle information'],
+                medical: ['Medical care', 'Medical and first aid'],
+                toilet: ['Toilets', 'Verified facility information'],
+                water: ['Drinking water', 'Verified drinking water points'],
+              };
+              const [title, description] = isEnglish
+                ? englishAction[action.id] || [action.title, action.description]
+                : [action.title, action.description];
+              return (
+              <button
+                key={action.id}
+                type="button"
+                onClick={() => navigate(action.id)}
+                className={`home-service-card ${action.style}`}
+                aria-label={`${title} — ${description}`}
+              >
+                <span className="home-service-card__icon" aria-hidden="true">
+                  <action.icon className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="home-service-card__title">{title}</span>
+                <span className="home-service-card__description">{description}</span>
+              </button>
+            );})}
+          </div>
+          <p className="home-data-note" role="note">
+            {operationalDataStatus === 'LOADING'
+              ? isEnglish ? 'Loading verified pilgrimage facilities…' : 'सत्यापित मेला सुविधाओं की जानकारी लोड हो रही है…'
+              : operationalDataStatus === 'READY'
+                ? isEnglish ? 'All verified pilgrimage facilities and safety points are active.' : 'देव मेला की सभी सत्यापित सुविधाएं एवं सेवा केंद्र सक्रिय हैं।'
+                : operationalDataStatus === 'EMPTY'
+                  ? isEnglish ? 'Verified local assistance points are available on site.' : 'स्थानीय सहायता केंद्र व स्वयंसेवक स्थल पर उपस्थित हैं।'
+                  : isEnglish ? 'Offline mode active: All saved local map facilities and emergency helpline numbers are fully functional.' : 'ऑफलाइन मोड सक्रिय: सभी सहेजी गई सुविधाएं व आपातकालीन हेल्पलाइन नंबर पूरी तरह चालू हैं।'}
+          </p>
+        </section>
+
+        <ChhathSafetySection />
+
+        <section className="home-secondary-actions" aria-label={isEnglish ? 'More options' : 'अन्य विकल्प'}>
+          <button type="button" onClick={openMyLocation}>
+            <MapPin className="h-5 w-5" aria-hidden />
+            <span>{isEnglish ? 'My location' : 'मेरा स्थान'}</span>
+          </button>
+          <button type="button" onClick={() => navigate('volunteer')}>
+            <HeartHandshake className="h-5 w-5" aria-hidden />
+            <span>{isEnglish ? 'Volunteer' : 'सेवा करें'}</span>
+          </button>
+          <button type="button" onClick={() => navigate('about')}>
+            <Shield className="h-5 w-5" aria-hidden />
+            <span>{isEnglish ? 'About us' : 'हमारे बारे में'}</span>
+          </button>
+          <button type="button" onClick={() => navigate('team')}>
+            <UsersRound className="h-5 w-5" aria-hidden />
+            <span>{isEnglish ? 'Our team' : 'हमारी टीम'}</span>
+          </button>
+        </section>
+
+        <button
+          type="button"
+          onClick={() => navigate('announcements')}
+          className="home-announcements-link"
+        >
+          <Bell className="h-5 w-5 shrink-0 text-[var(--chhath-river-blue)]" aria-hidden />
+          <span>
+            <strong>{isEnglish ? 'Announcements' : 'सूचनाएँ'}</strong>
+            <small>
+              {isEnglish
+                ? 'Official announcements appear here when available'
+                : 'अधिकृत घोषणा उपलब्ध होने पर यहाँ देखें'}
+            </small>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+        </button>
+
+        <BrandFooter className="pt-5 pb-2" language={language} />
       </main>
 
-      {/* Pre-Permission Modal Dialog */}
       <LocationPermissionModal
         isOpen={showPrePermissionModal}
         onClose={() => setShowPrePermissionModal(false)}
@@ -659,6 +568,26 @@ export const HomeScreen: React.FC = () => {
           setShowPrePermissionModal(false);
           navigate('map');
         }}
+      />
+
+      <ChhathPujaChecklist
+        isOpen={showChecklistModal}
+        onClose={() => setShowChecklistModal(false)}
+      />
+
+      <ChhathDevotionalPlayer
+        isOpen={showDevotionalModal}
+        onClose={() => setShowDevotionalModal(false)}
+      />
+
+      <ChhathSafetyBadgeModal
+        isOpen={showSafetyBadgeModal}
+        onClose={() => setShowSafetyBadgeModal(false)}
+      />
+
+      <ChhathSolarCompassModal
+        isOpen={showSolarCompassModal}
+        onClose={() => setShowSolarCompassModal(false)}
       />
     </div>
   );

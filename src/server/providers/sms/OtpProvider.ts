@@ -11,6 +11,7 @@ export interface SendOtpResult {
   expiresInSeconds: number;
   isDevelopmentMode: boolean;
   devOtpHint?: string; // ONLY populated if isDevelopmentMode === true
+  code?: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE';
   error?: string;
 }
 

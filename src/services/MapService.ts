@@ -1,11 +1,15 @@
 import './leafletSafePatch';
 import L from 'leaflet';
+import { OnlineMapProvider } from './MapProvider';
 import { POICategory, POIItem } from './POIService';
 
+const tileConfig = new OnlineMapProvider().getTileConfig();
+
 export const MapService = {
-  // Tile server URL for standard OpenStreetMap
-  OSM_TILE_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  OSM_ATTRIBUTION: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  TILE_URL: tileConfig.tileUrl,
+  ATTRIBUTION: tileConfig.attribution,
+  MAX_ZOOM: tileConfig.maxZoom,
+  MIN_ZOOM: tileConfig.minZoom,
 
   // Create customized high-contrast HTML icons for Leaflet markers
   createPOIIcon: (category: POICategory, isSelected: boolean = false): L.DivIcon => {
@@ -49,6 +53,46 @@ export const MapService = {
         bgColor = '#b91c1c';
         ringColor = '#fecaca';
         break;
+      case 'POLICE':
+        iconEmoji = '👮';
+        bgColor = '#0B3B60';
+        ringColor = '#bfdbfe';
+        break;
+      case 'ENTRY_GATE':
+        iconEmoji = '⛩️';
+        bgColor = '#d97706';
+        ringColor = '#fef3c7';
+        break;
+      case 'EXIT_GATE':
+        iconEmoji = '🚪';
+        bgColor = '#b45309';
+        ringColor = '#fed7aa';
+        break;
+      case 'PEDESTRIAN':
+        iconEmoji = '🚶';
+        bgColor = '#059669';
+        ringColor = '#a7f3d0';
+        break;
+      case 'VEHICLE':
+        iconEmoji = '🚗';
+        bgColor = '#475569';
+        ringColor = '#cbd5e1';
+        break;
+      case 'RESTRICTED':
+        iconEmoji = '⛔';
+        bgColor = '#dc2626';
+        ringColor = '#fecaca';
+        break;
+      case 'EMERGENCY':
+        iconEmoji = '🚨';
+        bgColor = '#b91c1c';
+        ringColor = '#fecdd3';
+        break;
+      case 'LOST_FOUND':
+        iconEmoji = '📢';
+        bgColor = '#7c3aed';
+        ringColor = '#ddd6fe';
+        break;
     }
 
     const size = isSelected ? 42 : 36;
@@ -85,21 +129,23 @@ export const MapService = {
   },
 
   // Create User Location Marker Icon with pulse effect
-  createUserLocationIcon: (): L.DivIcon => {
+  createUserLocationIcon: (lowAccuracy = false): L.DivIcon => {
+    const pulse = lowAccuracy ? 'rgba(245, 124, 0, 0.16)' : 'rgba(245, 124, 0, 0.35)';
+    const animation = lowAccuracy ? 'none' : 'ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite';
     const html = `
       <div style="position: relative; width: 28px; height: 28px;">
         <div style="
           position: absolute;
           inset: 0;
           border-radius: 50%;
-          background: rgba(37, 99, 235, 0.4);
-          animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+          background: ${pulse};
+          animation: ${animation};
         "></div>
         <div style="
           position: absolute;
           inset: 2px;
           border-radius: 50%;
-          background: #2563eb;
+          background: #F57C00;
           border: 3px solid #ffffff;
           box-shadow: 0 4px 8px rgba(0,0,0,0.3);
           display: flex;

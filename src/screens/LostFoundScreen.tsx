@@ -3,16 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
-import { LostFoundService } from '../services/LostFoundService';
 import {
   LostFoundReport,
   LostFoundType,
-  LostFoundStatus,
-  LostFoundMatch,
 } from '../types';
+import { apiUrl } from '../services/apiUrl';
+import { apiRequest } from '../services/apiClient';
+import { LostFoundService } from '../services/LostFoundService';
+import { OfflineDataService } from '../services/OfflineDataService';
+import { LostFoundPhotoMatch } from '../components/LostFoundPhotoMatch';
 import {
   Search,
   UserX,
@@ -32,6 +34,62 @@ import {
   Compass,
 } from 'lucide-react';
 
+const LOST_FOUND_TYPES: LostFoundType[] = [
+  'LOST_PERSON',
+  'FOUND_PERSON',
+  'LOST_ITEM',
+  'FOUND_ITEM',
+];
+const LOST_FOUND_STATUSES: LostFoundReport['status'][] = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'MATCH_FOUND',
+  'VERIFICATION_REQUIRED',
+  'TRANSFERRED_TO_HELP_POINT',
+  'RESOLVED',
+  'CLOSED',
+  'CANCELLED',
+];
+
+function parsePublicReport(value: unknown): LostFoundReport | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const report = value as Record<string, unknown>;
+  if (
+    typeof report.reportId !== 'string' ||
+    typeof report.type !== 'string' ||
+    !LOST_FOUND_TYPES.includes(report.type as LostFoundType) ||
+    typeof report.category !== 'string' ||
+    typeof report.createdAt !== 'string' ||
+    typeof report.status !== 'string' ||
+    !LOST_FOUND_STATUSES.includes(report.status as LostFoundReport['status'])
+  ) {
+    return null;
+  }
+  const title = typeof report.title === 'string'
+    ? report.title
+    : `रिपोर्ट ${report.reportId}`;
+  const description = typeof report.description === 'string'
+    ? report.description
+    : 'व्यक्तिगत विवरण सार्वजनिक रूप से साझा नहीं किया जाता।';
+  const location = typeof report.locationName === 'string'
+    ? report.locationName
+    : 'सत्यापित सहायता केंद्र से जानकारी लें।';
+  return {
+    id: typeof report.id === 'string' ? report.id : report.reportId,
+    reportId: report.reportId,
+    type: report.type as LostFoundType,
+    category: report.category,
+    title,
+    description,
+    location,
+    createdBy: 'server',
+    createdAt: report.createdAt,
+    updatedAt: typeof report.updatedAt === 'string' ? report.updatedAt : report.createdAt,
+    status: report.status as LostFoundReport['status'],
+    verificationStatus: 'PENDING',
+  };
+}
+
 export const LostFoundScreen: React.FC = () => {
   const { navigate, deviceLocation, isOnline } = useApp();
 
@@ -39,9 +97,11 @@ export const LostFoundScreen: React.FC = () => {
   const [currentView, setCurrentView] = useState<'MENU' | 'FORM' | 'LIST' | 'DETAIL'>('MENU');
   const [selectedReportType, setSelectedReportType] = useState<LostFoundType>('LOST_PERSON');
   const [selectedReport, setSelectedReport] = useState<LostFoundReport | null>(null);
+  const [showBroadcastSlip, setShowBroadcastSlip] = useState<boolean>(false);
+  const [slipCopied, setSlipCopied] = useState<boolean>(false);
 
   // Filter for reports list
-  const [listFilter, setListFilter] = useState<'ALL' | 'PERSON' | 'ITEM' | 'MY'>('ALL');
+  const [listFilter, setListFilter] = useState<'ALL' | 'PERSON' | 'ITEM'>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Form Fields
@@ -49,6 +109,7 @@ export const LostFoundScreen: React.FC = () => {
   const [category, setCategory] = useState<string>('सामान्य');
   const [description, setDescription] = useState<string>('');
   const [locationStr, setLocationStr] = useState<string>('');
+  const [includeLocation, setIncludeLocation] = useState<boolean>(false);
   const [age, setAge] = useState<string>('');
   const [gender, setGender] = useState<string>('कोई भी');
   const [clothes, setClothes] = useState<string>('');
@@ -56,6 +117,10 @@ export const LostFoundScreen: React.FC = () => {
   const [contactName, setContactName] = useState<string>('');
   const [contactPhone, setContactPhone] = useState<string>('');
   const [photoConsent, setPhotoConsent] = useState<boolean>(false);
+  const [allReports, setAllReports] = useState<LostFoundReport[]>([]);
+  const [isLoadingReports, setIsLoadingReports] = useState<boolean>(false);
+  const [reportLoadError, setReportLoadError] = useState<string | null>(null);
+  const [isSubmittingReport, setIsSubmittingReport] = useState<boolean>(false);
 
   // Success Confirmation modal
   const [submittedReport, setSubmittedReport] = useState<LostFoundReport | null>(null);
@@ -75,9 +140,55 @@ export const LostFoundScreen: React.FC = () => {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const allReports = useMemo(() => {
-    return LostFoundService.getAllReports();
-  }, [submittedReport, currentView]);
+  useEffect(() => {
+    if (currentView !== 'LIST') return;
+    if (!isOnline) {
+      setReportLoadError('रिपोर्ट देखने के लिए इंटरनेट कनेक्शन आवश्यक है।');
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingReports(true);
+    setReportLoadError(null);
+    fetch(apiUrl('/api/lost-found'), { signal: controller.signal })
+      .then(async (response) => {
+        const result: unknown = await response.json();
+        if (!response.ok) {
+          const message =
+            typeof result === 'object' && result !== null && 'error' in result &&
+            typeof result.error === 'string'
+              ? result.error
+              : 'रिपोर्टें लोड नहीं हो सकीं। कृपया दोबारा प्रयास करें।';
+          throw new Error(message);
+        }
+        if (
+          typeof result !== 'object' ||
+          result === null ||
+          !('reports' in result) ||
+          !Array.isArray(result.reports)
+        ) {
+          throw new Error('सर्वर से रिपोर्टों की सही जानकारी नहीं मिली।');
+        }
+        const reports = result.reports
+          .map(parsePublicReport)
+          .filter((report): report is LostFoundReport => report !== null);
+        setAllReports(reports);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setReportLoadError(
+            error instanceof Error
+              ? error.message
+              : 'रिपोर्टें लोड करते समय त्रुटि हुई।'
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingReports(false);
+      });
+
+    return () => controller.abort();
+  }, [currentView, isOnline]);
 
   const filteredReports = useMemo(() => {
     let list = allReports;
@@ -85,8 +196,6 @@ export const LostFoundScreen: React.FC = () => {
       list = list.filter((r) => r.type === 'LOST_PERSON' || r.type === 'FOUND_PERSON');
     } else if (listFilter === 'ITEM') {
       list = list.filter((r) => r.type === 'LOST_ITEM' || r.type === 'FOUND_ITEM');
-    } else if (listFilter === 'MY') {
-      list = LostFoundService.getMyReports();
     }
 
     if (searchQuery.trim()) {
@@ -106,9 +215,8 @@ export const LostFoundScreen: React.FC = () => {
     setSelectedReportType(type);
     setTitle('');
     setDescription('');
-    setLocationStr(
-      deviceLocation ? 'वर्तमान GPS स्थल (देव मेला)' : 'देव सूर्य मंदिर / सूर्य कुंड क्षेत्र'
-    );
+    setLocationStr('');
+    setIncludeLocation(false);
     setAge('');
     setClothes('');
     setIdentifyingFeatures('');
@@ -117,11 +225,11 @@ export const LostFoundScreen: React.FC = () => {
     setCurrentView('FORM');
   };
 
-  const handleSubmitForm = (e: React.FormEvent) => {
+  const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!isOnline) {
-      showToast('Internet connection उपलब्ध नहीं है। Report server पर भेजने के लिए internet connection आवश्यक है।');
+    if (!contactName.trim()) {
+      showToast('कृपया सत्यापन के लिए अपना नाम दर्ज करें।');
       return;
     }
 
@@ -130,37 +238,191 @@ export const LostFoundScreen: React.FC = () => {
         ? `${description} | उम्र: ${age || 'अज्ञात'} | कपड़े: ${clothes || 'विवरण नहीं'} | पहचान: ${identifyingFeatures || 'सामान्य'}`
         : `${description} | पहचान विशेषता: ${identifyingFeatures || 'सामान्य'}`;
 
-    const newRep = LostFoundService.createReport({
+    const reportPayload = {
       type: selectedReportType,
       category,
-      title: title.trim() || (selectedReportType.includes('PERSON') ? 'अज्ञात व्यक्ति' : 'अज्ञात सामान'),
-      description: compiledDesc,
-      location: locationStr.trim(),
-      latitude: deviceLocation?.latitude,
-      longitude: deviceLocation?.longitude,
-      contactName,
-      contactPhone,
-      identifyingFeatures,
-    });
+      title: title.trim(),
+      description: compiledDesc.trim(),
+      locationName: locationStr.trim(),
+      ...(includeLocation && deviceLocation
+        ? {
+            latitude: deviceLocation.latitude,
+            longitude: deviceLocation.longitude,
+          }
+        : {}),
+      contactName: contactName.trim(),
+      contactPhone: contactPhone.trim() || undefined,
+      identifyingFeatures: identifyingFeatures.trim() || undefined,
+    };
 
-    setSubmittedReport(newRep);
+    setIsSubmittingReport(true);
+
+    // If offline, save locally and enqueue in durable IndexedDB action queue
+    if (!isOnline) {
+      try {
+        const localReport = LostFoundService.createReport({
+          type: selectedReportType,
+          category,
+          title: title.trim(),
+          description: compiledDesc.trim(),
+          location: locationStr.trim(),
+          latitude: includeLocation && deviceLocation ? deviceLocation.latitude : undefined,
+          longitude: includeLocation && deviceLocation ? deviceLocation.longitude : undefined,
+          contactName: contactName.trim(),
+          contactPhone: contactPhone.trim() || undefined,
+          identifyingFeatures: identifyingFeatures.trim() || undefined,
+        });
+
+        await OfflineDataService.enqueueAction({
+          id: localReport.id,
+          type: 'SUBMIT_LOST_FOUND',
+          payload: reportPayload,
+        });
+
+        setAllReports((reports) => [localReport, ...reports.filter((r) => r.id !== localReport.id)]);
+        setSubmittedReport(localReport);
+        showToast('रिपोर्ट आपके फ़ोन में सुरक्षित दर्ज हो गई है (ऑफ़लाइन)। नेटवर्क मिलते ही स्वतः सिंक होगी।');
+      } catch (offlineErr: unknown) {
+        showToast(offlineErr instanceof Error ? offlineErr.message : 'ऑफ़लाइन रिपोर्ट सहेजने में समस्या हुई।');
+      } finally {
+        setIsSubmittingReport(false);
+      }
+      return;
+    }
+
+    // If online, attempt direct server submission with offline queue fallback
+    try {
+      const response = await fetch(apiUrl('/api/lost-found'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reportPayload),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message =
+          typeof result === 'object' && result !== null && 'error' in result &&
+          typeof result.error === 'string'
+            ? result.error
+            : 'रिपोर्ट सर्वर पर भेजी नहीं जा सकी। कृपया दोबारा प्रयास करें।';
+        throw new Error(message);
+      }
+      const reportData =
+        typeof result === 'object' && result !== null && 'report' in result
+          ? result.report
+          : null;
+      const newReport = parsePublicReport(reportData);
+      if (!newReport) {
+        throw new Error('सर्वर से रिपोर्ट की पुष्टि नहीं मिली। कृपया सहायता से संपर्क करें।');
+      }
+
+      setAllReports((reports) => [newReport, ...reports.filter((report) => report.id !== newReport.id)]);
+      setSubmittedReport(newReport);
+    } catch (error) {
+      // Network failed during send: fallback to offline queue so user data is never lost
+      try {
+        const localReport = LostFoundService.createReport({
+          type: selectedReportType,
+          category,
+          title: title.trim(),
+          description: compiledDesc.trim(),
+          location: locationStr.trim(),
+          latitude: includeLocation && deviceLocation ? deviceLocation.latitude : undefined,
+          longitude: includeLocation && deviceLocation ? deviceLocation.longitude : undefined,
+          contactName: contactName.trim(),
+          contactPhone: contactPhone.trim() || undefined,
+          identifyingFeatures: identifyingFeatures.trim() || undefined,
+        });
+
+        await OfflineDataService.enqueueAction({
+          id: localReport.id,
+          type: 'SUBMIT_LOST_FOUND',
+          payload: reportPayload,
+        });
+
+        setAllReports((reports) => [localReport, ...reports.filter((r) => r.id !== localReport.id)]);
+        setSubmittedReport(localReport);
+        showToast('नेटवर्क त्रुटि के कारण रिपोर्ट फ़ोन में सुरक्षित कर ली गई है। नेटवर्क मिलते ही सिंक होगी।');
+      } catch {
+        showToast(
+          error instanceof Error
+            ? error.message
+            : 'रिपोर्ट भेजते समय त्रुटि हुई। कृपया दोबारा प्रयास करें।'
+        );
+      }
+    } finally {
+      setIsSubmittingReport(false);
+    }
   };
 
-  const handleReportMisuseConfirm = () => {
-    if (!misuseReportId) return;
-    LostFoundService.reportMisuse(misuseReportId, misuseReason);
-    setMisuseReportId(null);
-    showToast('रिपोर्ट दुरुपयोग की सूचना प्रशासन को भेज दी गई है। समीक्षा की जाएगी।');
+  const [isSubmittingMisuse, setIsSubmittingMisuse] = useState<boolean>(false);
+  const [isSubmittingClaim, setIsSubmittingClaim] = useState<boolean>(false);
+
+  const handleReportMisuseConfirm = async () => {
+    if (!misuseReportId || isSubmittingMisuse) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      showToast('ऑफ़लाइन स्थिति में दुरुपयोग सूचना नहीं भेजी जा सकी। कृपया 112 या सहायता केंद्र से संपर्क करें।');
+      return;
+    }
+    setIsSubmittingMisuse(true);
+    try {
+      const response = await apiRequest<{ success?: boolean; message?: string }>(
+        `/api/lost-found/${encodeURIComponent(misuseReportId)}/flag-misuse`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: misuseReason }),
+        }
+      );
+      setMisuseReportId(null);
+      showToast(response.message || 'दुरुपयोग सूचना प्रशासनिक समीक्षा के लिए दर्ज हो गई है।');
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'दुरुपयोग सूचना भेजी नहीं जा सकी। कृपया सहायता डेस्क से संपर्क करें।'
+      );
+    } finally {
+      setIsSubmittingMisuse(false);
+    }
   };
 
-  const handleClaimSubmit = (e: React.FormEvent) => {
+  const handleClaimSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setShowClaimModal(false);
-    showToast('दावे की जानकारी Help Point और अधिकृत अधिकारी को भेज दी गई है। सत्यापन के पश्चात सूचित किया जाएगा।');
+    if (!selectedReport || isSubmittingClaim) return;
+    const trimmed = claimDetails.trim();
+    if (trimmed.length < 5) {
+      showToast('कृपया पहचान सत्यापन हेतु कम से कम 5 अक्षरों का विवरण लिखें।');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      showToast('ऑफ़लाइन स्थिति में दावा नहीं भेजा जा सका। कृपया सहायता केंद्र से संपर्क करें।');
+      return;
+    }
+    setIsSubmittingClaim(true);
+    try {
+      const targetId = selectedReport.reportId || selectedReport.id;
+      const response = await apiRequest<{ success?: boolean; message?: string }>(
+        `/api/lost-found/${encodeURIComponent(targetId)}/claim`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ details: trimmed }),
+        }
+      );
+      setShowClaimModal(false);
+      setClaimDetails('');
+      showToast(response.message || 'आपका सत्यापन दावा प्रशासन को भेज दिया गया है।');
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'दावा भेजा नहीं जा सका। कृपया सहायता डेस्क से संपर्क करें।'
+      );
+    } finally {
+      setIsSubmittingClaim(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-stone-100/70 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-stone-100/70 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="खोया-पाया सहायता" showBack />
 
       {/* Toast Notice */}
@@ -171,7 +433,7 @@ export const LostFoundScreen: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-3 sm:p-4 space-y-3.5">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
         {/* ======================================================== */}
         {/* TOP NOTICE: PRIVACY & OFFICIAL CENTRAL DESK             */}
         {/* ======================================================== */}
@@ -181,16 +443,16 @@ export const LostFoundScreen: React.FC = () => {
               <span className="text-2xl">🔎</span>
               <div>
                 <h2 className="text-base sm:text-lg font-black tracking-tight text-amber-200">
-                  खोया-पाया केंद्रीय सहायता कक्ष
+                  खोया-पाया रिपोर्टिंग
                 </h2>
                 <span className="text-xs text-stone-300 block">
-                  सुरक्षित रिपोर्टिंग • लाउडस्पीकर प्रसारण • हेल्प पॉइंट समन्वय
+                  सर्वर प्रक्रिया रिपोर्ट प्राप्त करेगी; स्थायी संग्रहण या सहायता की पुष्टि नहीं।
                 </span>
               </div>
             </div>
           </div>
           <p className="text-[11px] text-stone-300 leading-relaxed">
-            गोपनीयता नीति: व्यक्तिगत फोन नंबर या संवेदनशील जानकारी कभी भी सार्वजनिक नहीं की जाती। केवल अधिकृत हेल्प डेस्क एवं स्वयंसेवक ही सत्यापन करते हैं।
+            रिपोर्ट की सार्वजनिक सूची से संपर्क विवरण हटाए जाते हैं। कृपया यहाँ संवेदनशील जानकारी न लिखें।
           </p>
 
           {/* Quick Safety Shortcuts (Req 12) */}
@@ -241,6 +503,19 @@ export const LostFoundScreen: React.FC = () => {
         </div>
 
         {/* ======================================================== */}
+        {/* PHOTO & ATTRIBUTE MATCH HELPER                           */}
+        {/* ======================================================== */}
+        {(currentView === 'MENU' || currentView === 'LIST') && (
+          <LostFoundPhotoMatch
+            reports={allReports}
+            onSelectReport={(report) => {
+              setSelectedReport(report);
+              setCurrentView('DETAIL');
+            }}
+          />
+        )}
+
+        {/* ======================================================== */}
         {/* VIEW 1: FOUR LARGE MAIN OPTIONS (Requirement 1)          */}
         {/* ======================================================== */}
         {currentView === 'MENU' && (
@@ -259,10 +534,7 @@ export const LostFoundScreen: React.FC = () => {
                     व्यक्ति खो गया
                   </span>
                   <span className="text-xs text-stone-600 font-medium block mt-1">
-                    लापता परिजन, बालक अथवा वृद्ध की रिपोर्ट दर्ज करें
-                  </span>
-                  <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full inline-block mt-1">
-                    प्राथमिकता सहायता 🚨
+                    लापता परिजन, बालक अथवा वृद्ध की रिपोर्ट दर्ज करें; तत्काल खतरे में 112 पर कॉल करें
                   </span>
                 </div>
               </button>
@@ -280,10 +552,7 @@ export const LostFoundScreen: React.FC = () => {
                     व्यक्ति मिला
                   </span>
                   <span className="text-xs text-stone-600 font-medium block mt-1">
-                    बिछड़ा हुआ बच्चा या बुजुर्ग व्यक्ति सहायता केंद्र पर मिला
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-1">
-                    सुरक्षित हेल्प पॉइंट 🕊️
+                    बिछड़े व्यक्ति की जानकारी दर्ज करें; सहायता स्थल की उपलब्धता यहाँ सत्यापित नहीं है
                   </span>
                 </div>
               </button>
@@ -303,9 +572,6 @@ export const LostFoundScreen: React.FC = () => {
                   <span className="text-xs text-stone-600 font-medium block mt-1">
                     मोबाइल, बैग, दस्तावेज, पूजा सामग्री आदि
                   </span>
-                  <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full inline-block mt-1">
-                    सत्यापन प्रणाली 📦
-                  </span>
                 </div>
               </button>
 
@@ -322,34 +588,54 @@ export const LostFoundScreen: React.FC = () => {
                     सामान मिला
                   </span>
                   <span className="text-xs text-stone-600 font-medium block mt-1">
-                    मेला क्षेत्र में लावारिस मिला सामान हेल्प पॉइंट पर जमा करें
-                  </span>
-                  <span className="text-[10px] font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-full inline-block mt-1">
-                    सुरक्षित जमा केंद्र 🏛️
+                    सामान मिलने की सूचना दर्ज करें; जमा करने का स्थान स्थानीय प्रशासन से पूछें
                   </span>
                 </div>
               </button>
             </div>
 
             {/* Missing Family shortcut */}
-            <div className="bg-purple-50 border border-purple-200 rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div className="bg-[#FFFDF7] border-2 border-amber-300 rounded-3xl p-4 flex items-center justify-between gap-3 shadow-xs">
               <div className="flex items-center gap-2.5">
-                <span className="text-2xl">👨👩👧</span>
+                <span className="text-2xl">👨‍👩‍👧</span>
                 <div>
-                  <h4 className="text-sm font-black text-purple-950">
+                  <h4 className="text-sm font-black text-[#041E2F]">
                     क्या परिवार का सदस्य नहीं मिल रहा?
                   </h4>
-                  <p className="text-[11px] text-purple-700">
-                    हमारे "मेरा परिवार" सुरक्षा समूह से उनकी अंतिम लाइव लोकेशन देखें
+                  <p className="text-[11px] text-stone-600">
+                    परिवार सुरक्षा समूह से अपने परिजनों की लोकेशन देखें व सीधे आपातकालीन अलर्ट भेजें।
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => navigate('family')}
-                className="px-3 py-2 bg-purple-800 text-white font-black text-xs rounded-xl shadow-xs shrink-0 active:scale-95"
+                className="px-3.5 py-2 bg-[#0B5E8E] hover:bg-[#073B5A] text-white font-black text-xs rounded-xl shadow-xs shrink-0 active:scale-95"
               >
                 परिवार देखें
               </button>
+            </div>
+
+            {/* PA Loudspeaker Broadcast Card */}
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-400 rounded-3xl p-4 flex items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500 text-stone-950 flex items-center justify-center text-xl shrink-0 font-black shadow-xs">
+                  📢
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-black text-amber-950 truncate">
+                    मेला लाउडस्पीकर से तत्काल उद्घोषणा
+                  </h4>
+                  <p className="text-[11px] text-amber-900 leading-tight">
+                    केंद्रीय मेला नियंत्रण कक्ष (सूर्य मंदिर सिंहद्वार) से तुरंत लाउडस्पीकर पर नाम पुकारवाएँ।
+                  </p>
+                </div>
+              </div>
+              <a
+                href="tel:06186224200"
+                className="px-3.5 py-2 bg-gradient-to-r from-[#F47B20] to-[#EA580C] text-white font-black text-xs rounded-xl shadow-xs shrink-0 active:scale-95 flex items-center gap-1.5"
+              >
+                <span>📞 कॉल करें</span>
+              </a>
             </div>
           </div>
         )}
@@ -388,7 +674,7 @@ export const LostFoundScreen: React.FC = () => {
               <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 flex items-start gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  “कृपया नजदीकी verified Help Point / Police / authorized volunteer को तुरंत सूचित करें। बच्चे की संवेदनशील जानकारी सार्वजनिक न करें।”
+                  “तत्काल खतरे में 112 पर कॉल करें या पास के पुलिस कर्मी से संपर्क करें। बच्चे की संवेदनशील जानकारी सार्वजनिक न करें।”
                 </p>
               </div>
             )}
@@ -396,7 +682,7 @@ export const LostFoundScreen: React.FC = () => {
             {/* Title / Name */}
             <div className="space-y-1">
               <label className="text-xs font-black text-stone-700 block">
-                {selectedReportType.includes('PERSON') ? 'नाम (यदि ज्ञात हो):' : 'सामान का प्रकार व नाम:'}
+                {selectedReportType.includes('PERSON') ? 'व्यक्ति की पहचान / अस्थायी नाम *:' : 'सामान का प्रकार व नाम *:'}
               </label>
               <input
                 type="text"
@@ -405,7 +691,7 @@ export const LostFoundScreen: React.FC = () => {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={
                   selectedReportType.includes('PERSON')
-                    ? 'उदा. रामेश्वर प्रसाद / बालक आर्यन'
+                    ? 'नाम अज्ञात हो तो “नाम अज्ञात” लिखें'
                     : 'उदा. सैमसंग मोबाइल फोन / काला चमड़े का बैग'
                 }
                 className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
@@ -467,9 +753,23 @@ export const LostFoundScreen: React.FC = () => {
                 required
                 value={locationStr}
                 onChange={(e) => setLocationStr(e.target.value)}
-                placeholder="उदा. सूर्य कुंड उत्तरी घाट / देव सूर्य मंदिर तोरण द्वार"
+                placeholder="नजदीकी landmark लिखें"
                 className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
               />
+              <label className="flex min-h-11 items-center gap-2 rounded-xl bg-amber-50 px-3 text-xs text-amber-950">
+                <input
+                  type="checkbox"
+                  checked={includeLocation}
+                  disabled={!deviceLocation}
+                  onChange={(e) => setIncludeLocation(e.target.checked)}
+                  className="h-4 w-4 accent-[#075985]"
+                />
+                <span>
+                  {deviceLocation
+                    ? 'मैं इस रिपोर्ट के साथ अपना वर्तमान GPS स्थान भेजने की सहमति देता/देती हूँ। (वैकल्पिक)'
+                    : 'GPS निर्देशांक उपलब्ध नहीं हैं; रिपोर्ट में केवल ऊपर दिया गया स्थान भेजा जाएगा।'}
+                </span>
+              </label>
             </div>
 
             {/* Identifying features */}
@@ -498,6 +798,7 @@ export const LostFoundScreen: React.FC = () => {
                 अतिरिक्त जानकारी / स्थिति:
               </label>
               <textarea
+                required
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -514,6 +815,7 @@ export const LostFoundScreen: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
+                  required
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="आपका नाम"
@@ -532,9 +834,10 @@ export const LostFoundScreen: React.FC = () => {
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full min-h-[50px] bg-[#0B5E8E] hover:bg-[#073B5A] active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+                disabled={isSubmittingReport}
+                className="w-full min-h-[50px] bg-[#075985] hover:bg-[#073B5A] disabled:opacity-60 disabled:cursor-not-allowed active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
               >
-                <span>सुरक्षित रिपोर्ट दर्ज करें</span>
+                <span>{isSubmittingReport ? 'रिपोर्ट भेजी जा रही है…' : 'रिपोर्ट दर्ज करें'}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -559,7 +862,7 @@ export const LostFoundScreen: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-4 gap-1 text-[11px] font-black">
+              <div className="grid grid-cols-3 gap-1 text-[11px] font-black">
                 <button
                   onClick={() => setListFilter('ALL')}
                   className={`py-1.5 rounded-xl border ${
@@ -590,21 +893,19 @@ export const LostFoundScreen: React.FC = () => {
                 >
                   सामान
                 </button>
-                <button
-                  onClick={() => setListFilter('MY')}
-                  className={`py-1.5 rounded-xl border ${
-                    listFilter === 'MY'
-                      ? 'bg-amber-800 text-white border-amber-800'
-                      : 'bg-white text-stone-700 border-stone-300'
-                  }`}
-                >
-                  मेरी रिपोर्ट
-                </button>
               </div>
             </div>
 
             {/* Reports Cards */}
-            {filteredReports.length === 0 ? (
+            {reportLoadError ? (
+              <div className="bg-rose-50 rounded-3xl p-5 text-center text-xs text-rose-900 border border-rose-200">
+                {reportLoadError}
+              </div>
+            ) : isLoadingReports ? (
+              <div className="bg-white rounded-3xl p-8 text-center text-xs text-stone-500 border border-stone-200">
+                रिपोर्टें लोड हो रही हैं…
+              </div>
+            ) : filteredReports.length === 0 ? (
               <div className="bg-white rounded-3xl p-8 text-center text-xs text-stone-500 border border-stone-200">
                 कोई रिपोर्ट नहीं मिली।
               </div>
@@ -726,11 +1027,29 @@ export const LostFoundScreen: React.FC = () => {
               )}
             </div>
 
+            {/* Control Room Loudspeaker Broadcast Action */}
+            <div className="p-3 bg-amber-50 rounded-2xl border border-amber-300 space-y-2">
+              <div className="flex items-center gap-2 text-amber-950 font-black text-xs">
+                <span className="text-base">📢</span>
+                <span>मेला नियंत्रण कक्ष लाउडस्पीकर मुनादी</span>
+              </div>
+              <p className="text-[11px] text-amber-900 leading-snug">
+                खोए व्यक्ति/सामान की कंट्रोल रूम से लाउडस्पीकर पर तत्काल घोषणा हेतु प्रामाणिक पर्ची तैयार करें।
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowBroadcastSlip(true)}
+                className="w-full min-h-[42px] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
+              >
+                <span>📢 लाउडस्पीकर मुनादी पर्ची खोलें</span>
+              </button>
+            </div>
+
             {/* Claim / Handover Action */}
             <div className="pt-2 space-y-2">
               <button
                 onClick={() => setShowClaimModal(true)}
-                className="w-full min-h-[46px] bg-purple-800 hover:bg-purple-900 active:scale-95 text-white font-black text-xs rounded-2xl shadow-xs flex items-center justify-center gap-1.5"
+                className="w-full min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-2xl shadow-xs flex items-center justify-center gap-1.5"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>यह मेरा परिजन / सामान है (सत्यापन का दावा करें)</span>
@@ -760,10 +1079,10 @@ export const LostFoundScreen: React.FC = () => {
 
             <div className="space-y-1">
               <h4 className="text-base font-black text-stone-900">
-                आपका Lost & Found report दर्ज हो गया है।
+                सर्वर प्रक्रिया ने रिपोर्ट प्राप्त की है।
               </h4>
               <p className="text-xs text-stone-500">
-                केंद्रीय सहायता डेस्क एवं हेल्प पॉइंट्स को सूचित कर दिया गया है।
+                यह पुष्टि नहीं है कि रिपोर्ट स्थायी रूप से सहेजी, सत्यापित या किसी सहायता डेस्क को भेजी गई है।
               </p>
             </div>
 
@@ -838,9 +1157,10 @@ export const LostFoundScreen: React.FC = () => {
               </button>
               <button
                 onClick={handleReportMisuseConfirm}
-                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                disabled={isSubmittingMisuse}
+                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
               >
-                प्रशासन को भेजें
+                {isSubmittingMisuse ? 'भेज रहे हैं…' : 'प्रशासन को भेजें'}
               </button>
             </div>
           </div>
@@ -884,12 +1204,94 @@ export const LostFoundScreen: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] bg-purple-800 hover:bg-purple-900 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                disabled={isSubmittingClaim}
+                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] disabled:opacity-60 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
               >
-                सत्यापन भेजें
+                {isSubmittingClaim ? 'भेज रहे हैं…' : 'सत्यापन भेजें'}
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* LOUDSPEAKER BROADCAST SLIP MODAL (Feature 5)             */}
+      {/* ======================================================== */}
+      {showBroadcastSlip && selectedReport && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl animate-fade-in border-2 border-amber-400">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">📢</span>
+                <div>
+                  <h4 className="text-base font-black text-stone-900 leading-tight">
+                    लाउडस्पीकर मुनादी पर्ची
+                  </h4>
+                  <span className="text-[10px] text-amber-800 font-bold block">
+                    देव छठ मेला नियंत्रण कक्ष उद्घोषक प्रति (Announcer Slip)
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowBroadcastSlip(false)}
+                className="w-8 h-8 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 flex items-center justify-center font-bold text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Read-Aloud Hindi Script Box */}
+            <div className="bg-amber-50 p-4 rounded-2xl border-2 border-dashed border-amber-400 text-xs sm:text-sm text-stone-900 space-y-2 font-serif leading-relaxed">
+              <span className="text-[10px] font-sans font-black uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-full inline-block">
+                माइक पर बोलने हेतु आधिकारिक प्रारूप:
+              </span>
+              <p className="font-bold">
+                “कृपया ध्यान दें! एक {selectedReport.category || 'व्यक्ति'} जिनका नाम <strong>{selectedReport.title}</strong> है, अंतिम बार <strong>{selectedReport.location}</strong> के समीप देखे गए थे। {selectedReport.identifyingFeatures ? `पहचान: ${selectedReport.identifyingFeatures}।` : ''}”
+              </p>
+              <p className="pt-1 text-xs font-sans text-stone-700">
+                “यदि किसी को इनके विषय में जानकारी मिले, तो तुरंत निकटतम सहायता केंद्र, स्वयंसेवक, अथवा केंद्रीय नियंत्रण कक्ष (फोन: 112 / 06186-224200) पर संपर्क करें। रिपोर्ट संख्या: <strong>{selectedReport.reportId}</strong>।”
+              </p>
+            </div>
+
+            {/* Actions */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const text = `📢 देव छठ मेला लाउडस्पीकर मुनादी\n` +
+                    `रिपोर्ट संख्या: ${selectedReport.reportId}\n` +
+                    `नाम/विवरण: ${selectedReport.title}\n` +
+                    `स्थान: ${selectedReport.location}\n` +
+                    `पहचान: ${selectedReport.identifyingFeatures || 'विवरण ऐप में उपलब्ध'}\n` +
+                    `सहायता नंबर: 112 / 06186-224200`;
+                  navigator.clipboard?.writeText(text);
+                  setSlipCopied(true);
+                  setTimeout(() => setSlipCopied(false), 2000);
+                }}
+                className="min-h-[44px] bg-stone-100 hover:bg-stone-200 text-stone-900 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <span>{slipCopied ? '✓ कॉपी हुआ' : '📋 पर्ची कॉपी करें'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const text = encodeURIComponent(
+                    `📢 *देव छठ मेला खोया-पाया मुनादी*\n` +
+                    `रिपोर्ट ID: ${selectedReport.reportId}\n` +
+                    `नाम: *${selectedReport.title}*\n` +
+                    `स्थान: ${selectedReport.location}\n` +
+                    `पहचान: ${selectedReport.identifyingFeatures || 'सामान्य'}\n` +
+                    `मेला नियंत्रण कक्ष: 112 / 06186-224200`
+                  );
+                  window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+                }}
+                className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5"
+              >
+                <span>📲 WhatsApp भेजें</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

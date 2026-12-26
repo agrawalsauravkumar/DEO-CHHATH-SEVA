@@ -6,54 +6,181 @@
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { BottomNav } from './components/BottomNav';
+import { ChhathFloatingSOS } from './components/ChhathFloatingSOS';
 
-// Screens
-import { SplashScreen } from './screens/SplashScreen';
-import { LanguageScreen } from './screens/LanguageScreen';
-import { LocationScreen } from './screens/LocationScreen';
-import { OfflineMapScreen } from './screens/OfflineMapScreen';
-import { HomeScreen } from './screens/HomeScreen';
-import { SearchScreen } from './screens/SearchScreen';
-import { MapScreen } from './screens/MapScreen';
-import { NavigationPreviewScreen } from './screens/NavigationPreviewScreen';
-import { NavigationScreen } from './screens/NavigationScreen';
-import { ParkingScreen } from './screens/ParkingScreen';
-import { MyParkingScreen } from './screens/MyParkingScreen';
-import { ShuttleScreen } from './screens/ShuttleScreen';
-import { MedicalScreen } from './screens/MedicalScreen';
-import { ToiletScreen } from './screens/ToiletScreen';
-import { WaterScreen } from './screens/WaterScreen';
-import { HelpScreen } from './screens/HelpScreen';
-import { EmergencyScreen } from './screens/EmergencyScreen';
-import { FamilyScreen } from './screens/FamilyScreen';
-import { LostFoundScreen } from './screens/LostFoundScreen';
-import { VolunteerScreen } from './screens/VolunteerScreen';
-import { VolunteerRegistrationScreen } from './screens/VolunteerRegistrationScreen';
-import { VolunteerModeScreen } from './screens/VolunteerModeScreen';
-import { VolunteerRequestScreen } from './screens/VolunteerRequestScreen';
-import { SeniorModeScreen } from './screens/SeniorModeScreen';
-import { AnnouncementsScreen } from './screens/AnnouncementsScreen';
-import { AboutScreen } from './screens/AboutScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
-import { MoreScreen } from './screens/MoreScreen';
-import { AdminLoginScreen } from './screens/AdminLoginScreen';
-import { AdminDashboardScreen } from './screens/AdminDashboardScreen';
-import { LoginScreen } from './screens/LoginScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
-import { SessionExpiredScreen } from './screens/SessionExpiredScreen';
-import { OfflineScreen } from './screens/OfflineScreen';
-import { ErrorScreen } from './screens/ErrorScreen';
+const SplashScreen = React.lazy(() =>
+  import('./screens/SplashScreen').then(({ SplashScreen }) => ({ default: SplashScreen }))
+);
+const LanguageScreen = React.lazy(() =>
+  import('./screens/LanguageScreen').then(({ LanguageScreen }) => ({ default: LanguageScreen }))
+);
+const LocationScreen = React.lazy(() =>
+  import('./screens/LocationScreen').then(({ LocationScreen }) => ({ default: LocationScreen }))
+);
+const OfflineMapScreen = React.lazy(() =>
+  import('./screens/OfflineMapScreen').then(({ OfflineMapScreen }) => ({ default: OfflineMapScreen }))
+);
+const HomeScreen = React.lazy(() =>
+  import('./screens/HomeScreen').then(({ HomeScreen }) => ({ default: HomeScreen }))
+);
+const SearchScreen = React.lazy(() =>
+  import('./screens/SearchScreen').then(({ SearchScreen }) => ({ default: SearchScreen }))
+);
+const MapScreen = React.lazy(() =>
+  import('./screens/MapScreen').then(({ MapScreen }) => ({ default: MapScreen }))
+);
+const NavigationPreviewScreen = React.lazy(() =>
+  import('./screens/NavigationPreviewScreen').then(({ NavigationPreviewScreen }) => ({ default: NavigationPreviewScreen }))
+);
+const NavigationScreen = React.lazy(() =>
+  import('./screens/NavigationScreen').then(({ NavigationScreen }) => ({ default: NavigationScreen }))
+);
+const ParkingScreen = React.lazy(() =>
+  import('./screens/ParkingScreen').then(({ ParkingScreen }) => ({ default: ParkingScreen }))
+);
+const SaveParkingScreen = React.lazy(() =>
+  import('./screens/SaveParkingScreen').then(({ SaveParkingScreen }) => ({ default: SaveParkingScreen }))
+);
+const MyParkingScreen = React.lazy(() =>
+  import('./screens/MyParkingScreen').then(({ MyParkingScreen }) => ({ default: MyParkingScreen }))
+);
+const ShuttleScreen = React.lazy(() =>
+  import('./screens/ShuttleScreen').then(({ ShuttleScreen }) => ({ default: ShuttleScreen }))
+);
+const MedicalScreen = React.lazy(() =>
+  import('./screens/MedicalScreen').then(({ MedicalScreen }) => ({ default: MedicalScreen }))
+);
+const ToiletScreen = React.lazy(() =>
+  import('./screens/ToiletScreen').then(({ ToiletScreen }) => ({ default: ToiletScreen }))
+);
+const WaterScreen = React.lazy(() =>
+  import('./screens/WaterScreen').then(({ WaterScreen }) => ({ default: WaterScreen }))
+);
+const HelpScreen = React.lazy(() =>
+  import('./screens/HelpScreen').then(({ HelpScreen }) => ({ default: HelpScreen }))
+);
+const EmergencyScreen = React.lazy(() =>
+  import('./screens/EmergencyScreen').then(({ EmergencyScreen }) => ({ default: EmergencyScreen }))
+);
+const FamilyScreen = React.lazy(() =>
+  import('./screens/FamilyScreen').then(({ FamilyScreen }) => ({ default: FamilyScreen }))
+);
+const LostFoundScreen = React.lazy(() =>
+  import('./screens/LostFoundScreen').then(({ LostFoundScreen }) => ({ default: LostFoundScreen }))
+);
+const VolunteerScreen = React.lazy(() =>
+  import('./screens/VolunteerScreen').then(({ VolunteerScreen }) => ({ default: VolunteerScreen }))
+);
+const VolunteerRegistrationScreen = React.lazy(() =>
+  import('./screens/VolunteerRegistrationScreen').then(({ VolunteerRegistrationScreen }) => ({ default: VolunteerRegistrationScreen }))
+);
+const VolunteerModeScreen = React.lazy(() =>
+  import('./screens/VolunteerModeScreen').then(({ VolunteerModeScreen }) => ({ default: VolunteerModeScreen }))
+);
+const VolunteerRequestScreen = React.lazy(() =>
+  import('./screens/VolunteerRequestScreen').then(({ VolunteerRequestScreen }) => ({ default: VolunteerRequestScreen }))
+);
+const SeniorModeScreen = React.lazy(() =>
+  import('./screens/SeniorModeScreen').then(({ SeniorModeScreen }) => ({ default: SeniorModeScreen }))
+);
+const AnnouncementsScreen = React.lazy(() =>
+  import('./screens/AnnouncementsScreen').then(({ AnnouncementsScreen }) => ({ default: AnnouncementsScreen }))
+);
+const AboutScreen = React.lazy(() =>
+  import('./screens/AboutScreen').then(({ AboutScreen }) => ({ default: AboutScreen }))
+);
+const TeamScreen = React.lazy(() =>
+  import('./screens/TeamScreen').then(({ TeamScreen }) => ({ default: TeamScreen }))
+);
+const SettingsScreen = React.lazy(() =>
+  import('./screens/SettingsScreen').then(({ SettingsScreen }) => ({ default: SettingsScreen }))
+);
+const MoreScreen = React.lazy(() =>
+  import('./screens/MoreScreen').then(({ MoreScreen }) => ({ default: MoreScreen }))
+);
+const AdminLoginScreen = React.lazy(() =>
+  import('./screens/AdminLoginScreen').then(({ AdminLoginScreen }) => ({ default: AdminLoginScreen }))
+);
+const AdminDashboardScreen = React.lazy(() =>
+  import('./screens/AdminDashboardScreen').then(({ AdminDashboardScreen }) => ({ default: AdminDashboardScreen }))
+);
+const LoginScreen = React.lazy(() =>
+  import('./screens/LoginScreen').then(({ LoginScreen }) => ({ default: LoginScreen }))
+);
+const ProfileScreen = React.lazy(() =>
+  import('./screens/ProfileScreen').then(({ ProfileScreen }) => ({ default: ProfileScreen }))
+);
+const SessionExpiredScreen = React.lazy(() =>
+  import('./screens/SessionExpiredScreen').then(({ SessionExpiredScreen }) => ({ default: SessionExpiredScreen }))
+);
+const OfflineScreen = React.lazy(() =>
+  import('./screens/OfflineScreen').then(({ OfflineScreen }) => ({ default: OfflineScreen }))
+);
+const ErrorScreen = React.lazy(() =>
+  import('./screens/ErrorScreen').then(({ ErrorScreen }) => ({ default: ErrorScreen }))
+);
+const ChhathKathaScreen = React.lazy(() =>
+  import('./screens/ChhathKathaScreen').then(({ ChhathKathaScreen }) => ({ default: ChhathKathaScreen }))
+);
+const PrasadCampsScreen = React.lazy(() =>
+  import('./screens/PrasadCampsScreen').then(({ PrasadCampsScreen }) => ({ default: PrasadCampsScreen }))
+);
+const LiveDarshanScreen = React.lazy(() =>
+  import('./screens/LiveDarshanScreen').then(({ LiveDarshanScreen }) => ({ default: LiveDarshanScreen }))
+);
+const SuryaStotraScreen = React.lazy(() =>
+  import('./screens/SuryaStotraScreen').then(({ SuryaStotraScreen }) => ({ default: SuryaStotraScreen }))
+);
+const SankalpScreen = React.lazy(() =>
+  import('./screens/SankalpScreen').then(({ SankalpScreen }) => ({ default: SankalpScreen }))
+);
+const AccommodationScreen = React.lazy(() =>
+  import('./screens/AccommodationScreen').then(({ AccommodationScreen }) => ({ default: AccommodationScreen }))
+);
+const PujaSamagriScreen = React.lazy(() =>
+  import('./screens/PujaSamagriScreen').then(({ PujaSamagriScreen }) => ({ default: PujaSamagriScreen }))
+);
+
+const ScreenLoadingFallback = () => (
+  <div
+    className="flex min-h-[50vh] items-center justify-center px-4 text-center font-bold text-[#063B5C]"
+    role="status"
+    aria-live="polite"
+  >
+    सेवा लोड हो रही है…
+  </div>
+);
 
 const MainRouter: React.FC = () => {
-  const { currentScreen } = useApp();
+  const {
+    currentScreen,
+    language,
+    currentUser,
+    navigate,
+    isOnline,
+    networkStatus,
+    lastSyncTime,
+    syncError,
+    networkRecovered,
+    retrySync,
+  } = useApp();
+  const isEnglish = language === 'en';
 
   // Desktop-First / Full-Width Admin Dashboard (Step 17 Requirement 31)
   if (currentScreen === 'admin-login') {
-    return <AdminLoginScreen />;
+    return (
+      <React.Suspense fallback={<ScreenLoadingFallback />}>
+        <AdminLoginScreen />
+      </React.Suspense>
+    );
   }
 
   if (currentScreen === 'admin-dashboard') {
-    return <AdminDashboardScreen />;
+    return (
+      <React.Suspense fallback={<ScreenLoadingFallback />}>
+        <AdminDashboardScreen />
+      </React.Suspense>
+    );
   }
 
   const renderScreen = () => {
@@ -79,6 +206,7 @@ const MainRouter: React.FC = () => {
       case 'parking':
         return <ParkingScreen />;
       case 'save-parking':
+        return <SaveParkingScreen />;
       case 'my-parking':
         return <MyParkingScreen />;
       case 'shuttle':
@@ -94,7 +222,14 @@ const MainRouter: React.FC = () => {
       case 'emergency':
         return <EmergencyScreen />;
       case 'family':
-        return <FamilyScreen />;
+        return (
+          <>
+            <div role="status" className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm font-bold text-amber-950">
+              परिवार स्थान-साझाकरण अभी स्थायी सर्वर स्टोरेज के बिना उपलब्ध नहीं है। इस सुविधा को लाइव सुरक्षा सेवा न मानें।
+            </div>
+            <FamilyScreen />
+          </>
+        );
       case 'lost-found':
         return <LostFoundScreen />;
       case 'volunteer':
@@ -111,6 +246,8 @@ const MainRouter: React.FC = () => {
         return <AnnouncementsScreen />;
       case 'about':
         return <AboutScreen />;
+      case 'team':
+        return <TeamScreen />;
       case 'settings':
         return <SettingsScreen />;
       case 'more':
@@ -125,17 +262,103 @@ const MainRouter: React.FC = () => {
         return <OfflineScreen />;
       case 'error':
         return <ErrorScreen />;
+      case 'chhath-katha':
+        return <ChhathKathaScreen />;
+      case 'prasad-camps':
+        return <PrasadCampsScreen />;
+      case 'live-darshan':
+        return (
+          <div className="w-full">
+            <div className="mx-auto max-w-4xl px-4 pt-3.5 sm:px-6">
+              <div role="status" className="rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-bold text-amber-950 shadow-xs">
+                वास्तविक लाइव वीडियो फीड कॉन्फ़िगर न होने पर प्रतीकात्मक झलक दिखाई जाती है; एडमिन पैनल से लाइव लिंक जोड़ा जा सकता है।
+              </div>
+            </div>
+            <LiveDarshanScreen />
+          </div>
+        );
+      case 'surya-stotra':
+        return <SuryaStotraScreen />;
+      case 'sankalp':
+        return (
+          <div className="w-full">
+            <div className="mx-auto max-w-2xl px-4 pt-3.5 sm:px-6">
+              <div role="status" className="rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-bold text-amber-950 shadow-xs">
+                संकल्प केवल इसी डिवाइस पर सहेजा जाता है; यह मंदिर में आधिकारिक पंजीकरण या जमा होने की पुष्टि नहीं है।
+              </div>
+            </div>
+            <SankalpScreen />
+          </div>
+        );
+      case 'accommodation':
+        return <AccommodationScreen />;
+      case 'puja-samagri':
+        return <PujaSamagriScreen />;
       default:
         return <HomeScreen />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 flex justify-center font-['Mukta',sans-serif]">
-      {/* Mobile-First Device Container */}
-      <div className="w-full max-w-md bg-stone-50 min-h-screen shadow-2xl relative flex flex-col">
-        {renderScreen()}
-        <BottomNav />
+    <div className="min-h-[100dvh] bg-[#FFF8E1] flex justify-center px-0 py-0 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <div className="app-shell w-full max-w-4xl min-h-[100dvh] relative flex flex-col bg-[#FFF8E1] border-x border-[#FFD54F]/40 shadow-xl">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,213,79,0.14),transparent_25%),linear-gradient(180deg,rgba(255,255,255,0.06),transparent_30%)]" />
+        <div className="relative z-10 flex min-h-[100dvh] flex-col">
+          {currentUser?.authMode === 'offline' && currentScreen !== 'splash' && (
+            <div
+              className="flex items-center justify-center gap-2 border-b border-amber-400 bg-amber-100 px-3 py-2 text-center text-xs font-bold text-amber-950"
+              role="status"
+              aria-live="polite"
+            >
+              <span>ऑफलाइन लॉगिन: यह सत्र केवल इस डिवाइस पर मान्य है; सर्वर/प्रशासक सुविधाओं के लिए ऑनलाइन सत्यापन जरूरी है।</span>
+              <button onClick={() => navigate('login')} className="shrink-0 underline">
+                ऑनलाइन लॉगिन
+              </button>
+            </div>
+          )}
+          {currentScreen !== 'splash' && (!isOnline || networkStatus === 'SYNCING' || networkStatus === 'SYNC_ERROR' || networkRecovered) && (
+            <div
+              className={`flex min-h-10 items-center justify-center gap-2 px-3 py-1.5 text-center text-xs font-bold border-b transition-all ${
+                !isOnline
+                  ? 'bg-amber-100 text-amber-950 border-amber-300'
+                  : networkStatus === 'SYNC_ERROR'
+                    ? 'bg-rose-100 text-rose-900 border-rose-300'
+                    : networkStatus === 'SYNCING'
+                      ? 'bg-sky-100 text-sky-950 border-sky-300'
+                      : 'bg-emerald-100 text-emerald-950 border-emerald-300'
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              <span>
+                {!isOnline
+                  ? isEnglish
+                    ? '🟠 You are offline — some features may not be available without an internet connection.'
+                    : '🟠 आप ऑफलाइन हैं — कुछ सुविधाएँ इंटरनेट के बिना उपलब्ध नहीं हो सकतीं।'
+                  : networkStatus === 'SYNCING'
+                    ? isEnglish
+                      ? 'Checking authorized announcement and facility sources…'
+                      : 'अधिकृत सूचना और सुविधा स्रोत जाँचे जा रहे हैं…'
+                    : networkStatus === 'SYNC_ERROR'
+                      ? `${isEnglish ? 'Sync failed' : 'सिंक नहीं हुआ'}${syncError ? `: ${syncError}` : ''}`
+                      : isEnglish ? '🟢 Internet connection restored' : '🟢 Internet वापस आ गया है'}
+              </span>
+              {isOnline && networkStatus === 'SYNC_ERROR' && (
+                <button
+                  onClick={() => void retrySync().catch(() => undefined)}
+                  className="min-h-8 rounded-lg border border-current px-2.5 underline"
+                >
+                  {isEnglish ? 'Retry' : 'फिर से प्रयास करें'}
+                </button>
+              )}
+            </div>
+          )}
+          <React.Suspense fallback={<ScreenLoadingFallback />}>
+            {renderScreen()}
+          </React.Suspense>
+          <BottomNav />
+          <ChhathFloatingSOS />
+        </div>
       </div>
     </div>
   );

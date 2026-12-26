@@ -1,81 +1,8 @@
 import { HelpPoint, HelpRequest, VolunteerProfile } from '../types';
 import { LocationService } from './LocationService';
+import { apiRequest } from './apiClient';
 
 const STORAGE_HELP_REQUESTS_KEY = 'deo_chhath_user_help_requests_v1';
-
-// Official Verified Emergency Contacts
-export const OFFICIAL_EMERGENCY_CONTACTS = [
-  {
-    id: 'ambulance',
-    category: 'MEDICAL',
-    title: 'आपातकालीन एम्बुलेंस',
-    titleEn: 'Emergency Ambulance',
-    number: '108',
-    description: 'बिहार राज्य निःशुल्क आपातकालीन चिकित्सा एम्बुलेंस सेवा',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'police',
-    category: 'POLICE',
-    title: 'आपातकालीन पुलिस (ERSS)',
-    titleEn: 'Emergency Police Service',
-    number: '112',
-    description: 'राष्ट्रीय एकल आपातकालीन हेल्पलाइन (पुलिस, फायर, मेडिकल)',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'fire',
-    category: 'FIRE',
-    title: 'अग्निशमन सेवा (Fire Brigade)',
-    titleEn: 'Fire Emergency Service',
-    number: '101',
-    description: 'आपातकालीन दमकल सेवा',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'women',
-    category: 'WOMEN',
-    title: 'महिला हेल्पलाइन',
-    titleEn: 'Women Emergency Helpline',
-    number: '181',
-    description: 'महिला सुरक्षा एवं त्वरित सहायता हेल्पलाइन',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'senior',
-    category: 'SENIOR',
-    title: 'वरिष्ठ नागरिक हेल्पलाइन (Elderline)',
-    titleEn: 'National Elderline Helpline',
-    number: '14567',
-    description: 'बुजुर्गों हेतु राष्ट्रीय परामर्श एवं सहायता सेवा',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'deo_thana',
-    category: 'POLICE_LOCAL',
-    title: 'देव थाना (स्थानीय पुलिस स्टेशन)',
-    titleEn: 'Deo Police Station',
-    number: '06186-222100',
-    description: 'स्थानीय थाना नियंत्रण कक्ष, देव, औरंगाबाद',
-    verified: true,
-    available24x7: true,
-  },
-  {
-    id: 'control_room',
-    category: 'CONTROL_ROOM',
-    title: 'मेला केंद्रीय नियंत्रण कक्ष (थाना मोड़)',
-    titleEn: 'Central Mela Control Room',
-    number: '06186-222120',
-    description: 'जिला प्रशासन औरंगाबाद मेला नियंत्रण कक्ष',
-    verified: true,
-    available24x7: true,
-  },
-];
 
 // Verified Help Points in Deo
 export const DEO_HELP_POINTS: HelpPoint[] = [
@@ -175,7 +102,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-01',
     name: 'राहुल कुमार (सेवा दल प्रमुख)',
-    volunteerId: 'NXG-DEO-2026-01',
+    volunteerId: 'NXG-DEO-2027-01',
     serviceArea: 'सूर्य मंदिर पूर्वी द्वार एवं गर्भगृह कतार',
     verified: true,
     active: true,
@@ -186,7 +113,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-02',
     name: 'अमित कुमार सिंह',
-    volunteerId: 'NXG-DEO-2026-08',
+    volunteerId: 'NXG-DEO-2027-08',
     serviceArea: 'सूर्य कुंड घाट 1 एवं 2',
     verified: true,
     active: true,
@@ -197,7 +124,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-03',
     name: 'पूजा कुमारी',
-    volunteerId: 'NXG-DEO-2026-14',
+    volunteerId: 'NXG-DEO-2027-14',
     serviceArea: 'महिला सहायता व खोया-पाया केंद्र',
     verified: true,
     active: true,
@@ -208,7 +135,7 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
   {
     id: 'vol-04',
     name: 'विकास रंजन',
-    volunteerId: 'NXG-DEO-2026-22',
+    volunteerId: 'NXG-DEO-2027-22',
     serviceArea: 'P2 कॉलेज शटल पड़ाव',
     verified: true,
     active: true,
@@ -219,8 +146,9 @@ export const DEO_VERIFIED_VOLUNTEERS: VolunteerProfile[] = [
 ];
 
 class HelpServiceManager {
-  private helpPoints: HelpPoint[] = DEO_HELP_POINTS;
-  private volunteers: VolunteerProfile[] = DEO_VERIFIED_VOLUNTEERS;
+  private requests: HelpRequest[] = [];
+  private helpPoints: HelpPoint[] = [];
+  private volunteers: VolunteerProfile[] = [];
 
   // 1. Get all help points
   public getHelpPoints(): HelpPoint[] {
@@ -262,11 +190,97 @@ class HelpServiceManager {
 
   // 5. Help Request System (Persisted locally, ready for API sync)
   public getHelpRequests(): HelpRequest[] {
+    if (this.requests.length) return [...this.requests];
     try {
       const raw = localStorage.getItem(STORAGE_HELP_REQUESTS_KEY);
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
+    }
+  }
+
+  public async syncHelpRequests(sessionType: 'admin' | 'user' = 'admin'): Promise<void> {
+    const data = await apiRequest<{
+      requests: Array<{
+        id: string;
+        type: string;
+        description: string;
+        userName?: string;
+        userPhone?: string;
+        latitude?: number;
+        longitude?: number;
+        status: string;
+        assignedVolunteerId?: string;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>('/api/help/requests', {}, true, sessionType);
+    this.requests = data.requests.map((request) => ({
+      id: request.id,
+      type: request.type,
+      description: request.description,
+      userName: request.userName,
+      userPhone: request.userPhone,
+      latitude: request.latitude,
+      longitude: request.longitude,
+      status: this.toLocalStatus(request.status),
+      assignedVolunteerId: request.assignedVolunteerId,
+      createdAt: new Date(request.createdAt).toLocaleString('hi-IN'),
+      updatedAt: new Date(request.updatedAt).toLocaleString('hi-IN'),
+    }));
+    this.persistRequests();
+  }
+
+  private toLocalStatus(status: string): HelpRequest['status'] {
+    switch (status) {
+      case 'ASSIGNED': return 'स्वयंसेवक assigned';
+      case 'IN_PROGRESS': return 'सहायता जारी';
+      case 'RESOLVED': return 'समाधान किया गया';
+      case 'CANCELLED': return 'रद्द किया गया';
+      case 'ESCALATED': return 'ESCALATED';
+      default: return 'प्राप्त';
+    }
+  }
+
+  private persistRequests(): void {
+    try {
+      localStorage.setItem(STORAGE_HELP_REQUESTS_KEY, JSON.stringify(this.requests));
+    } catch (error) {
+      console.warn('Help request cache could not be updated; server data remains saved.', error);
+    }
+  }
+
+  public async updateHelpRequestStatus(
+    id: string,
+    status: HelpRequest['status'],
+    resolutionNotes?: string,
+    sessionType: 'admin' | 'user' = 'admin'
+  ): Promise<void> {
+    const serverStatus = {
+      'प्राप्त': 'RECEIVED',
+      'देखा गया': 'RECEIVED',
+      'स्वयंसेवक assigned': 'ASSIGNED',
+      'सहायता जारी': 'IN_PROGRESS',
+      'समाधान किया गया': 'RESOLVED',
+      'ESCALATED': 'ESCALATED',
+      'रद्द किया गया': 'CANCELLED',
+    }[status];
+    const updated = await apiRequest<{
+      id: string;
+      status: string;
+      assignedVolunteerId?: string;
+    }>(`/api/help/requests/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: serverStatus, resolutionNotes }),
+    }, true, sessionType);
+    const local = this.requests.find((request) => request.id === id);
+    if (local) {
+      local.status = this.toLocalStatus(updated.status);
+      local.assignedVolunteerId = updated.assignedVolunteerId;
+      local.updatedAt = new Date().toLocaleString('hi-IN');
+      this.persistRequests();
+    } else {
+      await this.syncHelpRequests();
     }
   }
 
@@ -278,17 +292,12 @@ class HelpServiceManager {
       id: `req-${Date.now()}`,
       ...data,
       status: 'प्राप्त',
-      createdAt: 'आज ' + new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      updatedAt: 'अभी-अभी',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       assignedVolunteerId: undefined,
     };
-
-    const updated = [newRequest, ...current];
-    try {
-      localStorage.setItem(STORAGE_HELP_REQUESTS_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore
-    }
+    this.requests = [newRequest, ...current];
+    this.persistRequests();
     return newRequest;
   }
 
@@ -300,6 +309,7 @@ class HelpServiceManager {
   public cancelHelpRequest(id: string): boolean {
     const list = this.getHelpRequests();
     const filtered = list.filter((req) => req.id !== id);
+    this.requests = filtered;
     try {
       localStorage.setItem(STORAGE_HELP_REQUESTS_KEY, JSON.stringify(filtered));
       return true;
@@ -313,7 +323,7 @@ class HelpServiceManager {
     userLat?: number,
     userLng?: number
   ): (VolunteerProfile & { distanceMeters?: number; distanceDisplay?: string })[] {
-    return this.volunteers.map((vol) => {
+    return this.volunteers.filter((vol) => vol.verified && vol.active).map((vol) => {
       if (userLat !== undefined && userLng !== undefined && vol.latitude && vol.longitude) {
         const distKm = LocationService.calculateDistanceKm(
           { latitude: userLat, longitude: userLng },

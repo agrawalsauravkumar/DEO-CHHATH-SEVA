@@ -4,7 +4,112 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { repository } from '../db/repository';
 import { DbUserRole } from '../db/types';
+
+const AUTH_TOKEN_ISSUER = 'deo-chhath-seva';
+const AUTH_TOKEN_AUDIENCE = 'deo-chhath-seva-api';
+const AUTH_TOKEN_LIFETIME_SECONDS = 24 * 60 * 60;
+
+interface AuthTokenPayload {
+  sub: string;
+  iss: string;
+  aud: string;
+  iat: number;
+  exp: number;
+}
+
+export class AuthConfigurationError extends Error {
+  constructor() {
+    super('Authentication signing secret is not configured');
+    this.name = 'AuthConfigurationError';
+  }
+}
+
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32 || /placeholder|change.?me|example|replace|generate/i.test(secret)) {
+    throw new AuthConfigurationError();
+  }
+  return secret;
+}
+
+export function assertAuthConfiguration(): void {
+  getAuthSecret();
+}
+
+function signTokenContent(content: string): Buffer {
+  return createHmac('sha256', getAuthSecret()).update(content).digest();
+}
+
+export function createAuthToken(userId: string): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload: AuthTokenPayload = {
+    sub: userId,
+    iss: AUTH_TOKEN_ISSUER,
+    aud: AUTH_TOKEN_AUDIENCE,
+    iat: now,
+    exp: now + AUTH_TOKEN_LIFETIME_SECONDS,
+  };
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const content = `${header}.${encodedPayload}`;
+  return `${content}.${signTokenContent(content).toString('base64url')}`;
+}
+
+function verifyAuthToken(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  const [encodedHeader, encodedPayload, encodedSignature] = parts;
+  let header: { alg?: string; typ?: string };
+  let payload: Partial<AuthTokenPayload>;
+  let signature: Buffer;
+
+  try {
+    header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+    signature = Buffer.from(encodedSignature, 'base64url');
+  } catch {
+    return null;
+  }
+
+  if (header.alg !== 'HS256' || header.typ !== 'JWT') return null;
+
+  const expectedSignature = signTokenContent(`${encodedHeader}.${encodedPayload}`);
+  if (
+    signature.length !== expectedSignature.length ||
+    !timingSafeEqual(signature, expectedSignature)
+  ) {
+    return null;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    typeof payload.sub !== 'string' ||
+    !payload.sub ||
+    payload.iss !== AUTH_TOKEN_ISSUER ||
+    payload.aud !== AUTH_TOKEN_AUDIENCE ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > now ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= now ||
+    payload.exp - payload.iat > AUTH_TOKEN_LIFETIME_SECONDS
+  ) {
+    return null;
+  }
+
+  return payload.sub;
+}
+
+export async function getAuthenticatedUser(token: string) {
+  const userId = verifyAuthToken(token);
+  if (!userId) return null;
+
+  const user = await repository.getUserById(userId);
+  return user?.status === 'ACTIVE' ? user : null;
+}
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -32,69 +137,35 @@ export const requireAuth = (
   next: NextFunction
 ) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader) {
+  const bearerToken = authHeader?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!bearerToken) {
     return res.status(401).json({
       error: 'अनधिकृत पहुंच (Unauthorized): प्रमाणीकरण टोकन आवश्यक है।',
       code: 'AUTH_REQUIRED',
     });
   }
 
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  getAuthenticatedUser(bearerToken).then((user) => {
+    if (!user) {
+      return res.status(401).json({
+        error: 'अमान्य अथवा समाप्त टोकन (Invalid or expired token)।',
+        code: 'TOKEN_INVALID',
+      });
+    }
 
-  // Handle Mock/Demo & Dev JWT tokens
-  if (token.startsWith('jwt_user_')) {
-    const parts = token.split('_');
-    const phone = parts[2] || '';
     req.user = {
-      id: `usr_${phone}`,
-      role: 'USER',
-      phone,
-      fullName: 'देव दर्शनार्थी (Devotee)',
+      id: user.id,
+      role: user.role,
+      phone: user.phone,
+      username: user.username,
+      fullName: user.fullName,
     };
     return next();
-  }
-
-  if (token.includes('SUPER_ADMIN') || token.includes('super_admin')) {
-    req.user = {
-      id: 'adm-001',
-      role: 'SUPER_ADMIN',
-      username: 'admin@nextgendevbhoomi.org',
-      fullName: 'मुख्य समन्वयक (NextGen Dev Bhoomi Foundation)',
-    };
-    return next();
-  }
-
-  if (token.includes('CONTENT_ADMIN') || token.includes('controller')) {
-    req.user = {
-      id: 'adm-002',
-      role: 'CONTENT_ADMIN',
-      username: 'controller@aurangabad.gov.in',
-      fullName: 'मेला नियंत्रण कक्ष अधिकारी (जिला प्रशासन औरंगाबाद)',
-    };
-    return next();
-  }
-
-  if (token.includes('ADMIN') || token.includes('adm')) {
-    req.user = {
-      id: 'adm-001',
-      role: 'ADMIN',
-      fullName: 'प्रशासक अधिकारी (Mela Administrator)',
-    };
-    return next();
-  }
-
-  if (token.includes('VOLUNTEER') || token.includes('vol')) {
-    req.user = {
-      id: 'vol-001',
-      role: 'VOLUNTEER',
-      fullName: 'सत्यापित स्वयंसेवक (Verified Volunteer)',
-    };
-    return next();
-  }
-
-  return res.status(401).json({
-    error: 'अमान्य अथवा समाप्त टोकन (Invalid or expired token)।',
-    code: 'TOKEN_INVALID',
+  }).catch((error: unknown) => {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    return next(error);
   });
 };
 

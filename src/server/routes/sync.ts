@@ -5,23 +5,21 @@
 
 import { Router } from 'express';
 import { repository } from '../db/repository';
+import { asyncHandler } from '../middleware/asyncHandler';
 
 export const syncRouter = Router();
 
 // Full Sync Package (Used by Offline Map and Local Storage Sync)
-syncRouter.get(['/bundle', '/package'], async (req, res) => {
+syncRouter.get(['/bundle', '/package'], asyncHandler(async (_req, res) => {
   const facilities = await repository.getFacilities();
   const parkings = await repository.getParkings();
   const shuttleRoutes = await repository.getShuttleRoutes();
   const announcements = await repository.getAnnouncements(true);
   const routeAlerts = await repository.getRouteAlerts();
-  const festivalConfig = repository.getFestivalConfig();
-
   return res.json({
     version: '1.4.0',
     generatedAt: new Date().toISOString(),
-    organization: festivalConfig.organization,
-    festivalConfig,
+    organization: 'NEXTGEN DEVBHOOMI FOUNDATION',
     data: {
       facilities,
       parkings,
@@ -36,7 +34,7 @@ syncRouter.get(['/bundle', '/package'], async (req, res) => {
       routeAlerts: routeAlerts.length,
     },
   });
-});
+}));
 
 // Sync Status Timestamp
 syncRouter.get('/status', (req, res) => {

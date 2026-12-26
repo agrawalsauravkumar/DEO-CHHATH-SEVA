@@ -1,8 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(() => {
   return {
@@ -11,23 +13,16 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: 'auto',
         includeAssets: [
           'manifest.json',
-          'favicon.svg',
-          'favicon.ico',
-          'branding/deo-chhath-seva-favicon.svg',
-          'branding/deo-chhath-seva-favicon.png',
-          'branding/deo-chhath-seva-logo.svg',
-          'branding/deo-chhath-seva-logo.png',
-          'branding/deo-chhath-seva-icon.svg',
-          'branding/deo-chhath-seva-icon.png',
-          'branding/deo-chhath-seva-icon-192.png',
-          'branding/deo-chhath-seva-icon-512.png',
+          'branding/*.png',
+          'branding/*.svg',
         ],
         manifest: {
           id: '/',
           name: 'DEO CHHATH SEVA',
-          short_name: 'DEO CHHATH SEVA',
+          short_name: 'CHHATH SEVA',
           description: 'रास्ता भी • सहायता भी • सेवा भी — NEXTGEN DEVBHOOMI FOUNDATION',
           theme_color: '#0B5E8E',
           background_color: '#FFF8E1',
@@ -35,6 +30,7 @@ export default defineConfig(() => {
           orientation: 'portrait',
           start_url: '/',
           scope: '/',
+          categories: ['travel', 'navigation', 'utilities', 'fitness'],
           icons: [
             {
               src: '/branding/deo-chhath-seva-icon-192.png',
@@ -49,33 +45,47 @@ export default defineConfig(() => {
               purpose: 'any',
             },
             {
-              src: '/branding/deo-chhath-seva-icon-512.png',
-              sizes: '512x512',
+              src: '/branding/deo-chhath-seva-maskable-192.png',
+              sizes: '192x192',
               type: 'image/png',
               purpose: 'maskable',
             },
             {
-              src: '/branding/deo-chhath-seva-icon.svg',
-              sizes: '192x192 512x512',
-              type: 'image/svg+xml',
-              purpose: 'any',
-            },
-            {
-              src: '/icon.svg',
-              sizes: '192x192 512x512',
-              type: 'image/svg+xml',
+              src: '/branding/deo-chhath-seva-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
               purpose: 'maskable',
             },
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          cacheId: 'deo-chhath-seva-v6',
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          navigationPreload: true,
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
           runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'deo-chhath-seva-v6-pages',
+                networkTimeoutSeconds: 3,
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'google-fonts-cache',
+                cacheName: 'deo-chhath-seva-v6-google-fonts',
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -89,7 +99,7 @@ export default defineConfig(() => {
               urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'gstatic-fonts-cache',
+                cacheName: 'deo-chhath-seva-v6-gstatic-fonts',
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -109,7 +119,20 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': projectRoot,
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 600,
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/leaflet')) return 'vendor-leaflet';
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react';
+            if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
+            return undefined;
+          },
+        },
       },
     },
     server: {

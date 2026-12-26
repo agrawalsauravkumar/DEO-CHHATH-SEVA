@@ -8,6 +8,8 @@ import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
 import { DeoMap } from '../components/DeoMap';
 import { FamilyService } from '../services/FamilyService';
+
+const FAMILY_SAFETY_BACKEND_AVAILABLE = false;
 import {
   FamilyGroup,
   FamilyGroupMember,
@@ -61,6 +63,9 @@ export const FamilyScreen: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [newGroupName, setNewGroupName] = useState<string>('हमारा Chhath परिवार');
 
+  const [showAddMemberModal, setShowAddMemberModal] = useState<boolean>(false);
+  const [directMemberName, setDirectMemberName] = useState<string>('');
+
   const [showJoinModal, setShowJoinModal] = useState<boolean>(false);
   const [joinCodeInput, setJoinCodeInput] = useState<string>('');
   const [joinNameInput, setJoinNameInput] = useState<string>('');
@@ -102,23 +107,46 @@ export const FamilyScreen: React.FC = () => {
   // ============================================================
   // HANDLERS
   // ============================================================
-  const handleCreateGroup = (e: React.FormEvent) => {
-    e.preventDefault();
-    const newGrp = FamilyService.createFamilyGroup(newGroupName);
-    setShowCreateModal(false);
-    refreshState();
-    showToast(`नया परिवार समूह "${newGrp.name}" बनाया गया! कोड: ${newGrp.inviteCode}`);
+  const handleCreateGroup = (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    try {
+      const trimmed = newGroupName?.trim() || 'हमारा Chhath परिवार';
+      const newGrp = FamilyService.createFamilyGroup(trimmed);
+      setShowCreateModal(false);
+      setNewGroupName('हमारा Chhath परिवार');
+      refreshState();
+      showToast(`नया परिवार समूह "${newGrp.name}" बनाया गया! कोड: ${newGrp.inviteCode}`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'परिवार समूह बनाने में समस्या हुई।');
+    }
   };
 
-  const handleJoinGroup = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleJoinGroup = (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const result = FamilyService.joinFamilyGroup(joinCodeInput, joinNameInput);
     if (result.success) {
       setShowJoinModal(false);
+      setJoinCodeInput('');
+      setJoinNameInput('');
       refreshState();
       showToast(result.message);
     } else {
       showToast(result.message);
+    }
+  };
+
+  const handleAddDirectMember = (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (!directMemberName.trim()) {
+      showToast('कृपया सदस्य का नाम दर्ज करें।');
+      return;
+    }
+    const added = FamilyService.addMemberDirectly(directMemberName.trim());
+    if (added) {
+      setDirectMemberName('');
+      setShowAddMemberModal(false);
+      refreshState();
+      showToast(`सदस्य "${added.name}" को परिवार समूह में जोड़ा गया!`);
     }
   };
 
@@ -226,8 +254,37 @@ export const FamilyScreen: React.FC = () => {
     startNavigation(memberLocationItem);
   };
 
+  if (!FAMILY_SAFETY_BACKEND_AVAILABLE) {
+    return (
+      <div className="min-h-screen bg-[#FFF7E5] px-4 py-8 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+        <TopBar title="मेरा परिवार" showBack />
+        <main className="mx-auto mt-6 max-w-lg rounded-3xl border border-[#075985]/15 bg-white p-6 text-center shadow-lg">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#FFF7E5] text-3xl">
+            👨‍👩‍👧
+          </div>
+          <h1 className="text-xl font-black text-[#063B5C]">
+            परिवार सुरक्षा अभी उपलब्ध नहीं है
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-stone-700">
+            इस build में परिवार समूह और लोकेशन साझा करने की सुविधा स्थायी, दूसरे डिवाइस से जुड़ी सेवा नहीं है।
+            इसलिए इस स्क्रीन से कोई समूह, लोकेशन या आपातकालीन अलर्ट सक्रिय या भेजा नहीं जाता।
+          </p>
+          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+            परिवार-सुरक्षा backend, स्पष्ट सदस्य-सहमति और वास्तविक डिवाइस परीक्षण के बाद ही यह सुविधा चालू की जाएगी।
+          </p>
+          <button
+            onClick={() => navigate('more')}
+            className="mt-5 min-h-12 w-full rounded-xl bg-[#075985] px-4 text-sm font-black text-white"
+          >
+            अन्य सेवाएँ देखें
+          </button>
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-stone-100/70 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="मेरा परिवार" showBack />
 
       {/* Toast Notification */}
@@ -238,39 +295,39 @@ export const FamilyScreen: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-3 sm:p-4 space-y-3.5">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
         {/* ======================================================== */}
         {/* HEADER HERO RIBBON                                       */}
         {/* ======================================================== */}
-        <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white rounded-3xl p-4 shadow-md space-y-2 border border-purple-800">
+        <div className="bg-gradient-to-br from-[#041E2F] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-4 shadow-md space-y-2 border-2 border-[#FFD54F]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">👨👩👧</span>
               <div>
-                <h2 className="text-base sm:text-lg font-black tracking-tight">
-                  {group ? group.name : '👨👩👧 मेरा परिवार'}
+                <h2 className="text-base sm:text-lg font-black tracking-tight text-[#FFD54F]">
+                  {group ? group.name : 'मेरा परिवार'}
                 </h2>
-                <span className="text-xs text-purple-200 block">
+                <span className="text-xs text-[#FFF8E1]/90 block">
                   “अपने परिवार के सदस्यों से सुरक्षित रूप से जुड़े रहें।”
                 </span>
               </div>
             </div>
 
             {group && (
-              <span className="text-[11px] font-mono font-black bg-purple-800 border border-purple-600 px-2.5 py-1 rounded-xl text-yellow-300 shadow-xs">
+              <span className="text-[11px] font-mono font-black bg-[#FFD54F]/20 border border-[#FFD54F] px-2.5 py-1 rounded-xl text-[#FFD54F] shadow-xs">
                 {group.inviteCode}
               </span>
             )}
           </div>
 
-          <p className="text-[11px] text-purple-200/90 leading-relaxed pt-0.5">
+          <p className="text-[11px] text-[#FFF8E1]/80 leading-relaxed pt-0.5">
             छठ मेले की अपार भीड़ में परिजनों के साथ सुरक्षित रहें। स्थान साझा केवल आपके द्वारा अनुमोदित सदस्यों को ही दिखाई देता है।
           </p>
 
           {/* Offline Sync Banner if offline */}
           {!isOnline && (
-            <div className="bg-purple-950/80 border border-purple-700/80 p-2.5 rounded-2xl text-[11px] text-yellow-200 flex items-center gap-2">
-              <WifiOff className="w-4 h-4 text-yellow-300 shrink-0" />
+            <div className="bg-[#041E2F]/90 border border-[#FFD54F]/40 p-2.5 rounded-2xl text-[11px] text-[#FFD54F] flex items-center gap-2">
+              <WifiOff className="w-4 h-4 text-[#FFD54F] shrink-0" />
               <span>Offline Mode: Location update इंटरनेट कनेक्शन उपलब्ध होने पर sync होगी।</span>
             </div>
           )}
@@ -281,7 +338,7 @@ export const FamilyScreen: React.FC = () => {
         {/* ======================================================== */}
         {!group ? (
           <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-4 text-center">
-            <div className="w-14 h-14 bg-purple-50 text-purple-700 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs">
+            <div className="w-14 h-14 bg-[#FFF7E5] text-[#075985] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[#075985]/15">
               👨👩👧
             </div>
             <div className="space-y-1">
@@ -296,7 +353,7 @@ export const FamilyScreen: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="min-h-[48px] bg-purple-800 hover:bg-purple-900 active:scale-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition-all"
+                className="min-h-[48px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition-all border border-[#075985]"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>+ समूह बनाएँ</span>
@@ -304,7 +361,7 @@ export const FamilyScreen: React.FC = () => {
 
               <button
                 onClick={() => setShowJoinModal(true)}
-                className="min-h-[48px] bg-white hover:bg-stone-50 active:scale-95 text-purple-900 border-2 border-purple-300 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                className="min-h-[48px] bg-white hover:bg-[#FFF7E5]/50 active:scale-95 text-[#075985] border-2 border-[#075985]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
               >
                 <span>🔑 कोड से जुड़ें</span>
               </button>
@@ -314,10 +371,10 @@ export const FamilyScreen: React.FC = () => {
           /* ======================================================== */
           /* ACTIVE GROUP CONTROLS BAR                                */
           /* ======================================================== */
-          <div className="bg-white rounded-3xl p-3.5 border border-purple-200 shadow-xs space-y-3">
+          <div className="bg-white rounded-3xl p-3.5 border border-[#075985]/20 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 block">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#075985] block">
                   Family Invite Code
                 </span>
                 <span className="text-lg font-black text-stone-900 font-mono tracking-wider">
@@ -328,7 +385,7 @@ export const FamilyScreen: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={handleCopyCode}
-                  className="min-h-[38px] px-3 bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-purple-200"
+                  className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[#075985] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[#075985]/20"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'कॉपी हुआ' : 'कोड कॉपी'}</span>
@@ -336,7 +393,7 @@ export const FamilyScreen: React.FC = () => {
 
                 <button
                   onClick={handleShareCode}
-                  className="min-h-[38px] px-3 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="min-h-[38px] px-3 bg-[#075985] hover:bg-[#063B5C] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-xs"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Share करें</span>
@@ -399,7 +456,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('MEMBERS')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MEMBERS' ? 'bg-white text-purple-900 shadow-xs' : 'text-stone-600'
+                activeTab === 'MEMBERS' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
               }`}
             >
               👥 सदस्य ({members.length})
@@ -407,7 +464,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('SHARING')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'SHARING' ? 'bg-white text-purple-900 shadow-xs' : 'text-stone-600'
+                activeTab === 'SHARING' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
               }`}
             >
               📍 Sharing
@@ -415,7 +472,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('MAP')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MAP' ? 'bg-white text-purple-900 shadow-xs' : 'text-stone-600'
+                activeTab === 'MAP' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
               }`}
             >
               🗺️ Map
@@ -446,15 +503,25 @@ export const FamilyScreen: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-black uppercase tracking-wider text-stone-500">
-                👨👩👧 परिवार के सदस्य ({members.length})
+                परिवार के सदस्य ({members.length})
               </span>
-              <button
-                onClick={() => setShowJoinModal(true)}
-                className="text-xs font-bold text-purple-800 hover:text-purple-950 flex items-center gap-1"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ सदस्य जोड़ें</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddMemberModal(true)}
+                  className="min-h-[32px] px-2.5 py-1 bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>+ सदस्य जोड़ें</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowJoinModal(true)}
+                  className="min-h-[32px] px-2 py-1 text-xs font-bold text-[#075985] hover:bg-stone-100 rounded-xl flex items-center gap-1 cursor-pointer"
+                >
+                  <span>🔑 कोड से</span>
+                </button>
+              </div>
             </div>
 
             {members.map((mem) => {
@@ -472,7 +539,7 @@ export const FamilyScreen: React.FC = () => {
                         <h4 className="text-base font-black text-stone-900">
                           {mem.name} {isMe && '(आप)'}
                         </h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF7E5] text-[#075985] border border-[#075985]/20">
                           {mem.role === 'OWNER' ? 'समूह संचालक' : 'सदस्य'}
                         </span>
                       </div>
@@ -513,9 +580,9 @@ export const FamilyScreen: React.FC = () => {
                     {mem.locationSharingEnabled && mem.lastLatitude ? (
                       <button
                         onClick={() => handleNavigateToMember(mem)}
-                        className="min-h-[38px] px-3 bg-purple-50 hover:bg-purple-100 text-purple-900 font-black text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 active:scale-95"
+                        className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[#075985] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[#075985]/20 active:scale-95"
                       >
-                        <Navigation className="w-3.5 h-3.5 text-purple-700" />
+                        <Navigation className="w-3.5 h-3.5 text-[#075985]" />
                         <span>इस सदस्य तक रास्ता</span>
                       </button>
                     ) : (
@@ -557,7 +624,7 @@ export const FamilyScreen: React.FC = () => {
         {group && activeTab === 'SHARING' && (
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-800 flex items-center justify-center text-xl shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#FFF7E5] text-[#075985] flex items-center justify-center text-xl shrink-0 border border-[#075985]/15">
                 📍
               </div>
               <div>
@@ -593,7 +660,7 @@ export const FamilyScreen: React.FC = () => {
                     onClick={() => setSelectedDuration(item.val)}
                     className={`min-h-[46px] p-2.5 rounded-xl border text-xs font-black text-center transition-all ${
                       selectedDuration === item.val
-                        ? 'bg-purple-900 text-white border-purple-900 shadow-xs'
+                        ? 'bg-[#075985] text-white border-[#075985] shadow-xs'
                         : 'bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100'
                     }`}
                   >
@@ -659,7 +726,7 @@ export const FamilyScreen: React.FC = () => {
                   .map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-purple-50/60 border border-purple-200 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF7E5]/70 border border-[#075985]/20 text-xs"
                     >
                       <div>
                         <span className="font-black text-stone-900 block">{m.name}</span>
@@ -669,7 +736,7 @@ export const FamilyScreen: React.FC = () => {
                       </div>
                       <button
                         onClick={() => handleNavigateToMember(m)}
-                        className="px-3 py-1.5 bg-purple-800 text-white font-bold rounded-lg shadow-xs active:scale-95"
+                        className="px-3 py-1.5 bg-[#075985] hover:bg-[#063B5C] text-white font-bold rounded-lg shadow-xs active:scale-95"
                       >
                         रास्ता देखें
                       </button>
@@ -747,7 +814,7 @@ export const FamilyScreen: React.FC = () => {
 
                       <button
                         onClick={() => handleNavigateToMember(selectedLostMember)}
-                        className="min-h-[46px] bg-purple-800 text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
+                        className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
                       >
                         <Compass className="w-4 h-4" />
                         <span>📍 वहाँ जाने का रास्ता</span>
@@ -871,13 +938,14 @@ export const FamilyScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
+                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
               >
                 रद्द करें
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] bg-purple-800 hover:bg-purple-900 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                onClick={handleCreateGroup}
+                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
               >
                 समूह बनाएं
               </button>
@@ -934,15 +1002,72 @@ export const FamilyScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowJoinModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
+                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
               >
                 रद्द करें
               </button>
               <button
                 type="submit"
-                className="min-h-[46px] bg-purple-800 hover:bg-purple-900 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                onClick={handleJoinGroup}
+                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
               >
                 जुड़ें
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 7: ADD MEMBER DIRECTLY TO GROUP                    */}
+      {/* ======================================================== */}
+      {showAddMemberModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAddDirectMember}
+            className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in"
+          >
+            <div className="space-y-1">
+              <h4 className="text-base font-black text-stone-900">
+                परिवार में नया सदस्य जोड़ें
+              </h4>
+              <p className="text-xs text-stone-500">
+                अपने परिवार के किसी भी सदस्य (माता, पिता, बच्चे, रिश्तेदार) का नाम यहाँ जोड़ें।
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-stone-700">
+                सदस्य का नाम:
+              </label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={directMemberName}
+                onChange={(e) => setDirectMemberName(e.target.value)}
+                placeholder="उदा. रीता देवी / अमित कुमार"
+                className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectMemberName('');
+                  setShowAddMemberModal(false);
+                }}
+                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
+              >
+                रद्द करें
+              </button>
+              <button
+                type="submit"
+                onClick={handleAddDirectMember}
+                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
+              >
+                सदस्य जोड़ें
               </button>
             </div>
           </form>
@@ -955,7 +1080,7 @@ export const FamilyScreen: React.FC = () => {
       {showConsentModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-purple-100 text-purple-800 rounded-full flex items-center justify-center mx-auto text-xl font-black">
+            <div className="w-12 h-12 bg-[#FFF7E5] text-[#075985] border border-[#075985]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
               🔒
             </div>
 
@@ -966,7 +1091,7 @@ export const FamilyScreen: React.FC = () => {
               <p className="text-xs text-stone-600 leading-relaxed">
                 “आपकी location केवल इस family group के approved members को दिखाई जाएगी।”
               </p>
-              <p className="text-[11px] text-purple-700 font-bold bg-purple-50 p-2 rounded-xl">
+              <p className="text-[11px] text-[#075985] font-bold bg-[#FFF7E5] border border-[#075985]/20 p-2 rounded-xl">
                 अवधि: {selectedDuration === 15 ? '15 मिनट' : selectedDuration === 60 ? '1 घंटा' : selectedDuration === 240 ? '4 घंटे' : 'आज तक'}
               </p>
             </div>
@@ -1085,7 +1210,7 @@ export const FamilyScreen: React.FC = () => {
                 type="checkbox"
                 checked={attachLocationToAlert}
                 onChange={(e) => setAttachLocationToAlert(e.target.checked)}
-                className="text-purple-700 rounded"
+                className="accent-[#075985] rounded"
               />
               <span>वर्तमान GPS लोकेशन भी संदेश के साथ भेजें</span>
             </label>

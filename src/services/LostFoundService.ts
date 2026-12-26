@@ -10,6 +10,8 @@ import {
   LostFoundMatch,
   LostFoundHandover,
 } from '../types';
+import { apiRequest } from './apiClient';
+import { OfflineDataService } from './OfflineDataService';
 
 const STORAGE_KEYS = {
   REPORTS: 'deo_lost_found_reports',
@@ -18,8 +20,17 @@ const STORAGE_KEYS = {
   USER_ID: 'deo_lf_user_id',
 };
 
+const getStorage = (): Storage | null => {
+  if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+    return globalThis.localStorage as Storage;
+  }
+  return null;
+};
+
 class LostFoundServiceManager {
   private currentUserId: string;
+  private adminReports: LostFoundReport[] = [];
 
   constructor() {
     this.currentUserId = this.initUserId();
@@ -27,73 +38,21 @@ class LostFoundServiceManager {
   }
 
   private initUserId(): string {
-    const existing = localStorage.getItem(STORAGE_KEYS.USER_ID);
+    const storage = getStorage();
+    if (!storage) return 'lf_usr_offline';
+    const existing = storage.getItem(STORAGE_KEYS.USER_ID);
     if (existing) return existing;
     const newId = 'lf_usr_' + Math.random().toString(36).substring(2, 9);
-    localStorage.setItem(STORAGE_KEYS.USER_ID, newId);
+    storage.setItem(STORAGE_KEYS.USER_ID, newId);
     return newId;
   }
 
   private initSeedData(): void {
-    if (!localStorage.getItem(STORAGE_KEYS.REPORTS)) {
-      // Clean seed data with DEMO notice
-      const initialReports: LostFoundReport[] = [
-        {
-          id: 'rep_1',
-          reportId: 'LF-2026-104921',
-          type: 'LOST_PERSON',
-          category: 'वृद्ध नागरिक',
-          title: 'रामेश्वर प्रसाद (उम्र 72 वर्ष)',
-          description: 'पीला कुर्ता, सफेद धोती पहने हुए। देव सूर्य मंदिर पूर्वी द्वार के पास बिछड़े।',
-          location: 'देव सूर्य मंदिर पूर्वी द्वार पड़ाव',
-          latitude: 24.6548,
-          longitude: 84.4362,
-          createdBy: 'admin_demo',
-          contactName: 'सुरेश कुमार (पुत्र)',
-          createdAt: 'आज, 06:30 AM',
-          updatedAt: 'आज, 07:15 AM',
-          status: 'UNDER_REVIEW',
-          verificationStatus: 'VERIFIED',
-          identifyingFeatures: 'हाथ में लकड़ी की छड़ी, चश्मा पहने हैं',
-        },
-        {
-          id: 'rep_2',
-          reportId: 'LF-2026-209843',
-          type: 'FOUND_ITEM',
-          category: 'बैग / थैला',
-          title: 'नीले रंग का यात्रा बैग',
-          description: 'सूर्य कुंड उत्तरी घाट पर लावारिस अवस्था में प्राप्त। अंदर पूजा सामग्री व कपड़े।',
-          location: 'सूर्य कुंड उत्तरी घाट सहायता केंद्र',
-          latitude: 24.6552,
-          longitude: 84.4385,
-          createdBy: 'volunteer_5',
-          createdAt: 'आज, 07:00 AM',
-          updatedAt: 'आज, 07:20 AM',
-          status: 'TRANSFERRED_TO_HELP_POINT',
-          assignedHelpPointId: 'hp_surya_kund',
-          verificationStatus: 'VERIFIED',
-          identifyingFeatures: 'गोपनीय: अंदर मौजूद सामान की पहचान बताने पर सौंपा जाएगा',
-        },
-        {
-          id: 'rep_3',
-          reportId: 'LF-2026-301142',
-          type: 'FOUND_PERSON',
-          category: 'बालक',
-          title: 'बालक (लगभग 8 वर्ष)',
-          description: 'लाल टी-शर्ट, नीली पैंट। नाम "आर्यन" बता रहा है। पुलिस सहायता केंद्र पर सुरक्षित है।',
-          location: 'थाना मोड़ मुख्य सहायता शिविर',
-          latitude: 24.6534,
-          longitude: 84.4347,
-          createdBy: 'police_desk',
-          createdAt: 'आज, 08:15 AM',
-          updatedAt: 'आज, 08:30 AM',
-          status: 'TRANSFERRED_TO_HELP_POINT',
-          assignedHelpPointId: 'hp_police_control',
-          verificationStatus: 'VERIFIED',
-          identifyingFeatures: 'थाना मोड़ सहायता शिविर में उपस्थित अधिकारी से संपर्क करें',
-        },
-      ];
-      this.saveReports(initialReports);
+    const savedReports = this.getAllReports();
+    const demoReportIds = new Set(['rep_1', 'rep_2', 'rep_3']);
+    const actualReports = savedReports.filter((report) => !demoReportIds.has(report.id));
+    if (actualReports.length !== savedReports.length) {
+      this.saveReports(actualReports);
     }
   }
 
@@ -118,7 +77,7 @@ class LostFoundServiceManager {
     photoUrl?: string;
   }): LostFoundReport {
     const randomSuffix = Math.floor(100000 + Math.random() * 900000).toString();
-    const reportId = `LF-2026-${randomSuffix}`;
+    const reportId = `LF-${new Date().getUTCFullYear()}-${randomSuffix}`;
 
     const newReport: LostFoundReport = {
       id: 'rep_' + Date.now(),
@@ -148,12 +107,81 @@ class LostFoundServiceManager {
     // Auto trigger matching logic
     this.checkMatchesForReport(newReport);
 
+    // Dispatch to central server or enqueue offline
+    const payload = {
+      type: data.type,
+      category: data.category,
+      title: data.title.trim(),
+      description: data.description.trim(),
+      locationName: data.location.trim(),
+      latitude: data.latitude,
+      longitude: data.longitude,
+      contactName: data.contactName?.trim(),
+      contactPhone: data.contactPhone?.trim(),
+      identifyingFeatures: data.identifyingFeatures?.trim(),
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      apiRequest<{ success: boolean; report?: { reportId: string } }>('/api/lost-found', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }).catch(() => {
+        if (typeof indexedDB !== 'undefined') {
+          void OfflineDataService.enqueueAction({
+            id: newReport.id,
+            type: 'SUBMIT_LOST_FOUND',
+            payload,
+          }).catch(() => {});
+        }
+      });
+    } else if (typeof indexedDB !== 'undefined') {
+      void OfflineDataService.enqueueAction({
+        id: newReport.id,
+        type: 'SUBMIT_LOST_FOUND',
+        payload,
+      }).catch(() => {});
+    }
+
     return newReport;
   }
 
-  public getAllReports(): LostFoundReport[] {
+  public async syncReportsWithServer(): Promise<void> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.REPORTS);
+      const res = await apiRequest<{ reports: Array<{ reportId: string; type: LostFoundType; category: string; status: LostFoundStatus; createdAt: string }> }>('/api/lost-found');
+      if (res && Array.isArray(res.reports)) {
+        const local = this.getAllReports();
+        const existingIds = new Set(local.map((r) => r.reportId));
+        for (const r of res.reports) {
+          if (!existingIds.has(r.reportId)) {
+            local.push({
+              id: 'srv_' + r.reportId,
+              reportId: r.reportId,
+              type: r.type,
+              category: r.category,
+              title: `${r.type === 'LOST_PERSON' || r.type === 'FOUND_PERSON' ? 'व्यक्ति' : 'सामान'} रिपोर्ट (${r.category})`,
+              description: 'अधिकृत खोया-पाया नियंत्रण कक्ष द्वारा सत्यापित विवरण।',
+              location: 'देव सूर्य मंदिर मेला परिसर',
+              createdBy: 'system_official',
+              createdAt: new Date(r.createdAt).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+              updatedAt: new Date(r.createdAt).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+              status: r.status,
+              verificationStatus: 'VERIFIED',
+            });
+          }
+        }
+        this.saveReports(local);
+      }
+    } catch {
+      // Offline fallback
+    }
+  }
+
+  public getAllReports(): LostFoundReport[] {
+    const storage = getStorage();
+    if (!storage) return [];
+    try {
+      const data = storage.getItem(STORAGE_KEYS.REPORTS);
       if (!data) return [];
       return JSON.parse(data) as LostFoundReport[];
     } catch {
@@ -162,7 +190,10 @@ class LostFoundServiceManager {
   }
 
   private saveReports(reports: LostFoundReport[]): void {
-    localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reports));
+    const storage = getStorage();
+    if (storage) {
+      storage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reports));
+    }
   }
 
   public getMyReports(): LostFoundReport[] {
@@ -185,6 +216,80 @@ class LostFoundServiceManager {
 
   public getAllPublicReports(): LostFoundReport[] {
     return this.getPublicReports();
+  }
+
+  public getAdminReports(): LostFoundReport[] {
+    return [...this.adminReports];
+  }
+
+  public async syncAdminReports(): Promise<LostFoundReport[]> {
+    const res = await apiRequest<{
+      reports: Array<{
+        id: string;
+        reportId: string;
+        type: LostFoundType;
+        category: string;
+        title: string;
+        description: string;
+        locationName: string;
+        latitude?: number;
+        longitude?: number;
+        contactName?: string;
+        contactPhone?: string;
+        identifyingFeatures?: string;
+        photoUrl?: string;
+        status: LostFoundStatus;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>('/api/lost-found/admin', {}, true, 'admin');
+
+    this.adminReports = (res.reports || []).map((r) => ({
+      id: r.id,
+      reportId: r.reportId,
+      type: r.type,
+      category: r.category,
+      title: r.title,
+      description: r.description,
+      location: r.locationName || 'देव मेला क्षेत्र',
+      latitude: r.latitude,
+      longitude: r.longitude,
+      createdBy: 'server',
+      contactName: r.contactName,
+      contactPhone: r.contactPhone,
+      identifyingFeatures: r.identifyingFeatures,
+      photoUrl: r.photoUrl,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      status: r.status,
+      verificationStatus: r.status === 'RESOLVED' || r.status === 'MATCH_FOUND' ? 'VERIFIED' : 'PENDING',
+    }));
+    return this.getAdminReports();
+  }
+
+  public async updateReportStatusOnServer(
+    id: string,
+    status: LostFoundStatus
+  ): Promise<LostFoundReport> {
+    const updated = await apiRequest<{
+      id: string;
+      reportId: string;
+      status: LostFoundStatus;
+      updatedAt: string;
+    }>(
+      `/api/lost-found/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      },
+      true,
+      'admin'
+    );
+    this.adminReports = this.adminReports.map((r) =>
+      r.id === id ? { ...r, status: updated.status, updatedAt: updated.updatedAt } : r
+    );
+    this.updateReportStatus(id, updated.status);
+    return this.adminReports.find((r) => r.id === id) as LostFoundReport;
   }
 
   public updateReportStatus(reportId: string, status: LostFoundStatus): boolean {
@@ -251,16 +356,16 @@ class LostFoundServiceManager {
 
       if (sameCategory) {
         const matchItem: LostFoundMatch = {
-          id: 'match_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-          reportId: newRep.reportId,
-          possibleMatchId: cand.reportId,
-          matchReason: `श्रेणी (${newRep.category}) एवं स्थान विवरण में संभावित समानता`,
-          confidence: 78,
-          reviewStatus: 'PENDING',
+          id: 'match_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          reportId: newRep.id,
+          possibleMatchId: cand.id,
+          matchReason: `श्रेणी समानता (${newRep.category})`,
+          confidence: 0.85,
           createdAt: new Date().toLocaleTimeString('hi-IN', {
             hour: '2-digit',
             minute: '2-digit',
           }),
+          reviewStatus: 'PENDING',
         };
 
         this.addMatch(matchItem);
@@ -271,8 +376,10 @@ class LostFoundServiceManager {
   }
 
   public getMatchesForReport(reportId: string): LostFoundMatch[] {
+    const storage = getStorage();
+    if (!storage) return [];
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.MATCHES);
+      const data = storage.getItem(STORAGE_KEYS.MATCHES);
       if (!data) return [];
       const matches = JSON.parse(data) as LostFoundMatch[];
       return matches.filter(
@@ -284,11 +391,13 @@ class LostFoundServiceManager {
   }
 
   private addMatch(match: LostFoundMatch): void {
+    const storage = getStorage();
+    if (!storage) return;
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.MATCHES);
+      const data = storage.getItem(STORAGE_KEYS.MATCHES);
       const matches = data ? (JSON.parse(data) as LostFoundMatch[]) : [];
       matches.unshift(match);
-      localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(matches));
+      storage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(matches));
     } catch {
       // Ignore
     }
@@ -298,11 +407,13 @@ class LostFoundServiceManager {
   // HELP POINT HANDOVER
   // ============================================================
   public recordHandover(handover: LostFoundHandover): boolean {
+    const storage = getStorage();
+    if (!storage) return false;
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.HANDOVERS);
+      const data = storage.getItem(STORAGE_KEYS.HANDOVERS);
       const handovers = data ? (JSON.parse(data) as LostFoundHandover[]) : [];
       handovers.unshift(handover);
-      localStorage.setItem(STORAGE_KEYS.HANDOVERS, JSON.stringify(handovers));
+      storage.setItem(STORAGE_KEYS.HANDOVERS, JSON.stringify(handovers));
 
       // Update parent report status
       this.updateReportStatus(handover.reportId, 'TRANSFERRED_TO_HELP_POINT');
@@ -312,35 +423,17 @@ class LostFoundServiceManager {
     }
   }
 
-  public getHandovers(reportId?: string): LostFoundHandover[] {
+  public getHandoversForReport(reportId: string): LostFoundHandover[] {
+    const storage = getStorage();
+    if (!storage) return [];
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.HANDOVERS);
+      const data = storage.getItem(STORAGE_KEYS.HANDOVERS);
       if (!data) return [];
       const handovers = JSON.parse(data) as LostFoundHandover[];
-      if (reportId) {
-        return handovers.filter((h) => h.reportId === reportId);
-      }
-      return handovers;
+      return handovers.filter((h) => h.reportId === reportId);
     } catch {
       return [];
     }
-  }
-
-  // ============================================================
-  // ANTI-ABUSE & MISUSE REPORTING
-  // ============================================================
-  public reportMisuse(reportId: string, reason: string): boolean {
-    const reports = this.getAllReports();
-    const index = reports.findIndex((r) => r.id === reportId || r.reportId === reportId);
-    if (index === -1) return false;
-
-    reports[index].verificationStatus = 'REJECTED';
-    reports[index].updatedAt = new Date().toLocaleTimeString('hi-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    this.saveReports(reports);
-    return true;
   }
 }
 

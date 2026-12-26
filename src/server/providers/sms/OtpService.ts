@@ -12,7 +12,6 @@ import { ProviderDiagnostic } from '../types';
 interface ServerChallenge {
   mobileNumber: string;
   hashedCode: string;
-  plainCodeForDev?: string;
   expiresAt: number;
   canResendAt: number;
   attemptsCount: number;
@@ -24,31 +23,47 @@ const EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const RESEND_COOLDOWN_MS = 30 * 1000; // 30 seconds
 
 class OtpServiceManager {
-  private provider: OtpProvider;
+  private provider: OtpProvider | null;
   private challenges = new Map<string, ServerChallenge>();
   private requestHistory = new Map<string, number[]>(); // for rate limiting
 
   constructor() {
     const isDevExplicit = process.env.OTP_DEV_MODE === 'true';
     const sms = new SmsOtpProvider();
+    const isProduction = process.env.NODE_ENV === 'production';
 
-    if (!isDevExplicit && sms.isConfigured()) {
+    if (sms.isConfigured()) {
       this.provider = sms;
-    } else {
+    } else if (isProduction) {
+      this.provider = null;
+      console.warn('⚠️ [SMS Notice]: Production OTP is disabled until a live SMS gateway is configured.');
+    } else if (isDevExplicit) {
       this.provider = new DevelopmentOtpProvider();
+    } else {
+      this.provider = null;
+      console.warn('⚠️ [SMS Notice]: OTP is disabled; configure a live gateway or explicitly enable OTP_DEV_MODE in development.');
     }
   }
 
   public getDiagnostic(): ProviderDiagnostic {
-    return this.provider.getDiagnostic();
+    return this.provider?.getDiagnostic() || {
+      providerId: 'UNCONFIGURED',
+      name: 'Unconfigured SMS Gateway',
+      category: 'SMS_OTP',
+      status: 'NOT_CONFIGURED',
+      isLive: false,
+      activeDriver: 'Unconfigured SMS Gateway',
+      details: 'SMS_API_KEY और SMS_API_URL पर्यावरण चर (Environment Variables) सेट नहीं हैं।',
+      lastCheckedAt: new Date().toISOString(),
+    };
   }
 
   public getActiveProviderName(): string {
-    return this.provider.name;
+    return this.provider?.name || 'Unconfigured SMS Gateway';
   }
 
   public isDevelopmentMode(): boolean {
-    return this.provider.providerId === 'DEV_SIMULATED';
+    return this.provider?.providerId === 'DEV_SIMULATED';
   }
 
   private hashOtp(otp: string): string {
@@ -77,6 +92,7 @@ class OtpServiceManager {
         maskedMobile: '',
         expiresInSeconds: 0,
         isDevelopmentMode: this.isDevelopmentMode(),
+        code: 'INVALID',
         error: 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।',
       };
     }
@@ -88,6 +104,7 @@ class OtpServiceManager {
         maskedMobile: `XXXXX-${clean.slice(5)}`,
         expiresInSeconds: 0,
         isDevelopmentMode: this.isDevelopmentMode(),
+        code: 'RATE_LIMITED',
         error: 'दर सीमा पार (Rate limit exceeded)। कृपया 10 मिनट बाद पुनः प्रयास करें।',
       };
     }
@@ -102,12 +119,24 @@ class OtpServiceManager {
         maskedMobile: `XXXXX-${clean.slice(5)}`,
         expiresInSeconds: 0,
         isDevelopmentMode: this.isDevelopmentMode(),
+        code: 'RATE_LIMITED',
         error: `कृपया ${waitSec} सेकंड बाद नया OTP मंगवाएं।`,
       };
     }
 
+    if (!this.provider) {
+      return {
+        success: false,
+        maskedMobile: `XXXXX-${clean.slice(5)}`,
+        expiresInSeconds: 0,
+        isDevelopmentMode: false,
+        code: 'UNAVAILABLE',
+        error: 'OTP delivery is not configured',
+      };
+    }
+
     // Generate random 6-digit code
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1_000_000).toString();
     const hashed = this.hashOtp(code);
     const expiresAt = now + EXPIRY_MS;
     const canResendAt = now + RESEND_COOLDOWN_MS;
@@ -115,7 +144,6 @@ class OtpServiceManager {
     const challenge: ServerChallenge = {
       mobileNumber: clean,
       hashedCode: hashed,
-      plainCodeForDev: this.isDevelopmentMode() ? code : undefined,
       expiresAt,
       canResendAt,
       attemptsCount: 0,
@@ -133,6 +161,7 @@ class OtpServiceManager {
         maskedMobile: `XXXXX-${clean.slice(5)}`,
         expiresInSeconds: 0,
         isDevelopmentMode: this.isDevelopmentMode(),
+        code: 'UNAVAILABLE',
         error: err.message || 'SMS भेजने में त्रुटि हुई।',
       };
     }

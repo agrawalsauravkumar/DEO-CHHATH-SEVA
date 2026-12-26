@@ -2,47 +2,77 @@
 <html lang="hi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <script>
-      // Gracefully prevent benign WebSocket disconnection errors in iframe/preview environment
-      window.addEventListener('unhandledrejection', function(event) {
-        var reason = event.reason;
-        var msg = reason && (reason.message || String(reason));
-        if (msg && (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite:ws') !== -1)) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-      });
-      window.addEventListener('error', function(event) {
-        var msg = event.message || '';
-        if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite:ws') !== -1) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-      });
-    </script>
-    <title>DEO CHHATH SEVA | NEXTGEN DEVBHOOMI FOUNDATION</title>
-    <meta name="description" content="रास्ता भी • सहायता भी • सेवा भी — देव, औरंगाबाद छठ पूजा श्रद्धालुओं के लिए निःशुल्क जनसेवा ऐप। NEXTGEN DEVBHOOMI FOUNDATION." />
-    <link rel="icon" type="image/svg+xml" href="/branding/deo-chhath-seva-favicon.svg" />
-    <link rel="alternate icon" type="image/png" href="/branding/deo-chhath-seva-favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>DEO CHHATH SEVA 2027 | देव सूर्य मंदिर और छठ सेवा | NEXTGEN DEVBHOOMI FOUNDATION</title>
+    <meta name="description" content="DEO CHHATH SEVA 2027 — देव, औरंगाबाद बिहार में सूर्य मंदिर और छठ महापर्व 2027 की यात्रा के लिए हिंदी जनसेवा ऐप। मानचित्र, सहायता, सुविधाएँ, अर्घ्य जानकारी और भक्तिमय सामग्री देखें।" />
+    <meta name="keywords" content="Deo Chhath Seva, Deo Chhath Puja 2027, Deo Chhath Puja, Deo Chhath Mela, Deo Surya Mandir, Chhath Puja Aurangabad Bihar, Surya Kund Deo, देव छठ सेवा, देव छठ पूजा 2027, देव सूर्य मंदिर, औरंगाबाद बिहार" />
+    <meta name="author" content="NEXTGEN DEVBHOOMI FOUNDATION" />
+    <link rel="canonical" href="https://seva.nextgendevbhoomi.org/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <link rel="icon" type="image/png" href="/branding/deo-chhath-seva-icon-192.png" />
     <link rel="apple-touch-icon" href="/branding/deo-chhath-seva-icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#0B5E8E" />
-    <meta property="og:title" content="DEO CHHATH SEVA" />
-    <meta property="og:description" content="रास्ता भी • सहायता भी • सेवा भी — NEXTGEN DEVBHOOMI FOUNDATION" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="DEO CHHATH SEVA" />
+    
+    <!-- OpenGraph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/branding/deo-chhath-seva-logo.svg" />
+    <meta property="og:site_name" content="DEO CHHATH SEVA" />
+    <meta property="og:url" content="https://seva.nextgendevbhoomi.org/" />
+    <meta property="og:title" content="DEO CHHATH SEVA | देव छठ पूजा एवं सूर्य मंदिर सेवा" />
+    <meta property="og:description" content="रास्ता भी • सहायता भी • सेवा भी — देव, औरंगाबाद छठ पूजा श्रद्धालुओं के लिए निःशुल्क जनसेवा ऐप। NEXTGEN DEVBHOOMI FOUNDATION" />
+    <meta property="og:image" content="https://seva.nextgendevbhoomi.org/branding/deo-chhath-seva-logo.png" />
+    <meta property="og:locale" content="hi_IN" />
+    <meta property="og:locale:alternate" content="en_US" />
+
+    <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="DEO CHHATH SEVA | NEXTGEN DEVBHOOMI FOUNDATION" />
-    <meta name="twitter:description" content="रास्ता भी • सहायता भी • सेवा भी" />
-    <meta name="twitter:image" content="/branding/deo-chhath-seva-logo.svg" />
+    <meta name="twitter:description" content="रास्ता भी • सहायता भी • सेवा भी — देव सूर्य मंदिर छठ पूजा सेवा" />
+    <meta name="twitter:image" content="https://seva.nextgendevbhoomi.org/branding/deo-chhath-seva-logo.png" />
+
+    <!-- Structured data describes the app and publisher without unverified event schedules. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://seva.nextgendevbhoomi.org/#organization",
+          "name": "NEXTGEN DEVBHOOMI FOUNDATION",
+          "slogan": "रास्ता भी • सहायता भी • सेवा भी",
+          "url": "https://seva.nextgendevbhoomi.org",
+          "logo": "https://seva.nextgendevbhoomi.org/branding/deo-chhath-seva-logo.png"
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://seva.nextgendevbhoomi.org/#app",
+          "name": "DEO CHHATH SEVA",
+          "url": "https://seva.nextgendevbhoomi.org/",
+          "applicationCategory": "TravelApplication",
+          "operatingSystem": "Android, Web",
+          "inLanguage": ["hi", "en"],
+          "publisher": { "@id": "https://seva.nextgendevbhoomi.org/#organization" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://seva.nextgendevbhoomi.org/#website",
+          "name": "DEO CHHATH SEVA",
+          "url": "https://seva.nextgendevbhoomi.org/",
+          "inLanguage": ["hi", "en"],
+          "publisher": { "@id": "https://seva.nextgendevbhoomi.org/#organization" }
+        }
+      ]
+    }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@300;400;500;600;700;800;900&family=Rozha+One&family=Yatra+One&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-amber-50/40 text-stone-900 antialiased selection:bg-amber-200 font-['Mukta',sans-serif]">
+  <body class="bg-[#FFF8E1] text-[#1C1917] antialiased selection:bg-[#FFD54F]/50 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

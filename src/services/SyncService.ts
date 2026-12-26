@@ -1,266 +1,114 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import { FacilityService } from './FacilityService';
-import { AnnouncementService } from './AnnouncementService';
-import { Facility, OfficialAnnouncement, RouteAlert } from '../types';
-
-const SYNC_STORAGE_KEYS = {
-  LAST_FULL_SYNC: 'deo_sync_last_full_timestamp',
-  SYNC_METRICS: 'deo_sync_metrics_v1',
-  CACHED_FACILITIES: 'deo_sync_cached_facilities',
-  CACHED_ANNOUNCEMENTS: 'deo_sync_cached_announcements',
-  CACHED_ROUTE_ALERTS: 'deo_sync_cached_route_alerts',
-};
+import { MapFacilityService } from './MapFacilityService';
+import { NetworkService } from './NetworkService';
+import { OfflineDataService } from './OfflineDataService';
+import { VerifiedAnnouncementService } from './VerifiedAnnouncementService';
 
 export interface SyncStatusResult {
   success: boolean;
   itemCount: number;
   syncedAt: string;
-  source: 'SERVER' | 'LOCAL_FALLBACK';
+  source: 'NETWORK' | 'CACHE' | 'NONE';
   message: string;
 }
 
+const RETRY_LIMIT = 3;
+const BASE_RETRY_DELAY_MS = 1000;
+
+const wait = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
 class SyncServiceManager {
-  private isSyncing: boolean = false;
-  private lastSyncTime: string = '';
+  private syncPromise: Promise<SyncStatusResult> | null = null;
 
-  constructor() {
-    this.lastSyncTime =
-      localStorage.getItem(SYNC_STORAGE_KEYS.LAST_FULL_SYNC) || 'आज, 10:30 AM';
+  public isConfigured(): boolean {
+    return MapFacilityService.isConfigured() || VerifiedAnnouncementService.isConfigured();
   }
 
-  public getLastSyncTime(): string {
-    return this.lastSyncTime;
-  }
-
-  // 1. Sync All Facilities (Parking, Shuttle, Medical, Toilets, Water, Help, Religious)
-  public async syncFacilities(): Promise<SyncStatusResult> {
+  public async getLastSyncTime(): Promise<number | null> {
     try {
-      let facilities = FacilityService.getAllFacilities();
-      let source: 'SERVER' | 'LOCAL_FALLBACK' = 'LOCAL_FALLBACK';
+      return await OfflineDataService.getLastSuccessfulSync();
+    } catch (error) {
+      console.error('Last successful synchronization time could not be read:', error);
+      return null;
+    }
+  }
 
-      // Attempt live fetch from real backend API if online
-      if (typeof window !== 'undefined' && navigator.onLine) {
-        try {
-          const resp = await fetch('/api/facilities');
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data.facilities && Array.isArray(data.facilities) && data.facilities.length > 0) {
-              source = 'SERVER';
-            }
-          }
-        } catch {
-          // Graceful fallback to local cache
+  public performFullSync(): Promise<SyncStatusResult> {
+    if (this.syncPromise) return this.syncPromise;
+    this.syncPromise = this.performSyncWithRetry().finally(() => {
+      this.syncPromise = null;
+    });
+    return this.syncPromise;
+  }
+
+  private async performSyncWithRetry(): Promise<SyncStatusResult> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      NetworkService.setStatus('OFFLINE');
+      throw new Error('इंटरनेट उपलब्ध नहीं है। नेटवर्क मिलने पर फिर से सिंक करें।');
+    }
+    if (!this.isConfigured()) {
+      NetworkService.setStatus('SYNC_ERROR');
+      throw new Error('सत्यापित सुविधा फ़ीड कॉन्फ़िगर नहीं है।');
+    }
+
+    NetworkService.setStatus('SYNCING');
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < RETRY_LIMIT; attempt += 1) {
+      try {
+        if (!this.isConfigured()) {
+          throw new Error('सत्यापित सुविधा या घोषणा फ़ीड कॉन्फ़िगर नहीं है।');
+        }
+
+        const [facilityResult, announcementResult] = await Promise.all([
+          MapFacilityService.isConfigured()
+            ? MapFacilityService.getVerifiedFacilities()
+            : Promise.resolve(null),
+          VerifiedAnnouncementService.isConfigured()
+            ? VerifiedAnnouncementService.getAnnouncements()
+            : Promise.resolve(null),
+        ]);
+        const hasFailedSource =
+          (facilityResult !== null && facilityResult.source !== 'NETWORK') ||
+          (announcementResult !== null && announcementResult.source !== 'NETWORK');
+        if (hasFailedSource) {
+          throw new Error('एक या अधिक अधिकृत डेटा स्रोत सिंक नहीं हुए। सहेजा डेटा सुरक्षित है।');
+        }
+
+        const itemCount =
+          (facilityResult?.facilities.length || 0) +
+          (announcementResult?.announcements.length || 0);
+        const version = [
+          facilityResult?.version,
+          announcementResult?.version,
+        ].filter(Boolean).join(':') || '1';
+        const timestamp = await OfflineDataService.recordSuccessfulSync(version);
+        const syncedAt = new Date(timestamp).toISOString();
+        NetworkService.setStatus('SYNCED');
+        return {
+          success: true,
+          itemCount,
+          syncedAt,
+          source: 'NETWORK',
+          message: `${itemCount} सत्यापित रिकॉर्ड स्रोत से अपडेट हुए।`,
+        };
+      } catch (error) {
+        lastError = error;
+        if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+        if (attempt < RETRY_LIMIT - 1) {
+          await wait(BASE_RETRY_DELAY_MS * 2 ** attempt);
         }
       }
-
-      localStorage.setItem(SYNC_STORAGE_KEYS.CACHED_FACILITIES, JSON.stringify(facilities));
-      const now = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
-      this.lastSyncTime = now;
-      localStorage.setItem(SYNC_STORAGE_KEYS.LAST_FULL_SYNC, now);
-
-      return {
-        success: true,
-        itemCount: facilities.length,
-        syncedAt: now,
-        source,
-        message: `${facilities.length} सुविधाएं ${source === 'SERVER' ? 'सर्वर से' : 'स्थानीय रूप से'} सफलतापूर्वक सिंक की गईं।`,
-      };
-    } catch (e: any) {
-      return {
-        success: false,
-        itemCount: 0,
-        syncedAt: this.lastSyncTime,
-        source: 'LOCAL_FALLBACK',
-        message: 'सुविधाएं सिंक करने में त्रुटि: ' + (e?.message || 'अज्ञात कारण'),
-      };
-    }
-  }
-
-  // 2. Sync Official Announcements
-  public async syncAnnouncements(): Promise<SyncStatusResult> {
-    try {
-      let announcements = AnnouncementService.getAllAnnouncements();
-      let source: 'SERVER' | 'LOCAL_FALLBACK' = 'LOCAL_FALLBACK';
-
-      if (typeof window !== 'undefined' && navigator.onLine) {
-        try {
-          const resp = await fetch('/api/announcements');
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data.announcements && Array.isArray(data.announcements) && data.announcements.length > 0) {
-              source = 'SERVER';
-            }
-          }
-        } catch {
-          // Fallback to local
-        }
-      }
-
-      localStorage.setItem(SYNC_STORAGE_KEYS.CACHED_ANNOUNCEMENTS, JSON.stringify(announcements));
-      const now = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
-      return {
-        success: true,
-        itemCount: announcements.length,
-        syncedAt: now,
-        source,
-        message: `${announcements.length} आधिकारिक सूचनाएं ${source === 'SERVER' ? 'सर्वर से' : 'स्थानीय रूप से'} सिंक हुईं।`,
-      };
-    } catch (e: any) {
-      return {
-        success: false,
-        itemCount: 0,
-        syncedAt: this.lastSyncTime,
-        source: 'LOCAL_FALLBACK',
-        message: 'सूचनाएं सिंक करने में विफलता।',
-      };
-    }
-  }
-
-  // 3. Sync Active Route Alerts
-  public async syncRouteAlerts(): Promise<SyncStatusResult> {
-    try {
-      let alerts = AnnouncementService.getActiveRouteAlerts();
-      let source: 'SERVER' | 'LOCAL_FALLBACK' = 'LOCAL_FALLBACK';
-
-      if (typeof window !== 'undefined' && navigator.onLine) {
-        try {
-          const resp = await fetch('/api/route-alerts');
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data.routeAlerts && Array.isArray(data.routeAlerts) && data.routeAlerts.length > 0) {
-              source = 'SERVER';
-            }
-          }
-        } catch {
-          // Fallback to local
-        }
-      }
-
-      localStorage.setItem(SYNC_STORAGE_KEYS.CACHED_ROUTE_ALERTS, JSON.stringify(alerts));
-      const now = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
-      return {
-        success: true,
-        itemCount: alerts.length,
-        syncedAt: now,
-        source,
-        message: `${alerts.length} मार्ग प्रतिबंध अलर्ट ${source === 'SERVER' ? 'सर्वर से' : 'स्थानीय रूप से'} सिंक हुए।`,
-      };
-    } catch {
-      return {
-        success: false,
-        itemCount: 0,
-        syncedAt: this.lastSyncTime,
-        source: 'LOCAL_FALLBACK',
-        message: 'मार्ग अलर्ट सिंक विफल।',
-      };
-    }
-  }
-
-  // 4. Sync Parking Locations
-  public async syncParking(): Promise<SyncStatusResult> {
-    const list = FacilityService.getFacilitiesByCategory('PARKING');
-    return {
-      success: true,
-      itemCount: list.length,
-      syncedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      source: 'LOCAL_FALLBACK',
-      message: `${list.length} पार्किंग स्थल सिंक किए गए।`,
-    };
-  }
-
-  // 5. Sync Shuttle Points & Routes
-  public async syncShuttle(): Promise<SyncStatusResult> {
-    const list = FacilityService.getFacilitiesByCategory('SHUTTLE');
-    return {
-      success: true,
-      itemCount: list.length,
-      syncedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      source: 'LOCAL_FALLBACK',
-      message: `${list.length} शटल केंद्र सिंक किए गए।`,
-    };
-  }
-
-  // 6. Sync Medical Facilities
-  public async syncMedical(): Promise<SyncStatusResult> {
-    const list = FacilityService.getFacilitiesByCategory('MEDICAL');
-    return {
-      success: true,
-      itemCount: list.length,
-      syncedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      source: 'LOCAL_FALLBACK',
-      message: `${list.length} चिकित्सा शिविर सिंक किए गए।`,
-    };
-  }
-
-  // 7. Sync Toilets
-  public async syncToilets(): Promise<SyncStatusResult> {
-    const list = FacilityService.getFacilitiesByCategory('TOILET');
-    return {
-      success: true,
-      itemCount: list.length,
-      syncedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      source: 'LOCAL_FALLBACK',
-      message: `${list.length} शौचालय सुविधाएं सिंक हुईं।`,
-    };
-  }
-
-  // 8. Sync Water Points
-  public async syncWater(): Promise<SyncStatusResult> {
-    const list = FacilityService.getFacilitiesByCategory('WATER');
-    return {
-      success: true,
-      itemCount: list.length,
-      syncedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
-      source: 'LOCAL_FALLBACK',
-      message: `${list.length} अमृत पेयजल केंद्र सिंक हुए।`,
-    };
-  }
-
-  // Full System Synchronize
-  public async performFullSync(): Promise<{
-    timestamp: string;
-    results: Record<string, SyncStatusResult>;
-  }> {
-    if (this.isSyncing) {
-      throw new Error('सिंक प्रक्रिया पहले से प्रगति पर है।');
     }
 
-    this.isSyncing = true;
-    try {
-      const [fac, ann, rou, park, shut, med, toi, wat] = await Promise.all([
-        this.syncFacilities(),
-        this.syncAnnouncements(),
-        this.syncRouteAlerts(),
-        this.syncParking(),
-        this.syncShuttle(),
-        this.syncMedical(),
-        this.syncToilets(),
-        this.syncWater(),
-      ]);
-
-      const now = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
-      this.lastSyncTime = now;
-
-      return {
-        timestamp: now,
-        results: {
-          facilities: fac,
-          announcements: ann,
-          routeAlerts: rou,
-          parking: park,
-          shuttle: shut,
-          medical: med,
-          toilets: toi,
-          water: wat,
-        },
-      };
-    } finally {
-      this.isSyncing = false;
-    }
+    NetworkService.setStatus(
+      typeof navigator !== 'undefined' && !navigator.onLine ? 'OFFLINE' : 'SYNC_ERROR'
+    );
+    const message =
+      lastError instanceof Error
+        ? lastError.message
+        : 'सिंक विफल हुआ। नेटवर्क जाँचकर पुनः प्रयास करें।';
+    throw new Error(message);
   }
 }
 

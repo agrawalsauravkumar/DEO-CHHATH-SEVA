@@ -19,9 +19,50 @@ const STORAGE_KEYS = {
   ALERTS: 'deo_family_alerts',
 };
 
+const inMemoryStore = new Map<string, string>();
+
+const safeStorage = {
+  getItem(key: string): string | null {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const val = window.localStorage.getItem(key);
+        if (val !== null) {
+          inMemoryStore.set(key, val);
+          return val;
+        }
+      }
+    } catch {
+      // Ignore security errors in restricted environments / private mode
+    }
+    return inMemoryStore.get(key) ?? null;
+  },
+  setItem(key: string, value: string): void {
+    inMemoryStore.set(key, value);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, value);
+      }
+    } catch {
+      // Fallback silently to in-memory store
+    }
+  },
+  removeItem(key: string): void {
+    inMemoryStore.delete(key);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Fallback silently to in-memory store
+    }
+  },
+};
+
 class FamilyServiceManager {
   private currentUserId: string;
   private currentUserName: string;
+  private cachedGroup: FamilyGroup | null = null;
+  private cachedMembers: FamilyGroupMember[] = [];
 
   constructor() {
     this.currentUserId = this.initUserId();
@@ -30,32 +71,34 @@ class FamilyServiceManager {
   }
 
   private initUserId(): string {
-    const existing = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
+    const existing = safeStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID);
     if (existing) return existing;
     const newId = 'user_' + Math.random().toString(36).substring(2, 9);
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, newId);
+    safeStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, newId);
     return newId;
   }
 
   private initUserName(): string {
-    const existing = localStorage.getItem(STORAGE_KEYS.CURRENT_USER_NAME);
+    const existing = safeStorage.getItem(STORAGE_KEYS.CURRENT_USER_NAME);
     if (existing) return existing;
     const defaultName = 'आप (You)';
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER_NAME, defaultName);
+    safeStorage.setItem(STORAGE_KEYS.CURRENT_USER_NAME, defaultName);
     return defaultName;
   }
 
   public getCurrentUserId(): string {
+    if (!this.currentUserId) this.currentUserId = this.initUserId();
     return this.currentUserId;
   }
 
   public getCurrentUserName(): string {
+    if (!this.currentUserName) this.currentUserName = this.initUserName();
     return this.currentUserName;
   }
 
   public setCurrentUserName(name: string): void {
     this.currentUserName = name.trim() || 'आप (You)';
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER_NAME, this.currentUserName);
+    safeStorage.setItem(STORAGE_KEYS.CURRENT_USER_NAME, this.currentUserName);
 
     // Also update current user record in member list if present
     const members = this.getFamilyMembers();
@@ -70,37 +113,42 @@ class FamilyServiceManager {
   // ============================================================
   public getFamilyGroup(): FamilyGroup | null {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.GROUP);
-      if (!data) return null;
-      return JSON.parse(data) as FamilyGroup;
+      const data = safeStorage.getItem(STORAGE_KEYS.GROUP);
+      if (data) {
+        const parsed = JSON.parse(data) as FamilyGroup;
+        this.cachedGroup = parsed;
+        return parsed;
+      }
     } catch {
-      return null;
+      // Fall through to cachedGroup
     }
+    return this.cachedGroup;
   }
 
   public createFamilyGroup(groupName?: string): FamilyGroup {
     const now = new Date();
-    // Unique 6-character code
-    const randomCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const inviteCode = `DEO-${randomCode.substring(0, 4)}`;
+    // Unique 4-digit code
+    const randomCode = Math.floor(1000 + Math.random() * 9000).toString();
+    const inviteCode = `DEO-${randomCode}`;
 
     const newGroup: FamilyGroup = {
       id: 'grp_' + Date.now(),
       name: groupName?.trim() || 'हमारा Chhath परिवार',
-      ownerId: this.currentUserId,
+      ownerId: this.getCurrentUserId(),
       inviteCode,
       createdAt: now.toISOString(),
       status: 'ACTIVE',
     };
 
-    localStorage.setItem(STORAGE_KEYS.GROUP, JSON.stringify(newGroup));
+    this.cachedGroup = newGroup;
+    safeStorage.setItem(STORAGE_KEYS.GROUP, JSON.stringify(newGroup));
 
     // Add creator as owner member
     const ownerMember: FamilyGroupMember = {
       id: 'mem_' + Date.now(),
       familyGroupId: newGroup.id,
-      userId: this.currentUserId,
-      name: this.currentUserName,
+      userId: this.getCurrentUserId(),
+      name: this.getCurrentUserName(),
       role: 'OWNER',
       locationSharingEnabled: false,
       joinedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
@@ -109,11 +157,32 @@ class FamilyServiceManager {
     this.saveMembers([ownerMember]);
 
     this.sendFamilyAlert(
-      `Family group "${newGroup.name}" बनाया गया। Invite Code: ${newGroup.inviteCode}`,
+      `Family group "${newGroup.name}" बनाया गया। कोड: ${newGroup.inviteCode}`,
       'INFO'
     );
 
     return newGroup;
+  }
+
+  public addMemberDirectly(memberName: string, role: 'MEMBER' | 'OWNER' = 'MEMBER'): FamilyGroupMember | null {
+    const group = this.getFamilyGroup();
+    if (!group) return null;
+    const cleanName = memberName.trim() || 'परिवार सदस्य';
+    const newMember: FamilyGroupMember = {
+      id: 'mem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      familyGroupId: group.id,
+      userId: 'user_rel_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: cleanName,
+      role,
+      locationSharingEnabled: false,
+      joinedAt: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    const members = this.getFamilyMembers();
+    members.push(newMember);
+    this.saveMembers(members);
+    this.sendFamilyAlert(`${cleanName} को परिवार समूह में शामिल किया गया।`, 'INFO');
+    return newMember;
   }
 
   public joinFamilyGroup(
@@ -131,10 +200,12 @@ class FamilyServiceManager {
     // If joining by code, simulate group join or match existing
     const existingGroup = this.getFamilyGroup();
     let groupToJoin: FamilyGroup;
+    let isSwitchingGroup = false;
 
     if (existingGroup && existingGroup.inviteCode.toUpperCase() === cleanCode) {
       groupToJoin = existingGroup;
     } else {
+      isSwitchingGroup = Boolean(existingGroup);
       // Connect to a new family group with this code
       groupToJoin = {
         id: 'grp_' + cleanCode.replace(/[^A-Z0-9]/g, ''),
@@ -144,17 +215,20 @@ class FamilyServiceManager {
         createdAt: new Date().toISOString(),
         status: 'ACTIVE',
       };
-      localStorage.setItem(STORAGE_KEYS.GROUP, JSON.stringify(groupToJoin));
+      this.cachedGroup = groupToJoin;
+      safeStorage.setItem(STORAGE_KEYS.GROUP, JSON.stringify(groupToJoin));
     }
 
-    const members = this.getFamilyMembers();
-    const alreadyMember = members.some((m) => m.userId === this.currentUserId);
+    const members = isSwitchingGroup
+      ? this.getFamilyMembers().filter((m) => m.familyGroupId === groupToJoin.id)
+      : this.getFamilyMembers();
+    const alreadyMember = members.some((m) => m.userId === this.getCurrentUserId());
 
     if (!alreadyMember) {
       const newMember: FamilyGroupMember = {
         id: 'mem_' + Date.now(),
         familyGroupId: groupToJoin.id,
-        userId: this.currentUserId,
+        userId: this.getCurrentUserId(),
         name,
         role: 'MEMBER',
         locationSharingEnabled: false,
@@ -177,12 +251,13 @@ class FamilyServiceManager {
     const group = this.getFamilyGroup();
     if (!group) return false;
 
-    this.sendFamilyAlert(`${this.currentUserName} ने family group छोड़ दिया है।`, 'WARNING');
+    this.sendFamilyAlert(`${this.getCurrentUserName()} ने family group छोड़ दिया है।`, 'WARNING');
 
-    // Remove group and members
-    localStorage.removeItem(STORAGE_KEYS.GROUP);
-    localStorage.removeItem(STORAGE_KEYS.MEMBERS);
-    localStorage.removeItem(STORAGE_KEYS.SHARING_STATE);
+    this.cachedGroup = null;
+    this.cachedMembers = [];
+    safeStorage.removeItem(STORAGE_KEYS.GROUP);
+    safeStorage.removeItem(STORAGE_KEYS.MEMBERS);
+    safeStorage.removeItem(STORAGE_KEYS.SHARING_STATE);
     return true;
   }
 
@@ -203,18 +278,21 @@ class FamilyServiceManager {
   // ============================================================
   public getFamilyMembers(): FamilyGroupMember[] {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.MEMBERS);
-      if (!data) {
-        return [];
+      const data = safeStorage.getItem(STORAGE_KEYS.MEMBERS);
+      if (data) {
+        const parsed = JSON.parse(data) as FamilyGroupMember[];
+        this.cachedMembers = parsed;
+        return parsed;
       }
-      return JSON.parse(data) as FamilyGroupMember[];
     } catch {
-      return [];
+      // Fall through to cachedMembers
     }
+    return this.cachedMembers;
   }
 
   private saveMembers(members: FamilyGroupMember[]): void {
-    localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
+    this.cachedMembers = [...members];
+    safeStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
   }
 
   // ============================================================
@@ -233,47 +311,57 @@ class FamilyServiceManager {
     const expiresAt = new Date(now.getTime() + durationMinutes * 60 * 1000);
 
     const members = this.getFamilyMembers();
-    const myIndex = members.findIndex((m) => m.userId === this.currentUserId);
+    const myIndex = members.findIndex((m) => m.userId === this.getCurrentUserId());
 
-    const updatedMember: FamilyGroupMember = {
-      id: myIndex >= 0 ? members[myIndex].id : 'mem_' + Date.now(),
-      familyGroupId: group.id,
-      userId: this.currentUserId,
-      name: this.currentUserName,
-      role: myIndex >= 0 ? members[myIndex].role : 'MEMBER',
-      locationSharingEnabled: true,
-      sharingExpiresAt: expiresAt.toISOString(),
-      lastLatitude: lat,
-      lastLongitude: lng,
-      lastLocationUpdatedAt: now.toLocaleTimeString('hi-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      joinedAt: myIndex >= 0 ? members[myIndex].joinedAt : 'आज',
-    };
+    const hasValidCoords =
+      typeof lat === 'number' &&
+      Number.isFinite(lat) &&
+      typeof lng === 'number' &&
+      Number.isFinite(lng) &&
+      lat !== 0 &&
+      lng !== 0;
 
-    if (myIndex >= 0) {
-      members[myIndex] = updatedMember;
+    if (myIndex !== -1) {
+      members[myIndex] = {
+        ...members[myIndex],
+        locationSharingEnabled: true,
+        lastLatitude: hasValidCoords ? lat : members[myIndex].lastLatitude,
+        lastLongitude: hasValidCoords ? lng : members[myIndex].lastLongitude,
+        lastLocationUpdatedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+        sharingExpiresAt: expiresAt.toISOString(),
+      };
     } else {
-      members.push(updatedMember);
+      members.push({
+        id: 'mem_' + Date.now(),
+        familyGroupId: group.id,
+        userId: this.getCurrentUserId(),
+        name: this.getCurrentUserName(),
+        role: 'MEMBER',
+        locationSharingEnabled: true,
+        lastLatitude: hasValidCoords ? lat : undefined,
+        lastLongitude: hasValidCoords ? lng : undefined,
+        lastLocationUpdatedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+        sharingExpiresAt: expiresAt.toISOString(),
+        joinedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
+      });
     }
+
     this.saveMembers(members);
 
-    // Save active sharing state
     const shareState: FamilyLocationShare = {
       id: 'share_' + Date.now(),
       familyGroupId: group.id,
-      userId: this.currentUserId,
+      userId: this.getCurrentUserId(),
       latitude: lat || 0,
       longitude: lng || 0,
       accuracy: accuracy || 10,
       createdAt: now.toISOString(),
       expiresAt: expiresAt.toISOString(),
     };
-    localStorage.setItem(STORAGE_KEYS.SHARING_STATE, JSON.stringify(shareState));
+    safeStorage.setItem(STORAGE_KEYS.SHARING_STATE, JSON.stringify(shareState));
 
     this.sendFamilyAlert(
-      `${this.currentUserName} ने Location Sharing शुरू की (${this.formatDuration(durationMinutes)})।`,
+      `${this.getCurrentUserName()} ने Location Sharing शुरू की (${this.formatDuration(durationMinutes)})।`,
       'SHARING_CHANGE',
       lat,
       lng
@@ -285,7 +373,7 @@ class FamilyServiceManager {
   public stopLocationSharing(): boolean {
     const members = this.getFamilyMembers();
     const updated = members.map((m) => {
-      if (m.userId === this.currentUserId) {
+      if (m.userId === this.getCurrentUserId()) {
         return {
           ...m,
           locationSharingEnabled: false,
@@ -295,15 +383,15 @@ class FamilyServiceManager {
       return m;
     });
     this.saveMembers(updated);
-    localStorage.removeItem(STORAGE_KEYS.SHARING_STATE);
+    safeStorage.removeItem(STORAGE_KEYS.SHARING_STATE);
 
-    this.sendFamilyAlert(`${this.currentUserName} ने location sharing बंद कर दी।`, 'SHARING_CHANGE');
+    this.sendFamilyAlert(`${this.getCurrentUserName()} ने location sharing बंद कर दी।`, 'SHARING_CHANGE');
     return true;
   }
 
   public isSharingActive(): boolean {
     try {
-      const state = localStorage.getItem(STORAGE_KEYS.SHARING_STATE);
+      const state = safeStorage.getItem(STORAGE_KEYS.SHARING_STATE);
       if (!state) return false;
       const parsed = JSON.parse(state) as FamilyLocationShare;
       const expiry = new Date(parsed.expiresAt).getTime();
@@ -319,7 +407,7 @@ class FamilyServiceManager {
 
   public getSharingRemainingMinutes(): number {
     try {
-      const state = localStorage.getItem(STORAGE_KEYS.SHARING_STATE);
+      const state = safeStorage.getItem(STORAGE_KEYS.SHARING_STATE);
       if (!state) return 0;
       const parsed = JSON.parse(state) as FamilyLocationShare;
       const diffMs = new Date(parsed.expiresAt).getTime() - Date.now();
@@ -331,7 +419,7 @@ class FamilyServiceManager {
 
   public getSharingExpiresTimeString(): string {
     try {
-      const state = localStorage.getItem(STORAGE_KEYS.SHARING_STATE);
+      const state = safeStorage.getItem(STORAGE_KEYS.SHARING_STATE);
       if (!state) return '';
       const parsed = JSON.parse(state) as FamilyLocationShare;
       return new Date(parsed.expiresAt).toLocaleTimeString('hi-IN', {
@@ -374,7 +462,6 @@ class FamilyServiceManager {
   public getLatestFamilyLocations(): FamilyGroupMember[] {
     this.cleanExpiredSharing();
     const members = this.getFamilyMembers();
-    // Return only members with enabled sharing and valid coordinates
     return members.filter(
       (m) =>
         m.locationSharingEnabled &&
@@ -400,8 +487,8 @@ class FamilyServiceManager {
     const alertItem: FamilyAlertItem = {
       id: 'alert_' + Date.now(),
       familyGroupId: group.id,
-      userId: this.currentUserId,
-      senderName: this.currentUserName,
+      userId: this.getCurrentUserId(),
+      senderName: this.getCurrentUserName(),
       message,
       type,
       latitude: lat,
@@ -411,15 +498,14 @@ class FamilyServiceManager {
 
     const alerts = this.getFamilyAlerts();
     alerts.unshift(alertItem);
-    // Keep max 20 alerts
     if (alerts.length > 20) alerts.pop();
-    localStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(alerts));
+    safeStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(alerts));
     return true;
   }
 
   public getFamilyAlerts(): FamilyAlertItem[] {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.ALERTS);
+      const data = safeStorage.getItem(STORAGE_KEYS.ALERTS);
       if (!data) return [];
       return JSON.parse(data) as FamilyAlertItem[];
     } catch {

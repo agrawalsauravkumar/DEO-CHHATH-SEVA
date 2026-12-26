@@ -7,6 +7,7 @@
 // Providers: OSRM (OpenStreetMap default), GraphHopper, Valhalla
 
 import { RouteResult, RouteStep, TravelMode } from '../types';
+import { OfflineRouteService } from './OfflineRouteService';
 
 export interface RouteRequestParams {
   startLatitude: number;
@@ -19,7 +20,7 @@ export interface RouteRequestParams {
 
 export interface RoutingProvider {
   name: string;
-  providerId: 'OSRM' | 'GRAPHHOPPER' | 'VALHALLA' | 'NONE';
+  providerId: 'GOOGLE' | 'OSRM' | 'GRAPHHOPPER' | 'VALHALLA' | 'NONE';
   isConfigured(): boolean;
   calculateRoute(params: RouteRequestParams): Promise<RouteResult>;
 }
@@ -100,14 +101,11 @@ export class OSRMProvider implements RoutingProvider {
   private baseUrl: string;
 
   constructor(customUrl?: string) {
-    this.baseUrl =
-      customUrl ||
-      (typeof process !== 'undefined' && process.env?.ROUTING_API_URL) ||
-      'https://router.project-osrm.org';
+    this.baseUrl = customUrl || import.meta.env.VITE_ROUTING_ENGINE_URL?.trim() || 'https://router.project-osrm.org';
   }
 
   isConfigured(): boolean {
-    return true; // Public OSRM endpoint does not require an API key
+    return /^https:\/\//i.test(this.baseUrl);
   }
 
   async calculateRoute(params: RouteRequestParams): Promise<RouteResult> {
@@ -120,7 +118,7 @@ export class OSRMProvider implements RoutingProvider {
       travelMode,
     } = params;
 
-    const profile = travelMode === 'WALKING' ? 'foot' : 'car';
+    const profile = 'driving';
     const coordinates = `${startLongitude},${startLatitude};${destinationLongitude},${destinationLatitude}`;
     const url = `${this.baseUrl}/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson&steps=true`;
 
@@ -129,8 +127,6 @@ export class OSRMProvider implements RoutingProvider {
 
     try {
       const response = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
       if (!response.ok) {
         throw new Error(`OSRM HTTP error: ${response.status}`);
       }
@@ -141,8 +137,14 @@ export class OSRMProvider implements RoutingProvider {
       }
 
       const primaryRoute = data.routes[0];
+      if (!Array.isArray(primaryRoute.geometry?.coordinates) || primaryRoute.geometry.coordinates.length < 2) {
+        throw new Error('OSRM से मान्य मार्ग ज्यामिति प्राप्त नहीं हुई।');
+      }
       const distanceMeters = Math.round(primaryRoute.distance);
-      const durationSeconds = Math.round(primaryRoute.duration);
+      // For walking mode, calculate duration at human pedestrian speed (1.25 m/s ~ 4.5 km/h)
+      const durationSeconds = travelMode === 'WALKING'
+        ? Math.max(60, Math.round(distanceMeters / 1.25))
+        : Math.round(primaryRoute.duration);
 
       const geometry: [number, number][] = primaryRoute.geometry.coordinates.map(
         (pt: [number, number]) => [pt[1], pt[0]]
@@ -168,7 +170,9 @@ export class OSRMProvider implements RoutingProvider {
             maneuverType: type,
             modifier,
             distanceMeters: Math.round(step.distance),
-            durationSeconds: Math.round(step.duration),
+            durationSeconds: travelMode === 'WALKING'
+              ? Math.max(10, Math.round(step.distance / 1.25))
+              : Math.round(step.duration),
             location,
           });
         });
@@ -188,10 +192,6 @@ export class OSRMProvider implements RoutingProvider {
         travelMode,
         provider: this.name,
         calculatedAt: Date.now(),
-        warning:
-          travelMode === 'WALKING'
-            ? 'मेला क्षेत्र में सूर्य मंदिर मार्ग केवल पैदल तीर्थयात्रियों हेतु आरक्षित है।'
-            : undefined,
       };
     } catch (err: any) {
       clearTimeout(timeoutId);
@@ -199,6 +199,8 @@ export class OSRMProvider implements RoutingProvider {
         throw new Error('मार्ग गणना में समय अधिक लग रहा है।');
       }
       throw new Error(err.message || 'OSRM मार्ग सेवा अनुपलब्ध है।');
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 }
@@ -211,8 +213,8 @@ export class GraphHopperProvider implements RoutingProvider {
   private baseUrl: string;
 
   constructor(apiKey?: string, baseUrl?: string) {
-    this.apiKey = apiKey || (typeof process !== 'undefined' ? process.env?.ROUTING_API_KEY : undefined);
-    this.baseUrl = baseUrl || (typeof process !== 'undefined' && process.env?.ROUTING_API_URL) || 'https://graphhopper.com/api/1';
+    this.apiKey = apiKey;
+    this.baseUrl = baseUrl || '';
   }
 
   isConfigured(): boolean {
@@ -287,12 +289,12 @@ export class ValhallaProvider implements RoutingProvider {
   private apiKey?: string;
 
   constructor(apiKey?: string, baseUrl?: string) {
-    this.apiKey = apiKey || (typeof process !== 'undefined' ? process.env?.ROUTING_API_KEY : undefined);
-    this.baseUrl = baseUrl || (typeof process !== 'undefined' && process.env?.ROUTING_API_URL) || 'https://valhalla1.openstreetmap.de';
+    this.apiKey = apiKey;
+    this.baseUrl = baseUrl || import.meta.env.VITE_ROUTING_ENGINE_URL?.trim() || 'https://valhalla1.openstreetmap.de';
   }
 
   isConfigured(): boolean {
-    return !!this.baseUrl;
+    return /^https:\/\//i.test(this.baseUrl);
   }
 
   async calculateRoute(params: RouteRequestParams): Promise<RouteResult> {
@@ -316,17 +318,30 @@ export class ValhallaProvider implements RoutingProvider {
     };
 
     const url = `${this.baseUrl}/route${this.apiKey ? `?api_key=${this.apiKey}` : ''}`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    let data: any;
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
 
-    if (!resp.ok) {
-      throw new Error(`Valhalla Error: ${resp.status}`);
+      if (!resp.ok) {
+        throw new Error(`Valhalla Error: ${resp.status}`);
+      }
+      data = await resp.json();
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('रूट सेवा से उत्तर मिलने में समय अधिक लग रहा है।');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
     }
 
-    const data = await resp.json();
     const trip = data.trip;
     if (!trip || !trip.legs || trip.legs.length === 0) {
       throw new Error('Valhalla मार्ग नहीं मिला।');
@@ -336,21 +351,30 @@ export class ValhallaProvider implements RoutingProvider {
     const distanceMeters = Math.round(leg.summary.length * 1000);
     const durationSeconds = Math.round(leg.summary.time);
 
-    // Valhalla returns shape in precision 6 polyline, or leg maneuvers coordinates
-    const steps: RouteStep[] = (leg.maneuvers || []).map((m: any, idx: number) => ({
-      id: `val-step-${idx}`,
-      instruction: m.instruction,
-      maneuverType: m.type?.toString() || 'continue',
-      distanceMeters: Math.round(m.length * 1000),
-      durationSeconds: Math.round(m.time),
-      location: [startLatitude, startLongitude],
-    }));
-
-    // Fallback straight geometric polyline between coordinates if shape decoding unavailable
-    const geometry: [number, number][] = [
-      [startLatitude, startLongitude],
-      [destinationLatitude, destinationLongitude],
-    ];
+    const geometry = decodePolyline(leg.shape);
+    if (
+      geometry.length < 2 ||
+      geometry.some(([latitude, longitude]) =>
+        !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+      )
+    ) {
+      throw new Error('Valhalla से वास्तविक मार्ग ज्यामिति उपलब्ध नहीं हुई।');
+    }
+    const steps: RouteStep[] = (leg.maneuvers || [])
+      .map((maneuver: any, index: number): RouteStep | null => {
+        const location = geometry[maneuver.begin_shape_index];
+        if (!location || typeof maneuver.instruction !== 'string') return null;
+        return {
+          id: `val-step-${index}`,
+          instruction: maneuver.instruction,
+          maneuverType: maneuver.type?.toString() || 'continue',
+          distanceMeters: Math.round(maneuver.length * 1000),
+          durationSeconds: Math.round(maneuver.time),
+          location,
+        };
+      })
+      .filter((step: RouteStep | null): step is RouteStep => step !== null);
 
     return {
       id: `val-${Date.now()}`,
@@ -370,23 +394,162 @@ export class ValhallaProvider implements RoutingProvider {
   }
 }
 
-// 4. Factory to instantiate the active routing provider
+// 4. Google Routes API Provider (Secured via server proxy endpoint)
+export class GoogleRoutesProvider implements RoutingProvider {
+  name = 'Google Routes API (ऑनलाइन)';
+  providerId = 'GOOGLE' as const;
+
+  isConfigured(): boolean {
+    return true;
+  }
+
+  async calculateRoute(params: RouteRequestParams): Promise<RouteResult> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const response = await fetch('/api/routes/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Google Routes calculation error: ${response.status}`);
+      }
+
+      const result: RouteResult = await response.json();
+      return result;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+}
+
+// 5. Multi-engine resilient provider with auto-fallback
+export class CompositeRoutingProvider implements RoutingProvider {
+  name = 'Hybrid Routing System (Google / Valhalla / OSRM)';
+  providerId = 'GOOGLE' as const;
+  private primary: RoutingProvider;
+  private secondary: RoutingProvider;
+  private tertiary: RoutingProvider;
+
+  constructor(primary: RoutingProvider, secondary: RoutingProvider, tertiary: RoutingProvider) {
+    this.primary = primary;
+    this.secondary = secondary;
+    this.tertiary = tertiary;
+  }
+
+  isConfigured(): boolean {
+    return this.primary.isConfigured() || this.secondary.isConfigured() || this.tertiary.isConfigured();
+  }
+
+  async calculateRoute(params: RouteRequestParams): Promise<RouteResult> {
+    // 1. Try Primary Engine (Google Routes API)
+    if (this.primary.isConfigured()) {
+      try {
+        return await this.primary.calculateRoute(params);
+      } catch (primaryErr) {
+        console.warn('[Routing] Primary Google Routes API engine failed, attempting secondary:', primaryErr);
+      }
+    }
+
+    // 2. Try Secondary Engine (Valhalla OpenStreetMap)
+    if (this.secondary.isConfigured()) {
+      try {
+        return await this.secondary.calculateRoute(params);
+      } catch (secErr) {
+        console.warn('[Routing] Secondary Valhalla engine failed, attempting tertiary:', secErr);
+      }
+    }
+
+    // 3. Try Tertiary Engine (OSRM)
+    if (this.tertiary.isConfigured()) {
+      try {
+        return await this.tertiary.calculateRoute(params);
+      } catch (tertErr) {
+        console.warn('[Routing] Tertiary OSRM engine failed, attempting Deo Road Network:', tertErr);
+      }
+    }
+
+    // 4. High-resilience Quaternary fallback: Deo Surveyed Road Network
+    return await OfflineRouteService.calculateRoute(params);
+  }
+}
+
+// 6. Factory to instantiate the active routing provider
 export class RoutingProviderFactory {
   static getProvider(): RoutingProvider {
-    const configuredType =
-      (typeof process !== 'undefined' && process.env?.ROUTING_PROVIDER?.toUpperCase()) || 'OSRM';
+    const configuredType = (import.meta.env.VITE_ROUTING_PROVIDER || 'HYBRID').toUpperCase();
+    const baseUrl = import.meta.env.VITE_ROUTING_ENGINE_URL?.trim();
+
+    const google = new GoogleRoutesProvider();
+    const val = new ValhallaProvider(undefined, baseUrl);
+    const osrm = new OSRMProvider(baseUrl && baseUrl.includes('osrm') ? baseUrl : undefined);
 
     if (configuredType === 'GRAPHHOPPER') {
-      const gh = new GraphHopperProvider();
+      const gh = new GraphHopperProvider(undefined, baseUrl);
       if (gh.isConfigured()) return gh;
+      return new UnavailableRoutingProvider();
+    }
+
+    if (configuredType === 'OSRM') {
+      return osrm.isConfigured() ? osrm : new UnavailableRoutingProvider();
     }
 
     if (configuredType === 'VALHALLA') {
-      const val = new ValhallaProvider();
-      if (val.isConfigured()) return val;
+      return new CompositeRoutingProvider(val, osrm, google);
     }
 
-    // Default to OSRM (public OpenStreetMap road graph)
-    return new OSRMProvider();
+    // Default 'HYBRID': Google primary -> Valhalla secondary -> OSRM tertiary -> Deo local graph quaternary
+    return new CompositeRoutingProvider(google, val, osrm);
   }
 }
+
+class UnavailableRoutingProvider implements RoutingProvider {
+  name = 'रूट सेवा अनुपलब्ध';
+  providerId = 'NONE' as const;
+  isConfigured(): boolean {
+    return false;
+  }
+  async calculateRoute(): Promise<RouteResult> {
+    throw new Error('रूट सेवा अभी उपलब्ध नहीं है।');
+  }
+}
+
+const decodePolyline = (encoded: unknown): [number, number][] => {
+  if (typeof encoded !== 'string' || encoded.length === 0) return [];
+  const coordinates: [number, number][] = [];
+  let index = 0;
+  let latitude = 0;
+  let longitude = 0;
+  const factor = 1_000_000;
+
+  const readDelta = (): number | null => {
+    let result = 0;
+    let shift = 0;
+    let byte: number;
+    do {
+      if (index >= encoded.length || shift > 30) return null;
+      byte = encoded.charCodeAt(index++) - 63;
+      if (byte < 0 || byte > 63) return null;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+
+  while (index < encoded.length) {
+    const latitudeDelta = readDelta();
+    const longitudeDelta = readDelta();
+    if (latitudeDelta === null || longitudeDelta === null) return [];
+    latitude += latitudeDelta;
+    longitude += longitudeDelta;
+    const point: [number, number] = [latitude / factor, longitude / factor];
+    if (!Number.isFinite(point[0]) || !Number.isFinite(point[1])) return [];
+    coordinates.push(point);
+  }
+  return coordinates;
+};

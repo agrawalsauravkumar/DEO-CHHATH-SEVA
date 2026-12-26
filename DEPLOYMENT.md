@@ -30,14 +30,14 @@ The DEO CHHATH SEVA platform is architected for zero-downtime high-concurrency p
                                              Spatial GIST Indexes     • OSRM Routing Engine
                                                      │                • OpenStreetMap Tiles
                                                      ▼
-                                          [ Standby Auto-Fallback ]
-                                         Resilient Spatial Cache
+                [ Development-only Memory ]
+                                         Never used in production
 ```
 
 ### High Availability Principles:
-1. **Offline-First PWA**: The frontend functions without live internet connectivity via service workers, cached vector tiles, and `/api/sync/bundle` offline storage.
-2. **Graceful Database Degradation**: If the PostgreSQL cluster suffers transient network disruption, the server automatically switches to the standby high-speed in-memory spatial store rather than crashing.
-3. **Stateless API Layer**: Node.js API processes carry no in-process session affinity, enabling instant horizontal auto-scaling on Google Cloud Run, AWS ECS, or Kubernetes.
+1. **Offline-aware PWA**: Static assets and selected verified data may be cached for limited offline use. Mutations require a live API connection.
+2. **Production persistence gate**: The process may start without PostgreSQL/PostGIS, but its health is degraded and database-backed operations are unavailable. In-memory demo data is restricted to non-production development only.
+3. **Stateless API layer**: API instances use PostgreSQL for persisted workflows; availability and horizontal scaling still require deployment-level health checks and capacity testing.
 
 ---
 
@@ -49,18 +49,84 @@ All sensitive credentials must be managed via production secret management (e.g.
 |---|---|---|---|---|
 | `PORT` | Yes | `3000` | No | Internal port for the Express application server. |
 | `NODE_ENV` | Yes | `production` | No | Node execution mode (`development` vs `production`). |
-| `DATABASE_URL` | Recommended | `""` | No | PostgreSQL connection URI including user, password, host, port, and database name. If omitted, the server enters `STANDBY_LOCAL_FALLBACK` mode. |
+| `DATABASE_URL` | Yes in production | `""` | No | Direct PostgreSQL connection URI including user, password, host, port, and database name. Used for schema initialization. When missing or unreachable, database-backed operations fail with HTTP 503; production does not use in-memory data. |
+| `DATABASE_URL_POOLED` | No | `DATABASE_URL` | No | Optional Neon pooled connection URI for application queries. It must target the same database as `DATABASE_URL`. |
 | `AUTH_SECRET` | Yes | `""` | No | High-entropy cryptographic string (min 32 bytes) for signing and verifying JWT tokens. |
-| `MAP_PROVIDER` | No | `osm` | Yes | Map tile provider identifier (`osm`, `carto`, `mapbox`). |
-| `MAP_TILE_URL` | No | `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png` | Yes | Standard Slippy Map XYZ tile server URL. |
-| `MAP_ATTRIBUTION`| No | `OpenStreetMap contributors` | Yes | Public attribution text displayed on the map canvas. |
-| `MAP_PROVIDER_KEY`| Optional | `""` | No | API key if utilizing a commercial tile host (e.g., Stadia, Mapbox). |
-| `ROUTING_ENGINE_URL`| No | `https://router.project-osrm.org` | No | OSRM or GraphHopper server endpoint for route calculations. |
-| `SMS_PROVIDER` | Optional | `fast2sms` | No | SMS provider adapter (`fast2sms`, `twilio`, `msg91`). |
-| `SMS_API_KEY` | Optional | `""` | No | Private API key for dispatching official volunteer & OTP SMS messages. |
+| `VITE_MAP_TILE_URL` | No | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Yes | Public tile URL baked into the client build. Use only a provider whose tile terms permit the app's usage. |
+| `VITE_MAP_ATTRIBUTION` | No | `OpenStreetMap contributors` | Yes | Required provider attribution displayed on the map canvas. |
+| `VITE_ROUTING_ENGINE_URL` | No | Provider-dependent | Yes | Public routing-engine endpoint baked into the client build; verify provider capacity and terms before use. |
+| `SMS_PROVIDER` | Required for production OTP | `fast2sms` | No | SMS gateway identifier recorded by the server; verify the gateway adapter and message format with the selected provider. |
+| `SMS_API_KEY` | Required for production OTP | `""` | No | Private credential for the configured SMS endpoint. |
+| `SMS_API_URL` | Required for production OTP | `""` | No | Private production SMS gateway endpoint. OTP delivery fails closed when it is not configured. |
 | `SMS_SENDER_ID` | Optional | `DEOSEV` | No | DLT-registered 6-character sender header for India SMS delivery. |
+| `OTP_DEV_MODE` | No | `false` | No | Enables simulated OTP only outside production; production always requires a configured SMS gateway. |
 | `NOTIFICATION_CONFIG`| Optional| `""` | No | Webhook URL for forwarding emergency broadcasts and SOS alerts. |
-| `CORS_ORIGIN` | Yes | `*` | No | Restrict API access to specific domain in production (e.g., `https://deochhathseva.org`). |
+| `CORS_ORIGIN` | Yes in production | No origins | No | Comma-separated exact browser origins, including `https://localhost` for the Capacitor app and the deployed website origin. |
+| `TEAM_IMAGE_DIR` | Recommended | `data/team-images` | No | Persistent server-side directory for validated team profile photos. Mount durable storage here; defaults safely to data/team-images. |
+| `DEMO_TEAM_SEED` | No | `false` | No | Set to `true` together with `NODE_ENV=development` only to insert five fictional, clearly marked team examples once. Never enable in production. |
+
+Offline access resumes a previously server-verified standard-user session until its stored 24-hour expiry. The app does not generate a pretend SMS OTP when offline. Local guest access is unverified, device-local, and never grants server/admin access. Server OTP is unavailable in production unless a live SMS provider is configured; `OTP_DEV_MODE` cannot enable a test OTP in production.
+
+Configure both database URLs in the hosting provider's secret manager, not in source control or chat. Apply and verify schema changes against a backup/staging database before production release; the live Neon database and original administrator account cannot be checked from this workspace without authorized access.
+
+Credential-shaped database URLs were found in older tracked source revisions and have been removed from the current files. Treat any real credential ever stored there as compromised: rotate the Neon database password/role secret and update the hosting secret manager. The old Git history has not been rewritten; do not force-push a history rewrite without an approved coordinated incident-response plan.
+
+### Administrator account provisioning
+
+The application does not create administrator accounts or ship default credentials. This workspace has no configured production database access, so it cannot confirm whether an existing administrator is present or restore that account. First connect through the organization's approved Neon console or a trusted `psql` session and inspect identities without selecting password hashes:
+
+```sql
+SELECT id, username, email, role, status
+FROM users
+WHERE lower(username) = lower('<approved-login>')
+   OR lower(email) = lower('<approved-login>');
+```
+
+If the approved account exists, preserve its ID and role and verify that it is active. Only after an authorized password reset, generate a salted scrypt hash from a hidden terminal prompt:
+
+```bash
+npm run admin:password-hash
+```
+
+Update that existing account by its verified ID and approved administrator role. Do not copy the password or hash into source control, chat, logs, or a deployment variable. If no approved account is found, check the organization's verified backup and obtain database-owner approval before provisioning a replacement; never create a default or public bootstrap administrator.
+
+The current password verifier accepts `scrypt$<salt-hex>$<key-hex>` hashes. Existing hash compatibility and the original account's status must be checked privately against the configured database before release.
+
+### Release readiness gate
+
+Database models and some PostgreSQL-backed paths exist for facilities, parking, volunteers, help requests, announcements, lost-and-found reports, users, audit logs, and team profiles; they do not represent complete, verified persistence for every user/admin workflow. These paths have **not** been verified against a live database. When PostgreSQL is unavailable, public operational lists do not expose in-memory seed records, and configured mutation routes fail with HTTP 503 instead of claiming a volatile write succeeded. Do not treat development fallback data as operational.
+
+Public announcements require an authorized publisher, a verified source, an explicit timezone-aware expiry later than publication, and an active published status. No expiry is synthesized. Expired, malformed, future-dated, unverified, and demo-source records are filtered out. Family safety is deliberately disabled until a persistent, consent-based backend exists. Lost-and-found API writes now use UUID-backed PostgreSQL rows and public responses omit report descriptions, names, contact data, and coordinates; the complete client moderation/contact workflow still needs end-to-end verification. Notification delivery and Android APK/device tests are also unverified.
+
+This is **not yet cleared for live government operations**. No provisioned PostgreSQL/PostGIS database, SMS gateway, approved administrator account, or authoritative live facility/announcement dataset is configured for end-to-end verification. Map tiles/data are not confirmed available offline, and the map, emergency contacts, SMS/OTP delivery, data retention, and backup/restore procedures require operational validation. Android SDK/JDK and device testing were unavailable. Previously verified users may resume a local standard-user session until expiry; new users can choose unverified local guest access. Neither path verifies a phone number or authorizes server/admin access.
+
+### Google Search indexing
+
+The source build includes a canonical homepage, crawlable metadata, structured data for the publisher/application, `robots.txt`, and a sitemap containing only the actual homepage URL. The app's other screens currently share a client-side navigation shell rather than having unique public URLs, so they are not listed as separate sitemap pages. If Cloudflare's managed robots feature is enabled, verify that it does not replace the deployed `robots.txt` without the sitemap directive. After deploying the verified build, the domain owner must verify the property in Google Search Console, submit `/sitemap.xml`, inspect indexing/canonical issues, and ensure the production page is publicly reachable over HTTPS. Search ranking and appearing first are controlled by Google and cannot be guaranteed by code; unique crawlable pages, trusted links/citations, accurate current content, and time are also needed.
+
+Before deployment, provision the production secrets and services, apply/verify the schema migration, verify role-based access with approved accounts, test every mutation across separate clients and a server restart, validate SMS/OTP delivery and incident procedures, and obtain current operational data from the responsible authorities. Do not deploy the development in-memory fallback as a public operations system.
+
+---
+
+## Team profiles and member-photo storage
+
+The existing startup migration idempotently creates `team_members` and `team_demo_seed_state`; it preserves existing rows and never seeds demo profiles in production. Existing PostgreSQL installations apply this additive migration on the next application start. Back up the database before upgrading and verify that the new tables and index exist before using team management.
+
+Admin access to the team API is limited server-side to `SUPER_ADMIN`, `ADMIN`, and `CONTENT_ADMIN`. Public clients can list only published members and retrieve only their published photos. Draft photos are served through an authenticated admin endpoint. Image uploads accept only structurally checked JPEG, PNG, or WebP files up to 5 MB; files get random server-generated names and are not served from a static directory. Admins must explicitly attest that the subject/organization granted permission before each photo upload; publishing a real member also requires this server-recorded confirmation. Demo silhouettes are exempt. Deletion and replacement attempt to remove prior files and return a warning if cleanup fails.
+
+In production, set `TEAM_IMAGE_DIR` to a dedicated persistent volume path writable by the application user, for example `/var/lib/deo-chhath-seva/team-images`. Include this volume in encrypted backup and restore procedures. If storage is not configured in production, photo uploads fail closed. The app does not currently use cloud object storage, so multi-instance deployments must provide shared durable storage before enabling team-photo changes.
+
+Five fictional demo profiles can be inserted once in a development database only:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:DEMO_TEAM_SEED = 'true'
+npm run dev
+```
+
+The seed is idempotent and tracked separately so deleting a sample profile does not cause it to reappear on a later restart. These names and silhouette images are not real Foundation members. Never enable this setting in production. The public team page displays a notice whenever demo records are published.
+
+The migration is additive. To roll back application code while preserving data, deploy the previous application version and leave the new tables in place. To remove the feature data entirely, first export/backup the team rows and photo volume, stop all writers, and obtain database-owner approval before dropping the tables and deleting the photo directory. No rollback or production database operation was performed as part of this change.
 
 ---
 
@@ -137,6 +203,12 @@ SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'facilities';
 ---
 
 ## 4. Production Deployment Methods
+
+### Native Android App
+
+The Android project in `android/` wraps the Vite web build with Capacitor. Deploy the API on HTTPS first, then create an untracked local `.env.local` containing `VITE_API_BASE_URL=https://<api-host>` (origin only; do not include `/api`). Set the backend's comma-separated `CORS_ORIGIN` to allow `https://localhost` (the Capacitor WebView origin) and any separately hosted web app origins. No production API hostname is embedded in source.
+
+Install Android Studio and the Android SDK, then run `npm run android:sync` and `npm run android:open`. For a local debug package on Windows, run `.\android\gradlew.bat -p android assembleDebug`; the APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Debug APKs are for testing only. Generate a signed AAB/APK in Android Studio for release and protect the signing key outside source control. Confirm `applicationId` (`org.nextgendevbhoomi.deochhathseva`) before publishing because changing it later creates a different app listing.
 
 ### Option A: Containerized Deployment (Docker / Google Cloud Run / AWS ECS)
 
@@ -232,20 +304,20 @@ SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'facilities';
    sudo systemctl status deo-chhath
    ```
 
-5. **Nginx Reverse Proxy Configuration (`/etc/nginx/sites-available/deochhath`)**:
+5. **Nginx Reverse Proxy Configuration (`/etc/nginx/sites-available/deo-chhath-seva`)**:
    ```nginx
    server {
        listen 80;
-       server_name deochhathseva.org www.deochhathseva.org;
+       server_name seva.nextgendevbhoomi.org;
        return 301 https://$host$request_uri;
    }
 
    server {
        listen 443 ssl http2;
-       server_name deochhathseva.org www.deochhathseva.org;
+       server_name seva.nextgendevbhoomi.org;
 
-       ssl_certificate /etc/letsencrypt/live/deochhathseva.org/fullchain.pem;
-       ssl_certificate_key /etc/letsencrypt/live/deochhathseva.org/privkey.pem;
+       ssl_certificate /etc/letsencrypt/live/seva.nextgendevbhoomi.org/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/seva.nextgendevbhoomi.org/privkey.pem;
 
        # Gzip compression for fast mobile loading
        gzip on;
@@ -275,7 +347,7 @@ Verify deployment integrity using built-in health endpoints:
 
 1. **System Health Endpoint**:
    ```bash
-   curl -s -f https://deochhathseva.org/api/health | jq .
+   curl -s -f https://seva.nextgendevbhoomi.org/api/health | jq .
    ```
    Expected response:
    ```json
@@ -297,12 +369,12 @@ Verify deployment integrity using built-in health endpoints:
 
 2. **Database Engine Inspection**:
    ```bash
-   curl -s https://deochhathseva.org/api/database/status | jq .
+   curl -s https://seva.nextgendevbhoomi.org/api/database/status | jq .
    ```
 
 3. **Offline Sync Package Validation**:
    ```bash
-   curl -s -I https://deochhathseva.org/api/sync/bundle
+   curl -s -I https://seva.nextgendevbhoomi.org/api/sync/bundle
    ```
    Must return `HTTP/1.1 200 OK` with `Content-Type: application/json`.
 

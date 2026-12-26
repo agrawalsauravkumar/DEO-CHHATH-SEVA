@@ -10,22 +10,19 @@ import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
 import {
   Lock,
   Mail,
-  Shield,
   ArrowLeft,
   KeyRound,
-  CheckCircle2,
   AlertCircle,
   Loader2,
-  Building2,
   Eye,
   EyeOff,
 } from 'lucide-react';
 
 export const AdminLoginScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, goBack } = useApp();
 
-  const [username, setUsername] = useState<string>('admin@nextgendevbhoomi.org');
-  const [password, setPassword] = useState<string>('DeoSeva2026@Admin');
+  const [username, setUsername] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -50,23 +47,12 @@ export const AdminLoginScreen: React.FC = () => {
     }
   };
 
-  const handleQuickFill = (role: 'SUPER' | 'CONTROLLER') => {
-    if (role === 'SUPER') {
-      setUsername('admin@nextgendevbhoomi.org');
-      setPassword('DeoSeva2026@Admin');
-    } else {
-      setUsername('controller@aurangabad.gov.in');
-      setPassword('MelaDeo#2026');
-    }
-    setErrorMessage(null);
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#041E2F] via-[#073B5A] to-[#0B5E8E] text-stone-100 flex flex-col justify-between font-['Mukta',sans-serif] p-4 sm:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-[#041E2F] via-[#073B5A] to-[#075985] text-stone-100 flex flex-col justify-between font-['Noto_Sans_Devanagari','Inter',sans-serif] p-4 sm:p-6">
       {/* Top Header */}
       <div className="max-w-md w-full mx-auto flex items-center justify-between">
         <button
-          onClick={() => navigate('home')}
+          onClick={goBack}
           className="flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-xl border border-white/10 transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -80,14 +66,14 @@ export const AdminLoginScreen: React.FC = () => {
 
       {/* Main Login Card */}
       <div className="max-w-md w-full mx-auto my-auto py-6">
-        <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-2xl text-stone-900 border-2 border-amber-500/40 space-y-5">
+        <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-2xl text-stone-900 border-2 border-[#FFB52E] space-y-5">
           {/* Brand & Organization Title */}
           <div className="text-center space-y-1.5">
             <DeoChhathSevaLogo size={68} className="mx-auto drop-shadow-md" />
             <h1 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
               DEO CHHATH SEVA
             </h1>
-            <p className="text-xs font-black uppercase tracking-wider text-amber-800">
+            <p className="text-xs font-black uppercase tracking-wider text-[#075985]">
               Admin Portal • व्यवस्थापक पोर्टल
             </p>
             <p className="text-[11px] text-stone-500 font-bold">
@@ -115,8 +101,8 @@ export const AdminLoginScreen: React.FC = () => {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin@nextgendevbhoomi.org"
-                  className="w-full bg-stone-50 border border-stone-300 rounded-xl py-2.5 pl-10 pr-3 text-xs font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all"
+                  placeholder="अधिकृत ईमेल / यूज़रनेम"
+                  className="w-full bg-stone-50 border border-[#075985]/30 rounded-xl py-2.5 pl-10 pr-3 text-xs font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-[#F47B20] focus:bg-white transition-all"
                   required
                 />
               </div>
@@ -133,7 +119,7 @@ export const AdminLoginScreen: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-stone-50 border border-stone-300 rounded-xl py-2.5 pl-10 pr-10 text-xs font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all"
+                  className="w-full bg-stone-50 border border-[#075985]/30 rounded-xl py-2.5 pl-10 pr-10 text-xs font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-[#F47B20] focus:bg-white transition-all"
                   required
                 />
                 <button
@@ -149,7 +135,7 @@ export const AdminLoginScreen: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full min-h-[48px] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black text-sm rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all disabled:opacity-50"
+              className="w-full min-h-[52px] border-2 border-[#FFB52E] bg-gradient-to-r from-[#075985] to-[#063B5C] hover:from-[#084B72] hover:to-[#042E46] text-white font-black text-sm rounded-xl shadow-lg shadow-[#075985]/25 flex items-center justify-center gap-2 active:scale-[0.99] transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20]"
             >
               {isLoading ? (
                 <>
@@ -165,29 +151,10 @@ export const AdminLoginScreen: React.FC = () => {
             </button>
           </form>
 
-          {/* Demo Quick Fill Shortcuts (For testing authorized portal) */}
-          <div className="pt-3 border-t border-stone-200/80 space-y-2">
-            <span className="text-[11px] font-bold text-stone-500 block text-center">
-              डेमो परीक्षण क्रेडेंशियल (Demo Accounts):
-            </span>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('SUPER')}
-                className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-800 font-bold text-left active:scale-95 transition-all"
-              >
-                <strong className="block text-amber-900">1. Super Admin</strong>
-                <span className="text-stone-500 text-[10px]">फाउंडेशन हेड</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFill('CONTROLLER')}
-                className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-800 font-bold text-left active:scale-95 transition-all"
-              >
-                <strong className="block text-indigo-900">2. Mela Controller</strong>
-                <span className="text-stone-500 text-[10px]">कंट्रोल रूम</span>
-              </button>
-            </div>
+          <div className="pt-3 border-t border-stone-200/80 text-center">
+            <p className="text-xs leading-relaxed text-stone-600">
+              यह क्षेत्र अधिकृत व्यवस्थापक खातों के लिए है। लॉगिन विवरण संस्था के अधिकृत प्रशासक से प्राप्त करें।
+            </p>
           </div>
         </div>
       </div>

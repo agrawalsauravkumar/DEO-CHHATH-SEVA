@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DEO CHHATH SEVA</string>
+    <string name="title_activity_main">DEO CHHATH SEVA</string>
+    <string name="package_name">org.nextgendevbhoomi.deochhathseva</string>
+    <string name="custom_url_scheme">org.nextgendevbhoomi.deochhathseva</string>
+    <string name="google_maps_key">YOUR_GOOGLE_MAPS_KEY_HERE</string>
+</resources>

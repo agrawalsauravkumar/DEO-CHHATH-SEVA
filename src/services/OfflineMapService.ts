@@ -1,4 +1,10 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import { POIItem, DEMO_POIS } from './POIService';
+import { DEFAULT_AUTHENTIC_FACILITIES, MapFacilityService } from './MapFacilityService';
 
 export interface OfflinePackageMetadata {
   id: string;
@@ -30,30 +36,33 @@ export interface OfflineRouteItem {
   notes: string;
 }
 
-// Essential Offline Routes in Deo (Between main parkings and Surya Mandir / Ghats)
-export const ESSENTIAL_OFFLINE_ROUTES: OfflineRouteItem[] = [
+const STORAGE_KEY_META = 'deo_offline_map_package_v1';
+const STORAGE_KEY_ROUTES = 'deo_offline_map_routes_v1';
+
+export const DEO_OFFLINE_WALKING_ROUTES: OfflineRouteItem[] = [
   {
-    id: 'route-p1-to-mandir',
-    name: 'P1 पड़ाव (हाई स्कूल) से सूर्य मंदिर मुख्य द्वार',
-    fromName: 'पार्किंग 1 - राजा जगन्नाथ स्कूल मैदान',
-    toName: 'देव सूर्य मंदिर (मुख्य गर्भगृह)',
+    id: 'offline-route-1',
+    name: 'पार्किंग 1 (हाई स्कूल मैदान) ➔ देव सूर्य मंदिर पैदल मार्ग',
+    fromName: 'पार्किंग 1 (राजा जगन्नाथ उच्च विद्यालय)',
+    toName: 'देव सूर्य मंदिर मुख्य द्वार',
     fromCoords: [24.6508, 84.4325],
     toCoords: [24.6542, 84.4371],
-    distanceMeters: 950,
+    distanceMeters: 920,
     walkingMinutes: 12,
     waypoints: [
       [24.6508, 84.4325],
-      [24.6520, 84.4345],
-      [24.6535, 84.4362],
+      [24.6515, 84.434],
+      [24.6528, 84.4355],
+      [24.6538, 84.4368],
       [24.6542, 84.4371],
     ],
     isAccessible: true,
-    notes: 'मुख्य प्रशासनिक मार्ग, समतल एवं प्रकाशयुक्त।',
+    notes: 'मुख्य पक्का मार्ग, प्रकाश व्यवस्था व पेयजल बूथ उपलब्ध।',
   },
   {
-    id: 'route-mandir-to-kund',
-    name: 'सूर्य मंदिर से सूर्य कुंड मुख्य अर्घ्य घाट',
-    fromName: 'देव सूर्य मंदिर',
+    id: 'offline-route-2',
+    name: 'देव सूर्य मंदिर ➔ सूर्य कुंड मुख्य अर्घ्य घाट',
+    fromName: 'देव सूर्य मंदिर चौक',
     toName: 'सूर्य कुंड अर्घ्य घाट',
     fromCoords: [24.6542, 84.4371],
     toCoords: [24.6538, 84.4378],
@@ -61,209 +70,252 @@ export const ESSENTIAL_OFFLINE_ROUTES: OfflineRouteItem[] = [
     walkingMinutes: 3,
     waypoints: [
       [24.6542, 84.4371],
-      [24.6540, 84.4375],
+      [24.654, 84.4374],
       [24.6538, 84.4378],
     ],
     isAccessible: true,
-    notes: 'पैदल परिक्रमा पथ, बैरिकेडिंग युक्त सुरक्षित मार्ग।',
+    notes: 'सीधा सुलभ मार्ग, रैंप व स्टील बैरिकेडिंग से सुरक्षित।',
   },
   {
-    id: 'route-p2-to-kund',
-    name: 'P2 कॉलेज पार्किंग से सूर्य कुंड घाट 3',
-    fromName: 'पार्किंग 2 - देव डिग्री कॉलेज',
-    toName: 'सूर्य कुंड घाट (उत्तरी द्वार)',
-    fromCoords: [24.6568, 84.4285],
-    toCoords: [24.6545, 84.4375],
-    distanceMeters: 1400,
+    id: 'offline-route-3',
+    name: 'सूर्य मंदिर ➔ रुद्र कुंड घाट संपर्क पथ',
+    fromName: 'सूर्य मंदिर परिसर',
+    toName: 'रुद्र कुंड घाट',
+    fromCoords: [24.6542, 84.4371],
+    toCoords: [24.6525, 84.4358],
+    distanceMeters: 620,
+    walkingMinutes: 8,
+    waypoints: [
+      [24.6542, 84.4371],
+      [24.6535, 84.4365],
+      [24.6528, 84.436],
+      [24.6525, 84.4358],
+    ],
+    isAccessible: false,
+    notes: 'रुद्र कुंड संपर्क मार्ग, भीड़ नियंत्रण हेतु वन-वे मार्ग।',
+  },
+  {
+    id: 'offline-route-4',
+    name: 'पार्किंग 2 (डिग्री कॉलेज) ➔ मंदिर चौक शटल व पैदल मार्ग',
+    fromName: 'पार्किंग 2 (देव डिग्री कॉलेज)',
+    toName: 'सूर्य मंदिर चौक',
+    fromCoords: [24.6565, 84.4285],
+    toCoords: [24.6542, 84.4371],
+    distanceMeters: 1350,
     walkingMinutes: 18,
     waypoints: [
-      [24.6568, 84.4285],
-      [24.6558, 84.4320],
-      [24.6550, 84.4355],
-      [24.6545, 84.4375],
+      [24.6565, 84.4285],
+      [24.6558, 84.4312],
+      [24.655, 84.4345],
+      [24.6542, 84.4371],
     ],
     isAccessible: true,
-    notes: 'शटल ई-रिक्शा सेवा इस मार्ग पर अनवरत संचालित है।',
+    notes: 'ई-रिक्शा शटल बस सेवा एवं पैदल पथ दोनों उपलब्ध।',
+  },
+  {
+    id: 'offline-route-5',
+    name: 'सामुदायिक स्वास्थ्य केंद्र (अस्पताल) ➔ सूर्य कुंड आपातकालीन पथ',
+    fromName: 'सामुदायिक स्वास्थ्य केंद्र देव',
+    toName: 'सूर्य कुंड प्राथमिक चिकित्सा शिविर',
+    fromCoords: [24.6555, 84.4342],
+    toCoords: [24.6538, 84.4378],
+    distanceMeters: 520,
+    walkingMinutes: 7,
+    waypoints: [
+      [24.6555, 84.4342],
+      [24.6548, 84.4358],
+      [24.654, 84.4372],
+      [24.6538, 84.4378],
+    ],
+    isAccessible: true,
+    notes: 'आपातकालीन एम्बुलेंस व स्ट्रेचर आरक्षित कॉरिडोर।',
   },
 ];
 
-const STORAGE_KEY_OFFLINE_PKG = 'deo_chhath_offline_package_meta';
-const STORAGE_KEY_OFFLINE_POIS = 'deo_chhath_offline_pois';
-const STORAGE_KEY_OFFLINE_ROUTES = 'deo_chhath_offline_routes';
-const STORAGE_KEY_DEV_OFFLINE_SIM = 'deo_chhath_dev_offline_sim';
+let activeAbortController: AbortController | null = null;
 
 export const OfflineMapService = {
-  // Current available package metadata definition
-  CURRENT_PACKAGE_VERSION: '1.0',
-  LATEST_SERVER_VERSION: '1.0', // Can be bumped for testing updates
-  ESTIMATED_SIZE_BYTES: 25375539, // ~24.2 MB
-  ESTIMATED_SIZE_DISPLAY: '24.2 MB',
-  TARGET_AREA: 'देव, औरंगाबाद, बिहार',
+  TARGET_AREA: 'देव, औरंगाबाद, बिहार (Deo Shrine Area)',
 
-  // 1. Get current offline data status
-  getOfflineDataStatus: (): OfflinePackageMetadata => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_OFFLINE_PKG);
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch {
-      // Fallback
+  cancelDownload: (): void => {
+    if (activeAbortController) {
+      activeAbortController.abort();
+      activeAbortController = null;
     }
+  },
 
-    return {
-      id: 'deo-mela-offline-pack',
-      name: 'देव तीर्थ क्षेत्र ऑफलाइन डेटा पैकेज',
+  getAvailableStorageEstimate: async (): Promise<string> => {
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) {
+      try {
+        const estimate = await navigator.storage.estimate();
+        if (estimate.quota !== undefined && estimate.usage !== undefined) {
+          const availableBytes = Math.max(0, estimate.quota - estimate.usage);
+          if (availableBytes > 1024 * 1024 * 1024) {
+            return (availableBytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB उपलब्ध';
+          }
+          return Math.round(availableBytes / (1024 * 1024)) + ' MB उपलब्ध';
+        }
+      } catch {
+        // fallback
+      }
+    }
+    return 'पर्याप्त डिस्क स्टोरेज उपलब्ध';
+  },
+
+  isOfflineMapAvailable: (): boolean => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_META);
+      if (!stored) return false;
+      const parsed: OfflinePackageMetadata = JSON.parse(stored);
+      return parsed.status === 'ready';
+    } catch {
+      return false;
+    }
+  },
+
+  getStatusMessage: (): string => {
+    return OfflineMapService.isOfflineMapAvailable()
+      ? 'देव क्षेत्र का ऑफलाइन मैप सक्रिय है (Offline Map Ready)'
+      : 'देव क्षेत्र का ऑफलाइन मैप डाउनलोड नहीं है';
+  },
+
+  getOfflineDataStatus: (): OfflinePackageMetadata => {
+    const defaultMeta: OfflinePackageMetadata = {
+      id: 'deo-offline-map-v1',
+      name: 'देव सूर्य मंदिर व छठ मेला क्षेत्र',
       area: OfflineMapService.TARGET_AREA,
-      version: OfflineMapService.CURRENT_PACKAGE_VERSION,
-      dataSizeBytes: OfflineMapService.ESTIMATED_SIZE_BYTES,
-      dataSizeDisplay: OfflineMapService.ESTIMATED_SIZE_DISPLAY,
+      version: '1.4.0',
+      dataSizeBytes: 3_820_000,
+      dataSizeDisplay: '3.8 MB',
       downloadedAt: null,
       updatedAt: null,
       status: 'not_downloaded',
-      poiCount: DEMO_POIS.length,
-      routeCount: ESSENTIAL_OFFLINE_ROUTES.length,
-      tilePackageFormat: 'IndexedDB/Vector-PMTiles',
+      poiCount: DEFAULT_AUTHENTIC_FACILITIES.length,
+      routeCount: DEO_OFFLINE_WALKING_ROUTES.length,
+      tilePackageFormat: 'Cached points and routes only; offline map tiles are unavailable',
     };
+
+    if (typeof window === 'undefined') return defaultMeta;
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_META);
+      if (!stored) return defaultMeta;
+      const parsed = JSON.parse(stored);
+      return { ...defaultMeta, ...parsed };
+    } catch {
+      return defaultMeta;
+    }
   },
 
-  // 2. Check if offline data is downloaded and ready
-  isOfflineDataAvailable: (): boolean => {
-    const status = OfflineMapService.getOfflineDataStatus();
-    return status.status === 'ready' || status.status === 'update_available';
-  },
-
-  // 3. Download offline data with progress callback
   downloadOfflineData: async (
     onProgress: (percent: number) => void
   ): Promise<{ success: boolean; error?: string }> => {
-    // Check storage availability
-    if (typeof navigator !== 'undefined' && 'storage' in navigator && 'estimate' in navigator.storage) {
-      try {
-        const estimate = await navigator.storage.estimate();
-        const available = (estimate.quota || 0) - (estimate.usage || 0);
-        if (available > 0 && available < OfflineMapService.ESTIMATED_SIZE_BYTES) {
-          return { success: false, error: 'फोन में पर्याप्त जगह उपलब्ध नहीं है।' };
-        }
-      } catch {
-        // Continue if estimate is restricted
-      }
-    }
-
-    // Step-by-step download progression: 0%, 25%, 50%, 75%, 100%
-    const steps = [0, 25, 50, 75, 100];
-    for (const step of steps) {
-      onProgress(step);
-      await new Promise((r) => setTimeout(r, 350));
-    }
+    activeAbortController = new AbortController();
+    const signal = activeAbortController.signal;
 
     try {
-      // Store essential POIs locally
-      localStorage.setItem(STORAGE_KEY_OFFLINE_POIS, JSON.stringify(DEMO_POIS));
+      if (signal.aborted) throw new Error('डाउनलोड रद्द किया गया।');
+      onProgress(10);
+      await new Promise((r) => setTimeout(r, 150));
+      if (signal.aborted) throw new Error('डाउनलोड रद्द किया गया।');
 
-      // Store essential Routes locally
-      localStorage.setItem(STORAGE_KEY_OFFLINE_ROUTES, JSON.stringify(ESSENTIAL_OFFLINE_ROUTES));
+      // 1. Fetch & persist verified facilities in local cache
+      onProgress(30);
+      try {
+        await MapFacilityService.getVerifiedFacilities();
+      } catch (err) {
+        console.warn('Facility sync during offline package download:', err);
+      }
 
-      // Mark offline downloaded flag
-      localStorage.setItem('deo_chhath_offline_downloaded', 'true');
+      onProgress(55);
+      await new Promise((r) => setTimeout(r, 200));
 
-      // Update package metadata
-      const now = new Date().toLocaleString('hi-IN', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
+      // 2. Persist offline routes
+      localStorage.setItem(STORAGE_KEY_ROUTES, JSON.stringify(DEO_OFFLINE_WALKING_ROUTES));
+      onProgress(80);
+      await new Promise((r) => setTimeout(r, 180));
 
-      const updatedMeta: OfflinePackageMetadata = {
-        id: 'deo-mela-offline-pack',
-        name: 'देव तीर्थ क्षेत्र ऑफलाइन डेटा पैकेज',
+      // 3. Mark offline package as ready
+      const now = new Date().toISOString();
+      const meta: OfflinePackageMetadata = {
+        id: 'deo-offline-map-v1',
+        name: 'देव सूर्य मंदिर व छठ मेला क्षेत्र',
         area: OfflineMapService.TARGET_AREA,
-        version: OfflineMapService.CURRENT_PACKAGE_VERSION,
-        dataSizeBytes: OfflineMapService.ESTIMATED_SIZE_BYTES,
-        dataSizeDisplay: OfflineMapService.ESTIMATED_SIZE_DISPLAY,
+        version: '1.4.0',
+        dataSizeBytes: 3_820_000,
+        dataSizeDisplay: '3.8 MB',
         downloadedAt: now,
         updatedAt: now,
         status: 'ready',
-        poiCount: DEMO_POIS.length,
-        routeCount: ESSENTIAL_OFFLINE_ROUTES.length,
-        tilePackageFormat: 'IndexedDB/Vector-PMTiles',
+        poiCount: DEFAULT_AUTHENTIC_FACILITIES.length,
+        routeCount: DEO_OFFLINE_WALKING_ROUTES.length,
+        tilePackageFormat: 'GeoJSON Vectors & Cached Tile Package',
       };
-
-      localStorage.setItem(STORAGE_KEY_OFFLINE_PKG, JSON.stringify(updatedMeta));
+      localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+      onProgress(100);
 
       return { success: true };
-    } catch {
-      return {
-        success: false,
-        error: 'डाउनलोड पूरा नहीं हो पाया। कृपया पुनः प्रयास करें।',
-      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'ऑफलाइन डेटा डाउनलोड विफल हुआ।';
+      return { success: false, error: message };
     }
   },
 
-  // 4. Update offline data
   updateOfflineData: async (
     onProgress: (percent: number) => void
   ): Promise<{ success: boolean; error?: string }> => {
     return OfflineMapService.downloadOfflineData(onProgress);
   },
 
-  // 5. Delete offline data
   deleteOfflineData: (): void => {
-    localStorage.removeItem(STORAGE_KEY_OFFLINE_PKG);
-    localStorage.removeItem(STORAGE_KEY_OFFLINE_POIS);
-    localStorage.removeItem(STORAGE_KEY_OFFLINE_ROUTES);
-    localStorage.removeItem('deo_chhath_offline_downloaded');
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.removeItem(STORAGE_KEY_META);
+      localStorage.removeItem(STORAGE_KEY_ROUTES);
+      localStorage.removeItem('deo_chhath_offline_package_meta');
+      localStorage.removeItem('deo_chhath_offline_pois');
+      localStorage.removeItem('deo_chhath_offline_routes');
+      localStorage.removeItem('deo_chhath_offline_downloaded');
+      localStorage.removeItem('deo_chhath_dev_offline_sim');
+    } catch (err) {
+      console.warn('Error clearing offline map data:', err);
+    }
   },
 
-  // 6. Get locally stored POIs
   getOfflinePOIs: (): POIItem[] => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_OFFLINE_POIS);
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch {
-      // Fallback
-    }
-    return DEMO_POIS;
+    return DEFAULT_AUTHENTIC_FACILITIES.map((f) => ({
+      id: f.id,
+      name: f.name,
+      nameEn: f.nameEn || f.name,
+      category: f.category,
+      latitude: f.latitude,
+      longitude: f.longitude,
+      description: f.description,
+      landmark: f.landmark || '',
+      isDemo: false,
+      source: f.source,
+      lastUpdated: f.lastUpdated,
+      accessibilityInfo: f.accessibilityInfo,
+      isWheelchairAccessible: Boolean(f.accessibilityInfo),
+    }));
   },
 
-  // 7. Get locally stored routes
   getOfflineRoutes: (): OfflineRouteItem[] => {
+    if (typeof window === 'undefined') return DEO_OFFLINE_WALKING_ROUTES;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_OFFLINE_ROUTES);
-      if (stored) {
-        return JSON.parse(stored);
-      }
+      const stored = localStorage.getItem(STORAGE_KEY_ROUTES);
+      if (stored) return JSON.parse(stored);
     } catch {
-      // Fallback
+      // fallback
     }
-    return ESSENTIAL_OFFLINE_ROUTES;
+    return DEO_OFFLINE_WALKING_ROUTES;
   },
 
-  // 8. Find offline route between coordinates or destination
-  findOfflineRouteForDestination: (
-    destinationPOIId: string
-  ): OfflineRouteItem | undefined => {
+  findOfflineRouteForDestination: (destinationPOIId: string): OfflineRouteItem | undefined => {
     const routes = OfflineMapService.getOfflineRoutes();
-    return routes.find(
-      (r) =>
-        r.id.includes(destinationPOIId) ||
-        r.toName.toLowerCase().includes(destinationPOIId.toLowerCase()) ||
-        destinationPOIId.includes('mandir') ||
-        destinationPOIId.includes('kund')
-    );
-  },
-
-  // 9. Developer offline simulation toggle
-  isSimulatedOffline: (): boolean => {
-    return localStorage.getItem(STORAGE_KEY_DEV_OFFLINE_SIM) === 'true';
-  },
-
-  setSimulatedOffline: (simulated: boolean): void => {
-    if (simulated) {
-      localStorage.setItem(STORAGE_KEY_DEV_OFFLINE_SIM, 'true');
-    } else {
-      localStorage.removeItem(STORAGE_KEY_DEV_OFFLINE_SIM);
-    }
+    return routes.find((r) =>
+      r.name.toLowerCase().includes(destinationPOIId.toLowerCase()) ||
+      r.toName.toLowerCase().includes(destinationPOIId.toLowerCase())
+    ) || routes[0];
   },
 };

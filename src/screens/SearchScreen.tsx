@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { DEO_LOCATIONS } from '../data/deoData';
-import { OfflineMapService } from '../services/OfflineMapService';
-import { LocationItem, LocationCategory } from '../types';
+import { LocationItem, LocationCategory, MapFacility } from '../types';
+import { MapFacilityService } from '../services/MapFacilityService';
 import {
   ArrowLeft,
   Search,
@@ -17,30 +16,54 @@ export const SearchScreen: React.FC = () => {
   const { setSelectedMapItem, navigate, goBack, isOnline } = useApp();
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [sourceLocations, setSourceLocations] = useState<LocationItem[]>([]);
+  const [facilityStatus, setFacilityStatus] = useState<'loading' | 'loaded' | 'unavailable' | 'error'>('loading');
+  const [facilityCacheTimestamp, setFacilityCacheTimestamp] = useState<number | null>(null);
 
-  // Use locally stored POIs when offline
-  const sourceLocations: LocationItem[] = isOnline
-    ? DEO_LOCATIONS
-    : (OfflineMapService.getOfflinePOIs().map((poi) => ({
-        id: poi.id,
-        name: poi.name,
-        nameEn: poi.nameEn,
-        category:
-          poi.category === 'RELIGIOUS'
-            ? 'temple'
-            : (poi.category.toLowerCase() as any),
-        distance: 'दूरी उपलब्ध',
-        walkingTime: 'पैदल मार्ग',
-        description: poi.description,
-        landmark: poi.landmark,
-        latitude: poi.latitude,
-        longitude: poi.longitude,
-        status: poi.status,
-        isDemo: poi.isDemo,
-        x: 50,
-        y: 50,
-        isWheelchairAccessible: poi.isWheelchairAccessible,
-      })) as LocationItem[]);
+  useEffect(() => {
+    const controller = new AbortController();
+    MapFacilityService.getVerifiedFacilities(controller.signal)
+      .then((result) => {
+        setSourceLocations(result.facilities.map(toLocationItem));
+        setFacilityCacheTimestamp(result.source === 'CACHE' ? result.syncedAt ?? null : null);
+        setFacilityStatus(result.facilities.length ? 'loaded' : 'unavailable');
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.error('Verified destination search data could not be loaded:', error);
+        setFacilityStatus('error');
+      });
+    return () => controller.abort();
+  }, [isOnline]);
+
+  function toLocationItem(facility: MapFacility): LocationItem {
+    const idAndName = `${facility.id} ${facility.name} ${facility.nameEn || ''}`.toLowerCase();
+    const mappedCategory: LocationCategory =
+      facility.category === 'RELIGIOUS'
+        ? /kund|कुंड|घाट|ghat/.test(idAndName)
+          ? 'kund'
+          : 'temple'
+        : (['PARKING', 'MEDICAL', 'TOILET', 'WATER', 'HELP', 'SHUTTLE'].includes(facility.category)
+            ? (facility.category.toLowerCase() as LocationCategory)
+            : 'other');
+
+    return {
+      id: facility.id,
+      name: facility.name,
+      nameEn: facility.nameEn || facility.name,
+      category: mappedCategory,
+      distance: 'रूट सेवा उपलब्ध नहीं',
+      walkingTime: 'रूट सेवा उपलब्ध नहीं',
+      description: facility.description,
+      landmark: facility.landmark || '',
+      latitude: facility.latitude,
+      longitude: facility.longitude,
+      isDemo: false,
+      x: 50,
+      y: 50,
+      isWheelchairAccessible: Boolean(facility.accessibilityInfo),
+    };
+  }
 
   // Popular category items requested in the prompt
   const popularCategories: {
@@ -125,10 +148,10 @@ export const SearchScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       {/* Top Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-stone-200 px-4 py-3 shadow-xs">
-        <div className="max-w-lg mx-auto flex items-center justify-between min-h-[44px]">
+        <div className="max-w-3xl sm:max-w-4xl mx-auto flex items-center justify-between min-h-[44px]">
           <button
             onClick={goBack}
             aria-label="वापस जाएं"
@@ -145,10 +168,10 @@ export const SearchScreen: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Large Search Box */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-black uppercase tracking-wider text-stone-600">
+          <label htmlFor="destination-search" className="block text-xs font-black uppercase tracking-wider text-stone-600">
             🔍 कहाँ जाना है?
           </label>
           <div className="relative">
@@ -156,11 +179,12 @@ export const SearchScreen: React.FC = () => {
               <Search className="w-5 h-5 text-amber-700" />
             </div>
             <input
+              id="destination-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="जैसे सूर्य मंदिर, छठ घाट, Parking…"
-              className="w-full min-h-[52px] pl-11 pr-11 bg-white border-2 border-stone-300 rounded-2xl text-stone-900 text-base font-semibold focus:outline-none focus:border-[#0B5E8E] focus:ring-2 focus:ring-[#0B5E8E]/20 shadow-xs"
+              className="w-full min-h-[52px] pl-11 pr-11 bg-white border-2 border-stone-300 rounded-2xl text-stone-900 text-base font-semibold focus:outline-none focus:border-[#075985] focus:ring-2 focus:ring-[#075985]/20 shadow-xs"
               autoFocus
             />
             {query && (
@@ -179,7 +203,7 @@ export const SearchScreen: React.FC = () => {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-stone-800 tracking-tight">
-              लोकप्रिय स्थान
+              सेवा श्रेणियाँ
             </h3>
             {activeCategory && (
               <button
@@ -218,27 +242,40 @@ export const SearchScreen: React.FC = () => {
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs font-bold text-stone-500 px-1">
             <span>उपलब्ध स्थल ({filteredLocations.length})</span>
-            <span className="text-[11px] text-amber-800">टच करके नक्शे पर देखें</span>
+            <span className="text-right text-[11px] text-amber-800">
+              {facilityCacheTimestamp
+                ? `सहेजा डेटा • अंतिम सिंक ${new Date(facilityCacheTimestamp).toLocaleString('hi-IN')}`
+                : 'टच करके नक्शे पर देखें'}
+            </span>
           </div>
 
           {filteredLocations.length === 0 ? (
             <div className="bg-white rounded-2xl p-8 text-center border border-stone-200 space-y-2">
-              <span className="text-3xl block">🔍</span>
+              <span className="text-3xl block">{isOnline ? '🔍' : '🟠'}</span>
               <h4 className="text-base font-black text-stone-800">
-                कोई स्थान नहीं मिला
+                {facilityStatus === 'loading'
+                  ? 'सत्यापित स्थान लोड हो रहे हैं…'
+                  : facilityStatus === 'error'
+                    ? 'स्थान खोज सेवा उपलब्ध नहीं है'
+                    : !isOnline && !sourceLocations.length
+                    ? 'ऑफलाइन — सहेजा सत्यापित स्थान डेटा उपलब्ध नहीं है'
+                      : query
+                        ? 'कोई सत्यापित स्थान नहीं मिला'
+                        : 'सत्यापित स्थान डेटा उपलब्ध नहीं है'}
               </h4>
               <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                कृपया दूसरा नाम खोजें। (जैसे: सूर्य मंदिर, सूर्य कुंड, पार्किंग, अस्पताल)
+                {facilityStatus === 'error'
+                  ? 'कृपया नेटवर्क जाँचकर पुनः प्रयास करें।'
+                  : 'अधिकृत स्रोत का सत्यापित डेटा मिलने पर ही स्थान दिखेंगे।'}
               </p>
-              <button
-                onClick={() => {
-                  setQuery('');
-                  setActiveCategory(null);
-                }}
-                className="mt-2 px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl"
-              >
-                सभी स्थान दिखाएँ
-              </button>
+              {facilityStatus === 'error' && (
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-2 min-h-[44px] px-4 bg-[#075985] text-white text-sm font-bold rounded-xl"
+                >
+                  फिर से प्रयास करें
+                </button>
+              )}
             </div>
           ) : (
             filteredLocations.map((loc) => (
@@ -248,6 +285,11 @@ export const SearchScreen: React.FC = () => {
                 className="bg-white border border-stone-200/90 hover:border-amber-400 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition-all group"
               >
                 <div className="space-y-1 min-w-0">
+                  {facilityCacheTimestamp && (
+                    <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                      सहेजा गया • लाइव नहीं
+                    </span>
+                  )}
                   <div className="flex items-center gap-2">
                     <span className="text-base shrink-0">
                       {loc.category === 'temple'
@@ -302,7 +344,7 @@ export const SearchScreen: React.FC = () => {
         <div className="bg-stone-100 rounded-xl p-3 border border-stone-200 text-xs text-stone-600 flex items-start gap-2">
           <Info className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
           <p>
-            यह देव तीर्थ क्षेत्र के आधिकारिक पड़ावों की डेमो सूची है। जीपीएस व ऑफलाइन मैप कनेक्ट होने पर लाइव रूट स्वतः उपलब्ध होगा।
+            ये विकल्प केवल अधिकृत स्रोत से मिले सत्यापित स्थल डेटा को छाँटते हैं। डेटा उपलब्ध न होने पर कोई स्थान या लाइव रूट नहीं दिखाया जाएगा।
           </p>
         </div>
       </main>

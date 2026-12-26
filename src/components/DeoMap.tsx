@@ -3,10 +3,11 @@ import '../services/leafletSafePatch';
 import L from 'leaflet';
 import { useApp } from '../context/AppContext';
 import { POIService, POIItem, POICategory, DEO_DEFAULT_CENTER } from '../services/POIService';
+import { MapFacilityService } from '../services/MapFacilityService';
 import { LocationService } from '../services/LocationService';
 import { MapService } from '../services/MapService';
-import { AnnouncementService } from '../services/AnnouncementService';
-import { LocationItem, RouteAlert } from '../types';
+import { OfflineMapService } from '../services/OfflineMapService';
+import { LocationItem, MapFacility } from '../types';
 import {
   ZoomIn,
   ZoomOut,
@@ -14,13 +15,10 @@ import {
   Check,
   Filter,
   X,
-  AlertCircle,
   Loader2,
   RefreshCw,
   WifiOff,
   Info as InfoIcon,
-  ShieldCheck,
-  AlertTriangle,
 } from 'lucide-react';
 
 interface Props {
@@ -43,8 +41,8 @@ export const DeoMap: React.FC<Props> = ({
     setSelectedMapItem,
     deviceLocation,
     locationStatus,
+    locationErrorMessage,
     requestDeviceLocation,
-    offlineMapDownloaded,
     isOnline,
     navigate,
   } = useApp();
@@ -52,17 +50,22 @@ export const DeoMap: React.FC<Props> = ({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const routeAlertsLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
   const userAccuracyCircleRef = useRef<L.Circle | null>(null);
-  const routeLineRef = useRef<L.Polyline | null>(null);
+  const routeLineRef = useRef<L.LayerGroup | L.Polyline | null>(null);
+  const offlineRoutesLayerRef = useRef<L.LayerGroup | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const centerOnNextLocationRef = useRef(false);
+  const previousOnlineRef = useRef(isOnline);
 
-  const [mapLoaded, setMapLoaded] = useState<boolean>(false);
   const [tileError, setTileError] = useState<boolean>(false);
   const [filterMenuOpen, setFilterMenuOpen] = useState<boolean>(false);
   const [infoModalOpen, setInfoModalOpen] = useState<boolean>(false);
-  const [selectedRouteAlert, setSelectedRouteAlert] = useState<RouteAlert | null>(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [facilities, setFacilities] = useState<MapFacility[]>([]);
+  const [facilityLoadStatus, setFacilityLoadStatus] = useState<'loading' | 'loaded' | 'cached' | 'unavailable' | 'error'>('loading');
+  const [facilityCacheTimestamp, setFacilityCacheTimestamp] = useState<number | null>(null);
+  const [facilityReload, setFacilityReload] = useState(0);
 
   // Category filter state
   const [enabledCategories, setEnabledCategories] = useState<Record<POICategory, boolean>>({
@@ -73,41 +76,80 @@ export const DeoMap: React.FC<Props> = ({
     TOILET: true,
     WATER: true,
     HELP: true,
+    POLICE: true,
+    ENTRY_GATE: true,
+    EXIT_GATE: true,
+    PEDESTRIAN: true,
+    VEHICLE: true,
+    RESTRICTED: true,
+    EMERGENCY: true,
+    LOST_FOUND: true,
   });
 
   // Selected POI item
-  const [selectedPOI, setSelectedPOI] = useState<POIItem>(() => {
-    if (selectedMapItem) {
-      // Find matching POI by ID or coordinates
-      const match = POIService.getAllPOIs().find(
-        (p) => p.id === selectedMapItem.id || p.name === selectedMapItem.name
-      );
-      if (match) return match;
-    }
-    return POIService.getAllPOIs()[0];
-  });
+  const verifiedPOIs = useMemo<POIItem[]>(
+    () =>
+      facilities.map((facility) => ({
+        id: facility.id,
+        name: facility.name,
+        nameEn: facility.nameEn || facility.name,
+        category: facility.category,
+        latitude: facility.latitude,
+        longitude: facility.longitude,
+        description: facility.description,
+        landmark: facility.landmark || '',
+        isDemo: false,
+        source: facility.source,
+        lastUpdated: facility.lastUpdated,
+        accessibilityInfo: facility.accessibilityInfo,
+        isWheelchairAccessible: Boolean(facility.accessibilityInfo),
+      })),
+    [facilities]
+  );
+  const [selectedPOI, setSelectedPOI] = useState<POIItem | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setFacilityLoadStatus('loading');
+    MapFacilityService.getVerifiedFacilities(controller.signal)
+      .then((result) => {
+        setFacilities(result.facilities);
+        setFacilityCacheTimestamp(result.source === 'CACHE' ? result.syncedAt ?? null : null);
+        setFacilityLoadStatus(
+          result.facilities.length === 0
+            ? 'unavailable'
+            : result.source === 'CACHE'
+              ? 'cached'
+              : 'loaded'
+        );
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.error('Verified map facilities could not be loaded:', error);
+        setFacilityLoadStatus('error');
+      });
+    return () => controller.abort();
+  }, [facilityReload, isOnline]);
 
   // Sync selectedMapItem changes from outside (e.g., Destination Search selection)
   useEffect(() => {
     if (selectedMapItem) {
-      const match = POIService.getAllPOIs().find(
+      const match = verifiedPOIs.find(
         (p) => p.id === selectedMapItem.id || p.name === selectedMapItem.name
       );
-      if (match) {
-        setSelectedPOI(match);
-        const map = mapInstanceRef.current;
-        if (map && (map as any)._mapPane) {
-          try {
-            map.flyTo([match.latitude, match.longitude], 16, {
-              duration: 0.8,
-            });
-          } catch {
-            // Ignore if in transition
-          }
-        }
+      if (match) setSelectedPOI(match);
+      const map = mapInstanceRef.current;
+      if (
+        !selectedMapItem.isDemo &&
+        selectedMapItem.latitude !== undefined &&
+        selectedMapItem.longitude !== undefined &&
+        map &&
+        (map as any)._mapPane
+      ) {
+        map.flyTo([selectedMapItem.latitude, selectedMapItem.longitude], 16, { duration: 0.8 });
       }
     }
-  }, [selectedMapItem]);
+  }, [selectedMapItem, verifiedPOIs]);
 
   // 1. Initialize Real Leaflet Map
   useEffect(() => {
@@ -132,34 +174,57 @@ export const DeoMap: React.FC<Props> = ({
       attributionControl: true,
     });
 
-    // Add standard OpenStreetMap Tile Layer
-    const tileLayer = L.tileLayer(MapService.OSM_TILE_URL, {
-      maxZoom: 19,
-      attribution: MapService.OSM_ATTRIBUTION,
+    const tileLayer = L.tileLayer(MapService.TILE_URL, {
+      maxZoom: MapService.MAX_ZOOM,
+      minZoom: MapService.MIN_ZOOM,
+      attribution: MapService.ATTRIBUTION,
     });
 
-    tileLayer.on('tileerror', () => {
-      if (!navigator.onLine) {
-        setTileError(true);
-      }
-    });
+    tileLayer.on('tileerror', () => setTileError(true));
 
     tileLayer.on('load', () => {
-      setMapLoaded(true);
       setTileError(false);
     });
 
-    tileLayer.addTo(map);
+    tileLayerRef.current = tileLayer;
+    if (isOnline) {
+      tileLayer.addTo(map);
+    } else {
+      setTileError(true);
+    }
 
     // Layer group for POI markers
     const markersLayer = L.layerGroup().addTo(map);
     markersLayerRef.current = markersLayer;
 
-    // Layer group for Route Alert & Closure markers (Step 16)
-    const routeAlertsLayer = L.layerGroup().addTo(map);
-    routeAlertsLayerRef.current = routeAlertsLayer;
-
     mapInstanceRef.current = map;
+
+    // 1. Setup ResizeObserver for responsive container resizing on mobile
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        if (mapInstanceRef.current && (mapInstanceRef.current as any)._mapPane) {
+          try {
+            mapInstanceRef.current.invalidateSize();
+          } catch {
+            // Container not ready
+          }
+        }
+      });
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
+    const handleWindowResize = () => {
+      if (mapInstanceRef.current && (mapInstanceRef.current as any)._mapPane) {
+        try {
+          mapInstanceRef.current.invalidateSize();
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('resize', handleWindowResize);
+    window.addEventListener('orientationchange', handleWindowResize);
 
     // Invalidate size safely after container settles
     const settleTimer = window.setTimeout(() => {
@@ -174,6 +239,11 @@ export const DeoMap: React.FC<Props> = ({
 
     return () => {
       window.clearTimeout(settleTimer);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
+      window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('orientationchange', handleWindowResize);
       if (mapInstanceRef.current) {
         try {
           map.scrollWheelZoom?.disable();
@@ -187,58 +257,54 @@ export const DeoMap: React.FC<Props> = ({
         }
         mapInstanceRef.current = null;
       }
+      tileLayerRef.current = null;
       if (mapContainerRef.current) {
         delete (mapContainerRef.current as any)._leaflet_id;
       }
     };
   }, []);
 
-  // 1b. Render Active Route Alerts (Road Closures, Diversions, Restrictions - Step 16)
+  // Offline walking routes layer
   useEffect(() => {
-    if (!mapInstanceRef.current || !routeAlertsLayerRef.current) return;
-    const layer = routeAlertsLayerRef.current;
-    layer.clearLayers();
+    if (!mapInstanceRef.current) return;
+    const map = mapInstanceRef.current;
 
-    const activeAlerts = AnnouncementService.getActiveRouteAlerts();
+    if (offlineRoutesLayerRef.current) {
+      map.removeLayer(offlineRoutesLayerRef.current);
+      offlineRoutesLayerRef.current = null;
+    }
 
-    activeAlerts.forEach((alert) => {
-      const icon = MapService.createRouteAlertIcon(alert.type);
-      const marker = L.marker([alert.latitude, alert.longitude], {
-        icon,
-        title: `${alert.title} - ${alert.roadName}`,
-        zIndexOffset: 1500,
-      });
-
-      // Zone restriction circle if radius is specified
-      if (alert.radiusMeters) {
-        L.circle([alert.latitude, alert.longitude], {
-          radius: alert.radiusMeters,
-          color: alert.type === 'ROAD_CLOSURE' ? '#dc2626' : '#d97706',
-          fillColor: alert.type === 'ROAD_CLOSURE' ? '#f87171' : '#fde68a',
-          fillOpacity: 0.18,
-          weight: 2,
+    if (!isOnline && OfflineMapService.isOfflineMapAvailable()) {
+      const offlineLayer = L.layerGroup().addTo(map);
+      const routes = OfflineMapService.getOfflineRoutes();
+      routes.forEach((route) => {
+        const line = L.polyline(route.waypoints, {
+          color: '#F47B20',
+          weight: 4,
           dashArray: '6, 6',
-        }).addTo(layer);
-      }
-
-      marker.on('click', () => {
-        setSelectedRouteAlert(alert);
-        const map = mapInstanceRef.current;
-        if (map && (map as any)._mapPane) {
-          try {
-            map.panTo([alert.latitude, alert.longitude], {
-              animate: true,
-              duration: 0.5,
-            });
-          } catch {
-            // Safe catch
-          }
-        }
+          opacity: 0.85,
+        });
+        line.bindPopup(`<b>${route.name}</b><br/>दूरी: ${route.distanceMeters} मी (${route.walkingMinutes} मिनट)`);
+        line.addTo(offlineLayer);
       });
+      offlineRoutesLayerRef.current = offlineLayer;
+    }
+  }, [isOnline]);
 
-      marker.addTo(layer);
-    });
-  }, [mapLoaded]);
+  useEffect(() => {
+    if (previousOnlineRef.current === isOnline) return;
+    previousOnlineRef.current = isOnline;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (isOnline) {
+      tileLayerRef.current?.addTo(map);
+      tileLayerRef.current?.redraw();
+      map.invalidateSize();
+    } else {
+      tileLayerRef.current?.remove();
+      setTileError(true);
+    }
+  }, [isOnline]);
 
   // 2. Render and Update POI Markers based on active category filters
   useEffect(() => {
@@ -247,7 +313,7 @@ export const DeoMap: React.FC<Props> = ({
     const markersLayer = markersLayerRef.current;
     markersLayer.clearLayers();
 
-    const filteredPOIs = POIService.getPOIsByCategories(enabledCategories);
+    const filteredPOIs = verifiedPOIs.filter((poi) => enabledCategories[poi.category]);
 
     filteredPOIs.forEach((poi) => {
       const isSelected = selectedPOI?.id === poi.id;
@@ -270,14 +336,13 @@ export const DeoMap: React.FC<Props> = ({
             poi.category === 'RELIGIOUS'
               ? 'temple'
               : (poi.category.toLowerCase() as any),
-          distance: 'दूरी उपलब्ध',
-          walkingTime: 'पैदल मार्ग',
+          distance: 'रूट सेवा उपलब्ध नहीं',
+          walkingTime: 'रूट सेवा उपलब्ध नहीं',
           description: poi.description,
           landmark: poi.landmark,
           latitude: poi.latitude,
           longitude: poi.longitude,
-          status: poi.status,
-          isDemo: poi.isDemo,
+          isDemo: false,
           x: 50,
           y: 50,
           isWheelchairAccessible: poi.isWheelchairAccessible,
@@ -299,7 +364,7 @@ export const DeoMap: React.FC<Props> = ({
 
       marker.addTo(markersLayer);
     });
-  }, [enabledCategories, selectedPOI]);
+  }, [enabledCategories, selectedPOI, verifiedPOIs]);
 
   // 3. Render and Update Real Device GPS Marker
   useEffect(() => {
@@ -316,14 +381,14 @@ export const DeoMap: React.FC<Props> = ({
       userAccuracyCircleRef.current = null;
     }
 
-    if (deviceLocation) {
+    if (deviceLocation && (locationStatus === 'success' || locationStatus === 'low-accuracy' || locationStatus === 'loading')) {
       const userLatLng: [number, number] = [deviceLocation.latitude, deviceLocation.longitude];
 
       // Accuracy radius circle
       const accuracyCircle = L.circle(userLatLng, {
-        radius: Math.min(1000, Math.max(15, deviceLocation.accuracy)),
-        color: '#2563eb',
-        fillColor: '#3b82f6',
+        radius: Math.max(1, deviceLocation.accuracy),
+        color: '#075985',
+        fillColor: '#075985',
         fillOpacity: 0.12,
         weight: 1.5,
         dashArray: '4, 4',
@@ -331,17 +396,29 @@ export const DeoMap: React.FC<Props> = ({
 
       // User Icon Marker
       const userMarker = L.marker(userLatLng, {
-        icon: MapService.createUserLocationIcon(),
-        title: 'आप यहाँ हैं (User Location)',
+        icon: MapService.createUserLocationIcon(locationStatus === 'low-accuracy'),
+        title:
+          locationStatus === 'low-accuracy'
+            ? 'आपका अनुमानित डिवाइस स्थान'
+            : 'आप यहाँ हैं (डिवाइस स्थान)',
         zIndexOffset: 2000,
       }).addTo(map);
 
       userMarkerRef.current = userMarker;
       userAccuracyCircleRef.current = accuracyCircle;
+      if (centerOnNextLocationRef.current && (map as any)._mapPane) {
+        const zoom =
+          deviceLocation.accuracy > 400
+            ? Math.max(6, 16 - Math.ceil(Math.log2(deviceLocation.accuracy / 100)))
+            : 16;
+        map.flyTo(userLatLng, zoom, { duration: 0.8 });
+        centerOnNextLocationRef.current = false;
+        setStatusToast(null);
+      }
     }
-  }, [deviceLocation]);
+  }, [deviceLocation, locationStatus]);
 
-  // 4. Render Route Preview Line (straight-line coordinate connector)
+  // 4. Render geometry returned by the configured routing provider.
   useEffect(() => {
     if (!mapInstanceRef.current) return;
     const map = mapInstanceRef.current;
@@ -351,40 +428,57 @@ export const DeoMap: React.FC<Props> = ({
       routeLineRef.current = null;
     }
 
-    if (routeGeometry && routeGeometry.length > 1) {
-      const polyline = L.polyline(routeGeometry, {
-        color: '#2563eb',
-        weight: 5,
-        opacity: 0.9,
+    if (showRouteLine && routeGeometry && routeGeometry.length > 1) {
+      const routeGroup = L.layerGroup();
+
+      // Outer luminous gold border casing
+      const casing = L.polyline(routeGeometry, {
+        color: '#FFD54F',
+        weight: 9,
+        opacity: 0.95,
         lineCap: 'round',
         lineJoin: 'round',
-      }).addTo(map);
+      });
 
-      routeLineRef.current = polyline;
+      // Inner high-visibility deep river blue road core
+      const core = L.polyline(routeGeometry, {
+        color: '#0B5E8E',
+        weight: 5,
+        opacity: 1.0,
+        lineCap: 'round',
+        lineJoin: 'round',
+      });
+
+      // Start Marker (Green beacon)
+      const startMarker = L.circleMarker(routeGeometry[0], {
+        radius: 7,
+        color: '#FFFFFF',
+        fillColor: '#16A34A',
+        fillOpacity: 1,
+        weight: 3,
+      });
+
+      // Destination Marker (Red beacon)
+      const endMarker = L.circleMarker(routeGeometry[routeGeometry.length - 1], {
+        radius: 8,
+        color: '#FFFFFF',
+        fillColor: '#DC2626',
+        fillOpacity: 1,
+        weight: 3,
+      });
+
+      routeGroup.addLayer(casing);
+      routeGroup.addLayer(core);
+      routeGroup.addLayer(startMarker);
+      routeGroup.addLayer(endMarker);
+      routeGroup.addTo(map);
+
+      routeLineRef.current = routeGroup;
 
       const bounds = L.latLngBounds(routeGeometry);
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 17 });
-    } else if (showRouteLine && selectedPOI) {
-      const startLatLng: [number, number] = deviceLocation
-        ? [deviceLocation.latitude, deviceLocation.longitude]
-        : [DEO_DEFAULT_CENTER.latitude, DEO_DEFAULT_CENTER.longitude];
-
-      const destLatLng: [number, number] = [selectedPOI.latitude, selectedPOI.longitude];
-
-      const polyline = L.polyline([startLatLng, destLatLng], {
-        color: '#d97706',
-        weight: 3.5,
-        dashArray: '8, 8',
-        opacity: 0.85,
-      }).addTo(map);
-
-      routeLineRef.current = polyline;
-
-      // Fit map bounds to encompass both points
-      const bounds = L.latLngBounds([startLatLng, destLatLng]);
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 17 });
     }
-  }, [routeGeometry, showRouteLine, selectedPOI, deviceLocation]);
+  }, [routeGeometry, showRouteLine]);
 
   // Handlers for Map Controls
   const handleZoomIn = () => {
@@ -412,23 +506,11 @@ export const DeoMap: React.FC<Props> = ({
   // “📍 मेरा स्थान” Handler
   const handleMyLocationPress = async () => {
     setStatusToast('आपका स्थान खोजा जा रहा है…');
-
+    centerOnNextLocationRef.current = true;
     const success = await requestDeviceLocation();
-    const map = mapInstanceRef.current;
-    if (success && deviceLocation && map && (map as any)._mapPane) {
-      try {
-        map.flyTo(
-          [deviceLocation.latitude, deviceLocation.longitude],
-          16,
-          { duration: 0.8 }
-        );
-      } catch {
-        // Safe catch
-      }
-      setStatusToast('आपका स्थान मिल गया।');
-      setTimeout(() => setStatusToast(null), 3000);
-    } else {
-      setTimeout(() => setStatusToast(null), 4000);
+    if (!success) {
+      centerOnNextLocationRef.current = false;
+      setStatusToast(null);
     }
   };
 
@@ -441,7 +523,7 @@ export const DeoMap: React.FC<Props> = ({
 
   // Calculate distance from live device location to selected POI
   const distanceText = useMemo(() => {
-    if (!deviceLocation) {
+    if (!deviceLocation || !selectedPOI) {
       return 'GPS उपलब्ध होने पर दूरी दिखाई जाएगी।';
     }
     return LocationService.formatDistanceHindi(
@@ -451,6 +533,7 @@ export const DeoMap: React.FC<Props> = ({
   }, [deviceLocation, selectedPOI]);
 
   const handleNavigateClick = () => {
+    if (!selectedPOI) return;
     const locationItem: LocationItem = {
       id: selectedPOI.id,
       name: selectedPOI.name,
@@ -460,10 +543,7 @@ export const DeoMap: React.FC<Props> = ({
           ? 'temple'
           : (selectedPOI.category.toLowerCase() as any),
       distance: distanceText,
-      walkingTime: LocationService.formatWalkingTimeHindi(
-        deviceLocation ? { latitude: deviceLocation.latitude, longitude: deviceLocation.longitude } : null,
-        { latitude: selectedPOI.latitude, longitude: selectedPOI.longitude }
-      ),
+      walkingTime: 'रूट सेवा अभी उपलब्ध नहीं है।',
       description: selectedPOI.description,
       landmark: selectedPOI.landmark,
       latitude: selectedPOI.latitude,
@@ -485,27 +565,22 @@ export const DeoMap: React.FC<Props> = ({
   };
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-stone-300 bg-stone-100 shadow-md flex flex-col font-['Mukta',sans-serif]">
+    <div className="relative w-full rounded-2xl overflow-hidden border border-stone-300 bg-stone-100 shadow-md flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       {/* ============================================================ */}
       {/* TOP FLOATING STRIP: Internet Status & ☰ सुविधाएँ Filter      */}
       {/* ============================================================ */}
       <div className="absolute top-3 left-3 right-3 z-[1000] flex items-center justify-between pointer-events-none">
-        {/* Real Internet / Offline Map Status Indicator */}
+        {/* Internet status is independent of the device GPS status. */}
         <div className="pointer-events-auto bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-stone-300 shadow-sm text-xs font-black flex items-center gap-1.5">
           {isOnline ? (
             <span className="text-emerald-800 flex items-center gap-1">
               <span className="text-sm">🟢</span>
-              <span>Online Map</span>
-            </span>
-          ) : offlineMapDownloaded ? (
-            <span className="text-emerald-800 flex items-center gap-1">
-              <span className="text-sm">🟢</span>
-              <span>Offline Map (सहेजा गया)</span>
+              <span>Online</span>
             </span>
           ) : (
-            <span className="text-stone-700 flex items-center gap-1">
-              <span className="text-sm">⚪</span>
-              <span>Internet उपलब्ध नहीं है</span>
+            <span className="text-amber-800 flex items-center gap-1">
+              <span className="text-sm">🟠</span>
+              <span>Offline</span>
             </span>
           )}
         </div>
@@ -518,6 +593,51 @@ export const DeoMap: React.FC<Props> = ({
           <span>☰ सुविधाएँ</span>
           <Filter className="w-3.5 h-3.5 text-amber-700" />
         </button>
+      </div>
+
+      <div className="absolute top-14 left-3 right-3 z-[980] pointer-events-none space-y-1">
+        <div className="inline-flex rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#063B5C] shadow-sm">
+          मानचित्र क्षेत्र • देव, औरंगाबाद, बिहार
+        </div>
+        <div className="max-w-[calc(100%-3.5rem)] rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-stone-800 shadow-sm">
+          {deviceLocation ? (
+            <>
+              <span>
+                {locationStatus === 'success' || locationStatus === 'low-accuracy'
+                  ? 'वर्तमान GPS स्थान'
+                  : 'अंतिम प्राप्त GPS स्थान'}
+                {' '}• सटीकता ±{deviceLocation.accuracy} मीटर
+              </span>
+              <span className="block text-[10px] text-stone-600">
+                अंतिम अपडेट: {new Date(deviceLocation.timestamp).toLocaleString('hi-IN')}
+                {locationStatus === 'low-accuracy' ? ' • कम सटीकता' : ''}
+              </span>
+              {locationErrorMessage && <span className="block text-rose-800">{locationErrorMessage}</span>}
+            </>
+          ) : locationStatus === 'loading' ? (
+            'डिवाइस GPS स्थान खोजा जा रहा है…'
+          ) : locationErrorMessage ? (
+            <span className="text-rose-800">{locationErrorMessage}</span>
+          ) : (
+            'वर्तमान GPS स्थान उपलब्ध नहीं • देव क्षेत्र का मानचित्र'
+          )}
+        </div>
+        {facilityLoadStatus === 'cached' && (
+          <div className="max-w-[calc(100%-3.5rem)] rounded-lg border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[10px] font-bold text-amber-950 shadow-sm">
+            ऑफलाइन सहेजा सत्यापित डेटा • अंतिम सिंक:{' '}
+            {facilityCacheTimestamp
+              ? new Date(facilityCacheTimestamp).toLocaleString('hi-IN')
+              : 'समय उपलब्ध नहीं'}
+          </div>
+        )}
+        {locationErrorMessage && (
+          <button
+            onClick={() => void requestDeviceLocation()}
+            className="pointer-events-auto min-h-[40px] rounded-lg bg-white px-3 text-xs font-black text-[#075985] shadow-sm"
+          >
+            GPS फिर से प्रयास करें
+          </button>
+        )}
       </div>
 
       {/* Floating Status Toast */}
@@ -550,13 +670,21 @@ export const DeoMap: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 gap-1 text-xs font-bold text-stone-800">
             {[
-              { key: 'RELIGIOUS' as POICategory, label: '☀️ धार्मिक स्थल' },
-              { key: 'PARKING' as POICategory, label: '🅿️ Parking' },
-              { key: 'SHUTTLE' as POICategory, label: '🛺 Shuttle' },
-              { key: 'MEDICAL' as POICategory, label: '🚑 Medical' },
-              { key: 'TOILET' as POICategory, label: '🚻 Toilet' },
-              { key: 'WATER' as POICategory, label: '💧 Water' },
-              { key: 'HELP' as POICategory, label: '🆘 सहायता' },
+              { key: 'RELIGIOUS' as POICategory, label: '☀️ मंदिर व घाट (Ghats)' },
+              { key: 'PARKING' as POICategory, label: '🅿️ पार्किंग (Parking)' },
+              { key: 'HELP' as POICategory, label: '🆘 सहायता केंद्र (Help Desk)' },
+              { key: 'MEDICAL' as POICategory, label: '🚑 अस्पताल व फर्स्ट एड' },
+              { key: 'POLICE' as POICategory, label: '👮 पुलिस व सुरक्षा पोस्ट' },
+              { key: 'TOILET' as POICategory, label: '🚻 सार्वजनिक शौचालय' },
+              { key: 'WATER' as POICategory, label: '💧 शुद्ध पेयजल केंद्र' },
+              { key: 'SHUTTLE' as POICategory, label: '🛺 ई-रिक्शा शटल स्टैंड' },
+              { key: 'ENTRY_GATE' as POICategory, label: '⛩️ मुख्य प्रवेश द्वार' },
+              { key: 'EXIT_GATE' as POICategory, label: '🚪 निकास द्वार' },
+              { key: 'PEDESTRIAN' as POICategory, label: '🚶 केवल पैदल मार्ग' },
+              { key: 'VEHICLE' as POICategory, label: '🚗 अधिकृत वाहन मार्ग' },
+              { key: 'RESTRICTED' as POICategory, label: '⛔ प्रतिबंधित / बंद मार्ग' },
+              { key: 'EMERGENCY' as POICategory, label: '🚨 आपातकालीन निकासी' },
+              { key: 'LOST_FOUND' as POICategory, label: '📢 खोया-पाया केंद्र' },
             ].map((f) => {
               const active = enabledCategories[f.key];
               return (
@@ -589,50 +717,49 @@ export const DeoMap: React.FC<Props> = ({
         {/* Leaflet DOM Node */}
         <div ref={mapContainerRef} className="w-full h-full z-10" />
 
-        {/* Offline / No Package Overlay when offline and not downloaded */}
-        {!isOnline && !offlineMapDownloaded && (
-          <div className="absolute inset-0 z-20 bg-stone-900/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white space-y-3 animate-fade-in">
-            <WifiOff className="w-12 h-12 text-amber-400" />
-            <h4 className="text-lg font-black text-amber-100">
-              ऑफलाइन मैप डेटा अभी उपलब्ध नहीं है।
-            </h4>
-            <p className="text-xs text-stone-300 max-w-xs leading-relaxed">
-              इंटरनेट नेटवर्क उपलब्ध नहीं है। बिना इंटरनेट भी देव का पूरा नक्शा और सुविधाएं देखने के लिए ऑफलाइन पैकेज डाउनलोड करें।
+        {/* Keep the base map unobscured so an actual GPS marker remains visible without tiles. */}
+        {tileError && (
+          <div className="absolute bottom-3 left-3 right-16 z-[950] rounded-xl border border-stone-500 bg-stone-950/90 p-3 text-white shadow-lg">
+            <div className="flex items-center gap-2">
+              <WifiOff className="w-4 h-4 shrink-0 text-amber-400" />
+              <h4 className="text-xs font-black">
+                {isOnline
+                  ? 'ऑनलाइन मैप टाइलें लोड नहीं हो पाईं।'
+                  : OfflineMapService.isOfflineMapAvailable()
+                    ? 'देव ऑफलाइन मैप सक्रिय है'
+                    : 'ऑफलाइन — ऑनलाइन मैप टाइलें अनुपलब्ध'}
+              </h4>
+            </div>
+            <p className="mt-1 text-[11px] text-stone-200">
+              {OfflineMapService.isOfflineMapAvailable()
+                ? 'देव तीर्थ क्षेत्र के सभी सत्यापित घाट, मंदिर, पार्किंग व आपातकालीन केंद्र प्रदर्शित हैं।'
+                : 'GPS बिना इंटरनेट के भी काम करता है। बिना इंटरनेट देखने हेतु ऑफलाइन मैप डाउनलोड करें।'}
             </p>
-            <button
-              onClick={() => navigate('offline-map')}
-              className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-black rounded-xl shadow-lg flex items-center gap-2 transition-all"
-            >
-              <span>ऑफलाइन डेटा डाउनलोड करें</span>
-            </button>
-          </div>
-        )}
-
-        {/* Tile Error Overlay when online but network request fails */}
-        {tileError && isOnline && (
-          <div className="absolute inset-0 z-20 bg-stone-900/80 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
-            <WifiOff className="w-10 h-10 text-amber-400" />
-            <h4 className="text-base font-black">मैप लोड नहीं हो पाया।</h4>
-            <p className="text-xs text-stone-300 max-w-xs">
-              इंटरनेट कनेक्टिविटी धीमी है या अस्थायी रूप से अनुपलब्ध है।
-            </p>
-            <button
-              onClick={() => {
-                setTileError(false);
-                const map = mapInstanceRef.current;
-                if (map && (map as any)._mapPane) {
-                  try {
-                    map.invalidateSize();
-                  } catch {
-                    // Safe catch
-                  }
-                }
-              }}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md active:scale-95"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>फिर से प्रयास करें</span>
-            </button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {isOnline && (
+                <button
+                  onClick={() => {
+                    const map = mapInstanceRef.current;
+                    if (map && (map as any)._mapPane) {
+                      map.invalidateSize();
+                      tileLayerRef.current?.redraw();
+                    }
+                  }}
+                  className="min-h-[40px] px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shadow-md active:scale-95"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>टाइलें फिर से लोड करें</span>
+                </button>
+              )}
+              {!OfflineMapService.isOfflineMapAvailable() && (
+                <button
+                  onClick={() => navigate('offline-map')}
+                  className="min-h-[40px] px-3 bg-[#075985] hover:bg-[#063B5C] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 shadow-md active:scale-95"
+                >
+                  <span>ऑफलाइन मैप डाउनलोड करें</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -658,7 +785,7 @@ export const DeoMap: React.FC<Props> = ({
             onClick={handleMyLocationPress}
             aria-label="मेरा स्थान"
             disabled={locationStatus === 'loading'}
-            className="min-h-[46px] px-3.5 rounded-2xl bg-white shadow-lg flex items-center justify-center gap-1.5 text-blue-700 hover:bg-stone-50 active:scale-95 border border-stone-300 text-xs font-black transition-all"
+            className="min-h-[46px] px-3.5 rounded-2xl bg-white shadow-lg flex items-center justify-center gap-1.5 text-[#075985] hover:bg-stone-50 active:scale-95 border border-stone-300 text-xs font-black transition-all"
             title="मेरा स्थान दिखाएँ"
           >
             {locationStatus === 'loading' ? (
@@ -692,6 +819,9 @@ export const DeoMap: React.FC<Props> = ({
               <p className="text-xs text-stone-500 line-clamp-1">
                 {selectedPOI.description}
               </p>
+              <p className="text-[11px] font-semibold text-emerald-800">
+                सत्यापित • स्रोत: {selectedPOI.source} • अपडेट: {selectedPOI.lastUpdated}
+              </p>
               <div className="text-xs text-amber-800 font-bold pt-0.5">
                 <span>दूरी: </span>
                 <span className="text-stone-700 font-semibold">{distanceText}</span>
@@ -703,7 +833,7 @@ export const DeoMap: React.FC<Props> = ({
           <div className="flex items-center gap-2 pt-1">
             <button
               onClick={handleNavigateClick}
-              className="flex-1 min-h-[48px] bg-gradient-to-r from-[#0B5E8E] to-[#123052] hover:from-[#08182B] hover:to-[#0B5E8E] active:scale-95 text-white font-black text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all border border-[#0B5E8E]/40"
+              className="flex-1 min-h-[48px] bg-gradient-to-r from-[#075985] to-[#123052] hover:from-[#08182B] hover:to-[#075985] active:scale-95 text-white font-black text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all border border-[#075985]/40"
             >
               <Navigation className="w-4 h-4 fill-white" />
               <span>🧭 रास्ता दिखाएँ</span>
@@ -718,6 +848,39 @@ export const DeoMap: React.FC<Props> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {!selectedPOI && (
+        <section className="border-t border-stone-200 bg-white p-4 text-sm text-stone-700" aria-live="polite">
+          <h3 className="font-black text-[#063B5C]">
+            {facilityLoadStatus === 'loading'
+              ? 'सत्यापित सुविधाएँ लोड हो रही हैं…'
+              : facilityLoadStatus === 'error'
+                ? 'सुविधा डेटा लोड नहीं हो पाया'
+                : facilityLoadStatus === 'cached'
+                  ? 'ऑफ़लाइन सहेजा सत्यापित सुविधा डेटा'
+                  : 'सत्यापित सुविधा डेटा उपलब्ध नहीं है'}
+          </h3>
+          <p className="mt-1 text-xs">
+            {facilityLoadStatus === 'error'
+              ? 'कनेक्शन जाँचें और फिर से प्रयास करें।'
+              : facilityLoadStatus === 'cached'
+                ? `यह लाइव डेटा नहीं है। अंतिम सफल सिंक: ${
+                    facilityCacheTimestamp
+                      ? new Date(facilityCacheTimestamp).toLocaleString('hi-IN')
+                      : 'समय उपलब्ध नहीं'
+                  }`
+                : 'अधिकृत डेटा स्रोत से सत्यापित स्थान मिलने पर ही मैप पर दिखेंगे।'}
+          </p>
+          {facilityLoadStatus === 'error' && (
+            <button
+              onClick={() => setFacilityReload((count) => count + 1)}
+              className="mt-3 min-h-[44px] rounded-xl bg-[#075985] px-4 text-sm font-bold text-white"
+            >
+              सुविधाएँ फिर से लोड करें
+            </button>
+          )}
+        </section>
       )}
 
       {/* ℹ️ POI Details Modal */}
@@ -744,18 +907,17 @@ export const DeoMap: React.FC<Props> = ({
               <p>
                 <strong>लैंडमार्क:</strong> {selectedPOI.landmark}
               </p>
-              <p>
-                <strong>स्थिति:</strong> <span className="text-emerald-700 font-bold">✓ सक्रिय सेवा (Active)</span>
-              </p>
+              <p><strong>सत्यापन स्रोत:</strong> {selectedPOI.source}</p>
+              <p><strong>अंतिम अपडेट:</strong> {selectedPOI.lastUpdated}</p>
               <p>
                 <strong>सीधी दूरी:</strong> {distanceText}
               </p>
               <p className="bg-stone-50 p-2 rounded-lg border border-stone-200 text-stone-600">
                 {selectedPOI.description}
               </p>
-              {selectedPOI.isWheelchairAccessible && (
+              {selectedPOI.accessibilityInfo && (
                 <p className="text-emerald-700 font-bold">
-                  ✓ वरिष्ठ नागरिक एवं दिव्यांग अनुकूल प्रवेश
+                  {selectedPOI.accessibilityInfo}
                 </p>
               )}
             </div>
@@ -765,7 +927,7 @@ export const DeoMap: React.FC<Props> = ({
                 setInfoModalOpen(false);
                 handleNavigateClick();
               }}
-              className="w-full min-h-[44px] bg-gradient-to-r from-[#FF8C42] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white font-bold text-xs rounded-xl shadow-xs"
+              className="w-full min-h-[44px] bg-gradient-to-r from-[#F47B20] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white font-bold text-xs rounded-xl shadow-xs"
             >
               🧭 यहाँ का रास्ता दिखाएँ
             </button>
@@ -773,114 +935,6 @@ export const DeoMap: React.FC<Props> = ({
         </div>
       )}
 
-      {/* ⚠️ Route Alert / Road Closure Details Modal (Requirement 6) */}
-      {selectedRouteAlert && (
-        <div className="fixed inset-0 z-[1060] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl border-2 border-amber-400">
-            <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-black">
-                  <span className="text-lg">
-                    {selectedRouteAlert.type === 'ROAD_CLOSURE' ? '🚧' : '⚠️'}
-                  </span>
-                  <span
-                    className={`uppercase px-2 py-0.5 rounded-full text-[10px] ${
-                      selectedRouteAlert.type === 'ROAD_CLOSURE'
-                        ? 'bg-rose-100 text-rose-800'
-                        : 'bg-amber-100 text-amber-900'
-                    }`}
-                  >
-                    {selectedRouteAlert.type === 'ROAD_CLOSURE'
-                      ? 'सड़क बंद (Road Closure)'
-                      : 'मार्ग डायवर्जन (Route Diversion)'}
-                  </span>
-                </div>
-                <h4 className="text-base font-black text-stone-900 leading-snug">
-                  {selectedRouteAlert.title}
-                </h4>
-              </div>
-              <button
-                onClick={() => setSelectedRouteAlert(null)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Verified Official Badge */}
-            {selectedRouteAlert.isVerified && (
-              <div className="bg-emerald-50 border border-emerald-300 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-900">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>✅ VERIFIED OFFICIAL • जिला प्रशासन आदेश</span>
-              </div>
-            )}
-
-            <div className="text-xs text-stone-700 space-y-2 bg-stone-50 p-3 rounded-2xl border border-stone-100">
-              <p>
-                <strong className="text-stone-900">मार्ग का नाम:</strong> {selectedRouteAlert.roadName}
-              </p>
-              <p>
-                <strong className="text-stone-900">प्रभावित क्षेत्र:</strong> {selectedRouteAlert.affectedArea}
-              </p>
-              <p>
-                <strong className="text-stone-900">कारण:</strong> {selectedRouteAlert.reason}
-              </p>
-              <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1 border-t border-stone-200">
-                <span>समय: {selectedRouteAlert.startTime} - {selectedRouteAlert.endTime || 'आदेश तक'}</span>
-                <span>अपडेट: {selectedRouteAlert.lastUpdated}</span>
-              </div>
-            </div>
-
-            {/* Alternative Route advice */}
-            {selectedRouteAlert.alternativeRouteAvailable && selectedRouteAlert.alternativeRouteAdvice && (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-950 space-y-1">
-                <span className="font-bold flex items-center gap-1 text-emerald-900">
-                  <span>↪️</span>
-                  <span>वैकल्पिक मार्ग सुझाव:</span>
-                </span>
-                <p className="text-[11px] font-medium leading-relaxed">
-                  {selectedRouteAlert.alternativeRouteAdvice}
-                </p>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="space-y-2 pt-1">
-              {selectedRouteAlert.alternativeRouteAvailable && (
-                <button
-                  onClick={() => {
-                    const alert = selectedRouteAlert;
-                    setSelectedRouteAlert(null);
-                    // Point map to bypass / alternative route
-                    const map = mapInstanceRef.current;
-                    if (map && (map as any)._mapPane) {
-                      try {
-                        map.flyTo([alert.latitude + 0.003, alert.longitude + 0.003], 16, {
-                          duration: 0.8,
-                        });
-                      } catch {
-                        // Safe catch
-                      }
-                    }
-                    setStatusToast('वैकल्पिक बाईपास मार्ग पर फोकस किया गया।');
-                  }}
-                  className="w-full min-h-[44px] bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-                >
-                  <span>↪️</span>
-                  <span>वैकल्पिक रास्ता देखें</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setSelectedRouteAlert(null)}
-                className="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl border border-stone-200"
-              >
-                बंद करें
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

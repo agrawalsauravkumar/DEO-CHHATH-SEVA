@@ -26,6 +26,7 @@ export type ScreenId =
   | 'senior-mode'
   | 'announcements'
   | 'about'
+  | 'team'
   | 'settings'
   | 'more'
   | 'login'
@@ -33,6 +34,13 @@ export type ScreenId =
   | 'session-expired'
   | 'offline'
   | 'error'
+  | 'chhath-katha'
+  | 'prasad-camps'
+  | 'live-darshan'
+  | 'surya-stotra'
+  | 'sankalp'
+  | 'accommodation'
+  | 'puja-samagri'
   | 'admin-login'
   | 'admin-dashboard';
 
@@ -54,7 +62,6 @@ export interface DeviceCoordinates {
   longitude: number;
   accuracy: number;
   timestamp: number;
-  isSimulated?: boolean;
 }
 
 export type GeolocationStatus =
@@ -186,7 +193,15 @@ export type FacilityCategory =
   | 'WATER'
   | 'PARKING'
   | 'HELP'
-  | 'RELIGIOUS';
+  | 'RELIGIOUS'
+  | 'POLICE'
+  | 'ENTRY_GATE'
+  | 'EXIT_GATE'
+  | 'PEDESTRIAN'
+  | 'VEHICLE'
+  | 'RESTRICTED'
+  | 'EMERGENCY'
+  | 'LOST_FOUND';
 
 export type FacilitySource = 'ADMIN_VERIFIED' | 'DISTRICT_ADMINISTRATION' | 'DEMO_DATA';
 
@@ -211,6 +226,21 @@ export interface Facility {
   medicalSubType?: 'FIRST_AID' | 'HOSPITAL' | 'AMBULANCE_POINT' | 'MEDICAL_CAMP';
   toiletGender?: 'MALE' | 'FEMALE' | 'ALL' | 'ACCESSIBLE';
   waterType?: 'DRINKING_WATER' | 'WATER_TANKER' | 'SEVA_CAMP';
+}
+
+export interface MapFacility {
+  id: string;
+  name: string;
+  nameEn?: string;
+  category: FacilityCategory;
+  latitude: number;
+  longitude: number;
+  description: string;
+  landmark?: string;
+  accessibilityInfo?: string;
+  verificationStatus: 'VERIFIED' | 'UNVERIFIED' | 'DEMO';
+  lastUpdated: string;
+  source: string;
 }
 
 export interface ShuttlePoint {
@@ -340,8 +370,8 @@ export interface HelpRequest {
   id: string;
   type: string;
   description: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   userName?: string;
   userPhone?: string;
   status: HelpRequestStatus;
@@ -596,6 +626,7 @@ export interface OfficialAnnouncement {
   isVerifiedOfficial: boolean; // Only admin-approved official content
   publishedTime: string;
   lastUpdatedTime: string;
+  expiresAt?: string;
   source: string;              // e.g. "जिला प्रशासन औरंगाबाद / मेला नियंत्रण कक्ष"
   badgeText?: string;
   routeAlert?: RouteAlert;     // Attached route closure / diversion info
@@ -613,8 +644,8 @@ export interface OfficialAnnouncement {
 // ==========================================
 export type AdminRole =
   | 'SUPER_ADMIN'
+  | 'ADMIN'
   | 'CONTENT_ADMIN'
-  | 'VOLUNTEER_ADMIN'
   | 'FACILITY_ADMIN'
   | 'HELP_ADMIN';
 
@@ -640,6 +671,8 @@ export interface AdminDashboardStats {
   toilets: number;
   waterPoints: number;
   activeAnnouncements: number;
+  familyGroupsCount?: number;
+  familyMembersCount?: number;
   isDemoData: boolean;
   lastUpdated: string;
 }
@@ -699,6 +732,7 @@ export interface AppUserProfile {
   lastLoginAt: string;
   token?: string;
   sessionExpiresAt?: number;
+  authMode?: 'online' | 'offline';
 }
 
 export interface OtpChallenge {
@@ -708,7 +742,8 @@ export interface OtpChallenge {
   expiresAt: number;   // timestamp ms
   remainingAttempts: number;
   isDevelopmentMode: boolean;
-  devOtpHint?: string; // Displayed ONLY in development mode with clear banner
+  isOfflineMode?: boolean;
+  devOtpHint?: string;
 }
 
 export interface SecurityEvent {

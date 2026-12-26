@@ -5,32 +5,87 @@
 
 import { Router } from 'express';
 import { repository } from '../db/repository';
+import {
+  AuthConfigurationError,
+  assertAuthConfiguration,
+  createAuthToken,
+  getAuthenticatedUser,
+} from '../middleware/auth';
+import { getDatabaseStatus } from '../db/connection';
+import { otpService } from '../providers/sms/OtpService';
+import { verifyPassword } from '../auth/password';
+import { LoginAttemptLimiter } from '../auth/loginRateLimit';
+import { randomUUID } from 'node:crypto';
 
 export const authRouter = Router();
-
-// In-memory OTP Store for server-side generation, expiration, rate limiting
-interface ServerOtpSession {
-  mobile: string;
-  code: string;
-  expiresAt: number;
-  attemptsCount: number;
-  lastRequestedAt: number;
-}
-const activeOtpSessions = new Map<string, ServerOtpSession>();
+const adminLoginLimiter = new LoginAttemptLimiter();
 
 // 1. Password Login (Administrative & Officials)
 authRouter.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password required' });
+  const clientKey = req.ip || req.socket.remoteAddress || 'unknown';
+  const rateLimit = adminLoginLimiter.consume(clientKey);
+  if (!rateLimit.allowed) {
+    res.setHeader('Retry-After', rateLimit.retryAfterSeconds.toString());
+    return res.status(429).json({
+      error: 'बहुत अधिक लॉगिन प्रयास हुए। कृपया कुछ देर बाद पुनः प्रयास करें।',
+    });
   }
 
-  const user = await repository.findUserByPhoneOrUsername(username);
-  if (!user || user.passwordHash !== password) {
+  const { username, password } = req.body ?? {};
+  if (
+    typeof username !== 'string' ||
+    !username.trim() ||
+    username.trim().length > 254 ||
+    typeof password !== 'string' ||
+    !password ||
+    password.length > 1024
+  ) {
+    return res.status(400).json({ error: 'उपयोगकर्ता नाम और पासवर्ड आवश्यक हैं (Username and password required)' });
+  }
+
+  const clean = username.trim().toLowerCase();
+  if (getDatabaseStatus().connectionState !== 'CONNECTED') {
+    return res.status(503).json({
+      error: 'डेटाबेस सेवा उपलब्ध नहीं है। कृपया कुछ देर बाद अधिकृत लॉगिन फिर से करें।',
+    });
+  }
+
+  let user: Awaited<ReturnType<typeof repository.findUserByPhoneOrUsername>>;
+  try {
+    user = await repository.findUserByPhoneOrUsername(clean);
+  } catch {
+    console.error('⚠️ [Auth]: Administrator lookup failed because the database is unavailable.');
+    return res.status(503).json({
+      error: 'प्रशासक खाते की जाँच अभी नहीं हो सकी। कृपया डेटाबेस सेवा बहाल होने पर पुनः प्रयास करें।',
+    });
+  }
+
+  const adminRoles = [
+    'ADMIN',
+    'SUPER_ADMIN',
+    'CONTENT_ADMIN',
+    'FACILITY_ADMIN',
+    'HELP_ADMIN',
+  ];
+  if (
+    !user ||
+    !adminRoles.includes(user.role) ||
+    user.status !== 'ACTIVE' ||
+    !(await verifyPassword(password, user.passwordHash))
+  ) {
     return res.status(401).json({ error: 'गलत उपयोगकर्ता नाम या पासवर्ड (Invalid credentials)' });
   }
 
-  const token = `jwt_mock_${user.role}_${Date.now()}`;
+  let token: string;
+  try {
+    token = createAuthToken(user.id);
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
+  }
+
   await repository.logAudit({
     userId: user.id,
     userName: user.fullName,
@@ -40,6 +95,7 @@ authRouter.post('/login', async (req, res) => {
     newValueSummary: `Logged in with role ${user.role}`,
     ipAddress: req.ip,
   });
+  adminLoginLimiter.reset(clientKey);
 
   return res.json({
     success: true,
@@ -69,36 +125,29 @@ authRouter.post('/otp/send', async (req, res) => {
     return res.status(400).json({ error: 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।' });
   }
 
-  // Rate Limiting: 30 seconds cooldown
-  const existing = activeOtpSessions.get(clean);
-  const now = Date.now();
-  if (existing && now - existing.lastRequestedAt < 30000) {
-    const waitSec = Math.ceil((30000 - (now - existing.lastRequestedAt)) / 1000);
-    return res.status(429).json({
-      error: `कृपया ${waitSec} सेकंड प्रतीक्षा करें। (Please wait ${waitSec}s before requesting a new OTP)`,
-      cooldownSeconds: waitSec,
+  const otpResult = await otpService.requestOtp(clean);
+  if (!otpResult.success) {
+    const status = otpResult.code === 'INVALID'
+      ? 400
+      : otpResult.code === 'RATE_LIMITED'
+        ? 429
+        : 503;
+    return res.status(status).json({
+      error: otpResult.code === 'UNAVAILABLE'
+        ? 'OTP सेवा अभी उपलब्ध नहीं है। कृपया बाद में पुनः प्रयास करें।'
+        : otpResult.error,
     });
   }
-
-  // Generate cryptographically random 6-digit OTP
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = now + 5 * 60 * 1000; // 5 minutes validity
-
-  activeOtpSessions.set(clean, {
-    mobile: clean,
-    code,
-    expiresAt,
-    attemptsCount: 0,
-    lastRequestedAt: now,
-  });
 
   return res.json({
     success: true,
     message: 'OTP आपके मोबाइल नंबर पर सफलतापूर्वक भेजा गया।',
-    maskedMobile: `XXXXX-${clean.slice(5)}`,
-    expiresInSeconds: 300,
-    isDevelopmentMode: true,
-    devOtpHint: code, // In local development, hint is provided for instant testing
+    maskedMobile: otpResult.maskedMobile,
+    expiresInSeconds: otpResult.expiresInSeconds,
+    isDevelopmentMode: otpResult.isDevelopmentMode,
+    ...(otpResult.isDevelopmentMode && otpResult.devOtpHint
+      ? { devOtpHint: otpResult.devOtpHint }
+      : {}),
   });
 });
 
@@ -109,43 +158,47 @@ authRouter.post('/otp/verify', async (req, res) => {
     return res.status(400).json({ error: 'मोबाइल नंबर और OTP आवश्यक हैं।' });
   }
 
-  const clean = mobileNumber.replace(/\D/g, '');
-  const session = activeOtpSessions.get(clean);
-
-  if (!session) {
-    return res.status(400).json({
-      error: 'कोई सक्रिय OTP सत्र नहीं मिला। कृपया दोबारा OTP भेजें।',
-    });
+  if (typeof mobileNumber !== 'string' || typeof otp !== 'string') {
+    return res.status(400).json({ error: 'मोबाइल नंबर और OTP आवश्यक हैं।' });
+  }
+  const cleanMobile = mobileNumber.replace(/\D/g, '');
+  if (cleanMobile.length !== 10) {
+    return res.status(400).json({ error: 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।' });
   }
 
-  if (Date.now() > session.expiresAt) {
-    activeOtpSessions.delete(clean);
-    return res.status(400).json({ error: 'OTP की वैधता समाप्त हो चुकी है (OTP Expired)।' });
+  try {
+    assertAuthConfiguration();
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
   }
 
-  if (session.attemptsCount >= 5) {
-    activeOtpSessions.delete(clean);
-    return res.status(429).json({
-      error: 'अधिकतम गलत प्रयासों की सीमा समाप्त। सुरक्षा कारणों से यह OTP रद्द कर दिया गया है।',
-    });
-  }
-
-  if (session.code !== otp.trim()) {
-    session.attemptsCount += 1;
-    return res.status(400).json({
-      error: `अमान्य OTP। शेष प्रयास: ${5 - session.attemptsCount}`,
-      remainingAttempts: 5 - session.attemptsCount,
+  const otpResult = otpService.verifyOtp(cleanMobile, otp);
+  if (!otpResult.success) {
+    return res.status(otpResult.code === 'BRUTE_FORCE' ? 429 : 400).json({
+      error: otpResult.error,
+      remainingAttempts: otpResult.remainingAttempts,
     });
   }
 
   // Verified!
-  activeOtpSessions.delete(clean);
+  const clean = otpResult.mobileNumber!;
 
   // Check if existing user or create user
   let user = await repository.findUserByPhoneOrUsername(clean);
+  if (user && !['USER', 'VOLUNTEER'].includes(user.role)) {
+    return res.status(403).json({
+      error: 'इस खाते के लिए मोबाइल OTP लॉगिन उपलब्ध नहीं है। कृपया अधिकृत व्यवस्थापक लॉगिन का उपयोग करें।',
+    });
+  }
+  if (user && user.status !== 'ACTIVE') {
+    return res.status(403).json({ error: 'यह खाता सक्रिय नहीं है। सहायता टीम से संपर्क करें।' });
+  }
   if (!user) {
     user = await repository.saveUser({
-      id: `usr_${clean}`,
+      id: randomUUID(),
       phone: clean,
       fullName: 'देव दर्शनार्थी (Devotee)',
       role: 'USER',
@@ -153,13 +206,21 @@ authRouter.post('/otp/verify', async (req, res) => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
-    });
+});
   } else {
     user.lastLoginAt = new Date().toISOString();
     await repository.saveUser(user);
   }
 
-  const token = `jwt_user_${clean}_${Date.now()}`;
+  let token: string;
+  try {
+    token = createAuthToken(user.id);
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
+  }
 
   return res.json({
     success: true,
@@ -180,31 +241,35 @@ authRouter.post('/otp/verify', async (req, res) => {
 // 4. Session Validation
 authRouter.get('/session', async (req, res) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader) {
+  const bearerToken = authHeader?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!bearerToken) {
     return res.json({ authenticated: false, user: null });
   }
 
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (token.startsWith('jwt_user_')) {
-    const clean = token.split('_')[2];
-    const user = await repository.findUserByPhoneOrUsername(clean);
+  try {
+    const user = await getAuthenticatedUser(bearerToken);
+    if (!user) {
+      return res.json({ authenticated: false, user: null });
+    }
     return res.json({
       authenticated: true,
-      user: user || {
-        id: `usr_${clean}`,
-        phone: clean,
-        role: 'USER',
-        fullName: 'देव दर्शनार्थी',
+      user: {
+        id: user.id,
+        phone: user.phone,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        status: user.status,
+        lastLoginAt: user.lastLoginAt,
       },
     });
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
   }
-
-  if (token.includes('adm')) {
-    const admin = await repository.getUserById('adm-001');
-    return res.json({ authenticated: true, user: admin });
-  }
-
-  return res.json({ authenticated: false, user: null });
 });
 
 // 5. Logout

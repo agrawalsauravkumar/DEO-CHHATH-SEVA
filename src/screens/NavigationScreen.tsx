@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { DeoMap } from '../components/DeoMap';
-import { DEO_LOCATIONS } from '../data/deoData';
 import { RouteService } from '../services/RouteService';
 import { VoiceNavigationService } from '../services/VoiceNavigationService';
-import { AnnouncementService } from '../services/AnnouncementService';
-import { RouteStep, RouteAlert } from '../types';
+import { RouteStep } from '../types';
 import {
   ArrowLeft,
   Compass,
@@ -22,7 +20,9 @@ import {
   RefreshCw,
   MapPin,
   WifiOff,
+  Footprints,
 } from 'lucide-react';
+import { DEO_LOCATIONS } from '../data/deoData';
 
 export const NavigationScreen: React.FC = () => {
   const {
@@ -32,13 +32,21 @@ export const NavigationScreen: React.FC = () => {
     activeRoute,
     setActiveRoute,
     travelMode,
+    setTravelMode,
+    startNavigation,
     isOnline,
     stopNavigation,
     goBack,
     navigate,
   } = useApp();
 
-  const destination = activeNavigationTarget || selectedMapItem || DEO_LOCATIONS[0];
+  const destination = activeNavigationTarget || selectedMapItem;
+  const destinationCoordinates = useMemo(
+    () => destination?.latitude !== undefined && destination.longitude !== undefined
+      ? [destination.latitude, destination.longitude] as const
+      : null,
+    [destination?.latitude, destination?.longitude]
+  );
 
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -47,94 +55,24 @@ export const NavigationScreen: React.FC = () => {
   const [isDestinationReached, setIsDestinationReached] = useState<boolean>(false);
   const [isRecalculating, setIsRecalculating] = useState<boolean>(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
-  const [conflictingRouteAlert, setConflictingRouteAlert] = useState<RouteAlert | null>(null);
-
-  // Monitor activeRoute for any verified road closures or route restrictions (Step 16)
-  useEffect(() => {
-    if (activeRoute?.geometry) {
-      const conflict = AnnouncementService.checkRouteConflict(activeRoute.geometry);
-      setConflictingRouteAlert(conflict);
-      if (conflict) {
-        VoiceNavigationService.speak(
-          'सावधान: आपके रास्ते में मार्ग प्रतिबंध की आधिकारिक सूचना मिली है।',
-          false
-        );
-      }
-    }
-  }, [activeRoute]);
-
-  const handleTakeAlternativeRoute = async () => {
-    if (!conflictingRouteAlert) return;
-    if (!conflictingRouteAlert.alternativeRouteAvailable) {
-      setVoiceNotice('कृपया map पर नया रास्ता चुनें।');
-      setTimeout(() => setVoiceNotice(null), 3500);
-      return;
-    }
-
-    setIsRecalculating(true);
-    setVoiceNotice('वैकल्पिक सुगम मार्ग खोजा जा रहा है…');
-    try {
-      const altLat = conflictingRouteAlert.latitude + 0.003;
-      const altLng = conflictingRouteAlert.longitude + 0.003;
-      const altRoute = await RouteService.calculateRoute({
-        startLatitude: deviceLocation?.latitude || 24.6500,
-        startLongitude: deviceLocation?.longitude || 84.4350,
-        destinationLatitude: altLat,
-        destinationLongitude: altLng,
-        destinationName: `${conflictingRouteAlert.roadName} (वैकल्पिक बाईपास)`,
-        travelMode,
-      });
-      setActiveRoute(altRoute);
-      setCurrentStepIndex(0);
-      setConflictingRouteAlert(null);
-      VoiceNavigationService.speak('वैकल्पिक मार्ग सेट हो गया है। नेविगेशन जारी है।', true);
-    } catch {
-      setVoiceNotice('वैकल्पिक मार्ग हेतु कृपया map पर नया बिंदु चुनें।');
-    } finally {
-      setIsRecalculating(false);
-    }
-  };
-
-  const steps: RouteStep[] = activeRoute?.steps && activeRoute.steps.length > 0
-    ? activeRoute.steps
-    : [
-        {
-          id: 'step-fallback-0',
-          instruction: 'सीधे आगे बढ़ें और मुख्य देव मार्ग का अनुसरण करें।',
-          maneuverType: 'continue',
-          distanceMeters: 450,
-          durationSeconds: 300,
-          location: [destination.latitude || 24.6542, destination.longitude || 84.4371],
-        },
-        {
-          id: 'step-fallback-1',
-          instruction: 'आप अपने गंतव्य के पास पहुँच गए हैं।',
-          maneuverType: 'arrive',
-          distanceMeters: 0,
-          durationSeconds: 0,
-          location: [destination.latitude || 24.6542, destination.longitude || 84.4371],
-        },
-      ];
+  const steps: RouteStep[] = activeRoute?.steps || [];
 
   const currentStep = steps[Math.min(currentStepIndex, steps.length - 1)];
   const nextStep = currentStepIndex + 1 < steps.length ? steps[currentStepIndex + 1] : null;
 
-  // Speak instruction whenever current step changes
+  // Speak instruction whenever current step changes (works offline via Web Speech API)
   useEffect(() => {
-    if (!isPaused && !isMuted && currentStep) {
+    if (activeRoute && !isPaused && !isMuted && currentStep) {
       VoiceNavigationService.speak(currentStep.instruction);
     }
-  }, [currentStepIndex, isPaused, isMuted]);
+  }, [currentStepIndex, isPaused, isMuted, activeRoute, currentStep]);
 
-  // Monitor live GPS for off-route, arrival, and step progression
+  // Monitor live GPS for off-route, arrival, and step progression (GPS works offline!)
   useEffect(() => {
-    if (!deviceLocation || isPaused || isDestinationReached) return;
-
-    const destLat = destination.latitude || 24.6542;
-    const destLng = destination.longitude || 84.4371;
+    if (!deviceLocation || !destinationCoordinates || !activeRoute || isPaused || isDestinationReached) return;
 
     // 1. Check Arrival Detection (within 35 meters)
-    if (RouteService.isUserAtDestination(deviceLocation.latitude, deviceLocation.longitude, destLat, destLng, 35)) {
+    if (RouteService.isUserAtDestination(deviceLocation.latitude, deviceLocation.longitude, destinationCoordinates[0], destinationCoordinates[1], 35)) {
       setIsDestinationReached(true);
       VoiceNavigationService.speak('आप अपने गंतव्य पर पहुँच गए हैं।', true);
       return;
@@ -169,16 +107,15 @@ export const NavigationScreen: React.FC = () => {
         setCurrentStepIndex(nextIdx);
       }
     }
-  }, [deviceLocation, isPaused, isDestinationReached]);
+  }, [deviceLocation, isPaused, isDestinationReached, activeRoute, destinationCoordinates, isOnline]);
 
-  // Recalculate route if off-route
+  // Recalculate route if off-route (RouteService falls back to OfflineRouteService when offline)
   const handleRecalculate = async () => {
-    if (!deviceLocation || isRecalculating) return;
+    if (!deviceLocation || !destination || !destinationCoordinates || isRecalculating) return;
 
     if (!isOnline) {
-      setVoiceNotice('नया मार्ग प्राप्त करने के लिए इंटरनेट की आवश्यकता है।');
+      setVoiceNotice('ऑफलाइन मोड: स्थानीय सड़क ग्राफ से नया मार्ग बनाया जा रहा है।');
       setTimeout(() => setVoiceNotice(null), 4000);
-      return;
     }
 
     setIsRecalculating(true);
@@ -186,8 +123,8 @@ export const NavigationScreen: React.FC = () => {
       const newRoute = await RouteService.calculateRoute({
         startLatitude: deviceLocation.latitude,
         startLongitude: deviceLocation.longitude,
-        destinationLatitude: destination.latitude || 24.6542,
-        destinationLongitude: destination.longitude || 84.4371,
+        destinationLatitude: destinationCoordinates[0],
+        destinationLongitude: destinationCoordinates[1],
         destinationName: destination.name,
         travelMode,
       });
@@ -197,8 +134,9 @@ export const NavigationScreen: React.FC = () => {
       setIsOffRoute(false);
       setVoiceNotice('नया मार्ग निर्धारित कर लिया गया है।');
       setTimeout(() => setVoiceNotice(null), 3000);
-    } catch {
-      // Keep existing route on recalculate failure
+    } catch (error: unknown) {
+      setVoiceNotice(error instanceof Error ? error.message : 'रूट सेवा अभी उपलब्ध नहीं है।');
+      setTimeout(() => setVoiceNotice(null), 4000);
     } finally {
       setIsRecalculating(false);
     }
@@ -233,11 +171,25 @@ export const NavigationScreen: React.FC = () => {
     return <ArrowUp className="w-8 h-8 text-amber-400" />;
   };
 
+  if (!destination || !destinationCoordinates) {
+    return (
+      <main className="min-h-screen bg-[#FFF7E5] p-6 text-center">
+        <h1 className="text-xl font-black text-[#063B5C]">गंतव्य उपलब्ध नहीं है</h1>
+        <p className="mt-2 text-sm text-stone-700">सत्यापित स्थान खोजकर फिर से मार्ग चुनें।</p>
+        <button onClick={() => navigate('search')} className="mt-4 min-h-[48px] rounded-xl bg-[#075985] px-5 font-bold text-white">
+          स्थान खोजें
+        </button>
+      </main>
+    );
+  }
+
+  const routeAvailable = Boolean(activeRoute && currentStep);
+
   return (
-    <div className="min-h-screen bg-stone-950 text-white pb-6 flex flex-col font-['Mukta',sans-serif] select-none">
+    <div className="min-h-screen bg-stone-950 text-white pb-6 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif] select-none">
       {/* Top Header: ← वापस | 🧭 Navigation */}
       <header className="bg-stone-900 border-b border-stone-800 px-4 py-2.5 shadow-md sticky top-0 z-30">
-        <div className="max-w-lg mx-auto flex items-center justify-between min-h-[44px]">
+        <div className="max-w-3xl sm:max-w-4xl mx-auto flex items-center justify-between min-h-[44px]">
           <button
             onClick={goBack}
             className="min-h-[44px] px-3 -ml-2 rounded-xl bg-stone-800 hover:bg-stone-700 active:scale-95 text-white text-sm font-black flex items-center gap-1.5 transition-colors"
@@ -263,49 +215,6 @@ export const NavigationScreen: React.FC = () => {
         <div className="bg-amber-500 text-stone-950 px-4 py-2 text-xs font-black flex items-center justify-center gap-2 shadow-md animate-fade-in">
           <Volume2 className="w-4 h-4 shrink-0" />
           <span>{voiceNotice}</span>
-        </div>
-      )}
-
-      {/* Route Restriction Alert Banner (Step 16 Requirement 7) */}
-      {conflictingRouteAlert && (
-        <div className="bg-gradient-to-r from-amber-400 to-amber-500 text-stone-950 px-4 py-2.5 shadow-lg border-b-2 border-stone-900 animate-fade-in space-y-1.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-black text-xs">
-              <span className="text-base">⚠️</span>
-              <span className="tracking-wide">मार्ग में बदलाव (Route Restriction Alert)</span>
-            </div>
-            <span className="text-[10px] bg-stone-950 text-amber-300 px-2 py-0.5 rounded-full font-black">
-              VERIFIED OFFICIAL
-            </span>
-          </div>
-
-          <p className="text-xs font-bold leading-snug">
-            “आपके रास्ते में verified route restriction की सूचना मिली है ({conflictingRouteAlert.roadName} — {conflictingRouteAlert.reason})।”
-          </p>
-
-          <div className="flex items-center gap-2 pt-0.5">
-            {conflictingRouteAlert.alternativeRouteAvailable ? (
-              <button
-                onClick={handleTakeAlternativeRoute}
-                disabled={isRecalculating}
-                className="px-3 py-1 bg-stone-950 hover:bg-stone-800 text-amber-300 text-xs font-black rounded-xl flex items-center gap-1 shadow-xs active:scale-95 transition-all"
-              >
-                <span>↪️</span>
-                <span>{isRecalculating ? 'खोजा जा रहा है…' : 'वैकल्पिक रास्ता'}</span>
-              </button>
-            ) : (
-              <span className="text-[11px] font-semibold text-stone-900">
-                “कृपया map पर नया रास्ता चुनें।”
-              </span>
-            )}
-
-            <button
-              onClick={() => navigate('map')}
-              className="px-2.5 py-1 bg-white hover:bg-stone-100 text-stone-900 text-xs font-bold rounded-xl border border-stone-400 active:scale-95"
-            >
-              नक्शा देखें
-            </button>
-          </div>
         </div>
       )}
 
@@ -337,23 +246,39 @@ export const NavigationScreen: React.FC = () => {
       {!isOnline && (
         <div className="bg-stone-800 text-stone-300 px-3 py-1 text-[11px] text-center flex items-center justify-center gap-1">
           <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-          <span>इंटरनेट बंद है • सहेजे गए मार्ग पर नेविगेशन जारी है।</span>
+          <span>ऑफलाइन मोड • देव स्थानीय सड़क नेटवर्क एवं GPS दिशा-निर्देश चालू हैं।</span>
         </div>
       )}
 
       {/* Middle: Real Interactive Leaflet Map */}
-      <main className="flex-1 max-w-lg mx-auto w-full p-2 sm:p-3 flex flex-col space-y-3">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-2 sm:p-3 flex flex-col space-y-3">
         <div className="flex-1 min-h-[300px] rounded-2xl overflow-hidden shadow-2xl border border-stone-800 relative">
           <DeoMap
             heightClass="h-full min-h-[300px]"
             routeGeometry={activeRoute?.geometry}
-            showRouteLine={!activeRoute}
+            showRouteLine={Boolean(activeRoute && activeRoute.geometry && activeRoute.geometry.length > 1)}
             centerOnUserByDefault={true}
           />
         </div>
 
         {/* ARRIVAL SCREEN (When destination reached) */}
-        {isDestinationReached ? (
+        {!routeAvailable ? (
+          <section className="rounded-2xl border border-amber-400 bg-stone-900 p-5 text-center text-white">
+            <h2 className="font-black text-amber-300">रूट सेवा अभी उपलब्ध नहीं है</h2>
+            <p className="mt-2 text-sm text-stone-200">
+              {!isOnline
+                ? 'इंटरनेट कनेक्शन नहीं है। GPS स्थान उपलब्ध हो सकता है, लेकिन लाइव रूट और दिशा-निर्देश नहीं।'
+                : 'वास्तविक रूट और दिशा-निर्देश मिलने तक नेविगेशन शुरू नहीं होगा।'}
+            </p>
+            <button
+              onClick={handleRecalculate}
+              disabled={isRecalculating || !deviceLocation}
+              className="mt-4 min-h-[44px] rounded-xl bg-amber-600 px-4 font-bold text-white disabled:opacity-50"
+            >
+              {deviceLocation ? 'रूट फिर से प्राप्त करें' : 'पहले मेरा स्थान प्राप्त करें'}
+            </button>
+          </section>
+        ) : isDestinationReached ? (
           <div className="bg-emerald-950 border-2 border-emerald-400 rounded-3xl p-5 text-center space-y-4 shadow-2xl animate-fade-in">
             <div className="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto border border-emerald-400/40">
               <CheckCircle2 className="w-9 h-9" />
@@ -366,6 +291,31 @@ export const NavigationScreen: React.FC = () => {
                 {destination.name} • देव, औरंगाबाद
               </p>
             </div>
+            {(destination.category === 'parking' || destination.id.includes('parking') || travelMode === 'DRIVING') && (
+              <div className="bg-amber-950/70 border-2 border-amber-400 rounded-2xl p-3.5 space-y-2.5 text-left">
+                <div className="flex items-center gap-2 text-amber-300 font-black text-xs">
+                  <span className="text-base">🚶</span>
+                  <span>वाहन पार्क करने के बाद अगला कदम (Next Step):</span>
+                </div>
+                <p className="text-[11px] text-stone-200 leading-snug">
+                  आंतरिक मेला क्षेत्र में निजी वाहन प्रतिबंधित हैं। यहाँ से सूर्य कुंड मुख्य अर्घ्य सरोवर तक सुरक्षित पैदल मार्ग उपलब्ध है।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const suryaKund = DEO_LOCATIONS.find((l) => l.id === 'surya-kund') || DEO_LOCATIONS[1];
+                    setTravelMode('WALKING');
+                    startNavigation(suryaKund);
+                    navigate('navigation-preview');
+                  }}
+                  className="w-full min-h-[44px] bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-md active:scale-98 transition-all"
+                >
+                  <Footprints className="w-4 h-4 text-stone-950" />
+                  <span>सूर्य कुंड घाट तक पैदल नेविगेशन शुरू करें (Walk to Ghat)</span>
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 onClick={handleStopNavigation}
@@ -420,13 +370,13 @@ export const NavigationScreen: React.FC = () => {
               <div className="bg-stone-950 p-2 rounded-xl border border-stone-800">
                 <span className="text-[10px] text-stone-400 block font-semibold">शेष दूरी</span>
                 <span className="text-base font-black text-amber-300">
-                  {activeRoute?.distanceDisplay || destination.distance}
+                  {activeRoute?.distanceDisplay || '—'}
                 </span>
               </div>
               <div className="bg-stone-950 p-2 rounded-xl border border-stone-800">
                 <span className="text-[10px] text-stone-400 block font-semibold">अनुमानित समय</span>
                 <span className="text-base font-black text-emerald-400">
-                  {activeRoute?.durationDisplay || destination.walkingTime}
+                  {activeRoute?.durationDisplay || '—'}
                 </span>
               </div>
             </div>

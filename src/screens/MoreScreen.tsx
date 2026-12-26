@@ -39,6 +39,60 @@ export const MoreScreen: React.FC = () => {
     }[];
   }[] = [
     {
+      category: 'छठ महापर्व विशेष (Sacred Chhath Mahaparv)',
+      items: [
+        {
+          id: 'live-darshan',
+          label: 'देव सूर्य मंदिर लाइव दर्शन',
+          desc: 'गर्भगृह एवं सूर्य कुंड सीधा प्रसारण, आरती समय व डिजिटल ई-पूजा',
+          icon: '🔴',
+          badge: 'लाइव',
+        },
+        {
+          id: 'surya-stotra',
+          label: 'आदित्य हृदय स्तोत्र व सूर्य चालीसा',
+          desc: 'वाल्मीकि रामायण स्तोत्रम्, 12 सूर्य नमस्कार मंत्र व अर्घ्य विधान',
+          icon: '📜',
+          badge: 'वैदिक',
+        },
+        {
+          id: 'sankalp',
+          label: 'देवार्क धाम दूरस्थ ई-संकल्प',
+          desc: 'घर बैठे अपने नाम-गोत्र से संकल्प करें व डिजिटल आशीर्वाद पत्र पाएं',
+          icon: '🙏',
+          badge: 'संकल्प',
+        },
+        {
+          id: 'accommodation',
+          label: 'रैन बसेरा, टेंट सिटी व धर्मशाला',
+          desc: 'निःशुल्क गांधी मैदान टेंट सिटी, आश्रय स्थल व धर्मशाला लोकेटर',
+          icon: '⛺',
+          badge: 'विश्राम',
+        },
+        {
+          id: 'puja-samagri',
+          label: 'पूजा सामग्री दर व निःशुल्क शिविर',
+          desc: 'प्रशासनिक मूल्य दर सूची व संस्था के निःशुल्क दूध-सूप शिविर',
+          icon: '🛒',
+          badge: 'सुविधा',
+        },
+        {
+          id: 'chhath-katha',
+          label: 'छठ व्रत कथा, गीत व मंत्र',
+          desc: 'प्रामाणिक व्रत कथा, शारदा सिन्हा अमर लोकगीत, सूर्य गायत्री व आरती',
+          icon: '📖',
+          badge: 'पावन',
+        },
+        {
+          id: 'prasad-camps',
+          label: 'निःशुल्क सामग्री व प्रसाद शिविर',
+          desc: 'निःशुल्क ईख, सूप, दउरा, कच्चा दूध व ठेकुआ महाप्रसाद केंद्र',
+          icon: '🎋',
+          badge: 'सेवा',
+        },
+      ],
+    },
+    {
       category: 'खाता एवं सुरक्षा (Account & Security)',
       items: [
         {
@@ -56,37 +110,37 @@ export const MoreScreen: React.FC = () => {
         {
           id: 'map',
           label: 'देव सेवा नक्शा',
-          desc: 'सूर्य मंदिर, सूर्य कुंड व घाटों का संपूर्ण नक्शा',
+          desc: 'अधिकृत स्रोत से सत्यापित स्थान उपलब्ध होने पर देखें',
           icon: '🧭',
         },
         {
           id: 'search',
           label: 'गंतव्य खोजें',
-          desc: 'नाम या श्रेणी से कोई भी स्थल तुरंत खोजें',
+          desc: 'सत्यापित स्थलों को नाम या श्रेणी से खोजें',
           icon: '🔍',
         },
         {
           id: 'parking',
           label: 'पार्किंग स्थल',
-          desc: '5 मुख्य अधिकृत वाहन पड़ाव स्थल व उपलब्धता',
+          desc: 'उपलब्ध सत्यापित पार्किंग जानकारी देखें',
           icon: '🅿️',
         },
         {
           id: 'save-parking',
-          label: 'मेरी गाड़ी कहाँ है (Save Parking)',
-          desc: 'अपनी गाड़ी का स्लॉट सेव करें और वापस पाएं',
+          label: 'मेरी पार्किंग',
+          desc: 'सहेजी जगह देखें या सत्यापित पार्किंग चुनें',
           icon: '🚗',
         },
         {
           id: 'shuttle',
           label: 'निःशुल्क शटल व ई-रिक्शा',
-          desc: 'पार्किंग से घाट तक बुजुर्गों व व्रतियों हेतु सेवा',
+          desc: 'पार्किंग P1, P2, P3 से सूर्य मंदिर व घाट हेतु निःशुल्क शटल सेवा',
           icon: '🛺',
         },
         {
           id: 'offline-map',
-          label: 'ऑफलाइन मैप डाउनलोड',
-          desc: 'बिना इंटरनेट प्रयोग हेतु 24 MB मैप पैकेज',
+          label: 'ऑफलाइन मैप स्थिति',
+          desc: 'बिना इंटरनेट के देव तीर्थ क्षेत्र के सत्यापित स्थल, घाट व मार्ग',
           icon: '📥',
         },
       ],
@@ -96,26 +150,26 @@ export const MoreScreen: React.FC = () => {
       items: [
         {
           id: 'water',
-          label: 'पेयजल केंद्र (अमृत जल)',
-          desc: 'निःशुल्क आरओ व टैंकर पेयजल बूथ',
+          label: 'पेयजल केंद्र',
+          desc: '1000 LPH शुद्ध RO शीतल पेयजल केंद्र व टैंकर पॉइंट',
           icon: '💧',
         },
         {
           id: 'toilet',
           label: 'शौचालय सुविधाएं',
-          desc: 'चलंत बायो-टॉयलेट, महिला चेंजिंग रूम व रैंप',
+          desc: 'महिला, पुरुष व दिव्यांग हेतु स्वच्छता परिसर व चेंजिंग रूम',
           icon: '🚻',
         },
         {
           id: 'medical',
           label: 'चिकित्सा व प्राथमिक उपचार',
-          desc: 'सामुदायिक स्वास्थ्य केंद्र देव, 108 एम्बुलेंस शिविर',
+          desc: 'सामुदायिक स्वास्थ्य केंद्र (CHC), सूर्य कुंड फर्स्ट एड व 108 एम्बुलेंस',
           icon: '🚑',
         },
         {
           id: 'help',
           label: 'सहायता केंद्र',
-          desc: 'मेला नियंत्रण कक्ष, पुलिस सहायता व हेल्प डेस्क',
+          desc: 'केंद्रीय मेला नियंत्रण कक्ष, सहायता केंद्र व स्वयंसेवक दल',
           icon: '🆘',
         },
         {
@@ -132,51 +186,50 @@ export const MoreScreen: React.FC = () => {
       items: [
         {
           id: 'family',
-          label: '👨👩👧 मेरा परिवार',
-          desc: 'अस्थायी सुरक्षा समूह, सुरक्षित लोकेशन साझाकरण व मिलन स्थल',
+          label: 'मेरा परिवार',
+          desc: 'परिवार सुरक्षा समूह, लाइव सदस्य रडार व गुप्त कोड',
           icon: '👨👩👧',
         },
         {
           id: 'lost-found',
-          label: '🔎 Lost & Found (खोया-पाया)',
+          label: 'Lost & Found (खोया-पाया)',
           desc: 'लापता व्यक्ति व सामान की सुरक्षित रिपोर्टिंग एवं सहायता',
           icon: '🔎',
         },
         {
           id: 'senior-mode',
-          label: '👴 Senior Citizen Mode',
+          label: 'Senior Citizen Mode',
           desc: 'बड़े अक्षर, सरल 7 विकल्प और आवाज़ सहायता',
           icon: '👴',
         },
         {
           id: 'volunteer',
-          label: '🙋 स्वयंसेवक (Volunteer Hub)',
+          label: 'स्वयंसेवक (Volunteer Hub)',
           desc: 'स्वयंसेवक के रूप में जुड़ें व Volunteer Mode',
           icon: '🙋',
         },
         {
           id: 'volunteer-register',
-          label: '✍️ स्वयंसेवक के रूप में जुड़ें',
+          label: 'स्वयंसेवक के रूप में जुड़ें',
           desc: 'नया स्वयंसेवक पंजीकरण फॉर्म भरें',
           icon: '📝',
         },
         {
           id: 'volunteer-mode',
-          label: '⚡ Volunteer Mode (डैशबोर्ड)',
-          desc: 'अधिकृत स्वयंसेवकों हेतु लाइव सहायता डैशबोर्ड',
-          icon: '🟢',
-          badge: 'VERIFIED',
+          label: 'Volunteer Mode (डैशबोर्ड)',
+          desc: 'सत्यापित स्वयंसेवक लॉगिन और सर्वर सेवा आवश्यक',
+          icon: '⚡',
         },
         {
           id: 'volunteer-request',
           label: 'सहायता का अनुरोध (Request Help)',
-          desc: 'व्हीलचेयर, सहारा या भारी सामान उठाने में मदद',
+          desc: 'सहायता अनुरोध भेजें; उपलब्धता की पुष्टि अलग से आवश्यक है',
           icon: '🤝',
         },
         {
           id: 'announcements',
-          label: '📢 महत्वपूर्ण सूचना',
-          desc: 'मेला नियंत्रण कक्ष बुलेटिन, मार्ग बदलाव, डायवर्जन व सुरक्षा अलर्ट',
+          label: 'महत्वपूर्ण सूचना',
+          desc: 'अधिकृत और सक्रिय घोषणाएँ उपलब्ध होने पर देखें',
           icon: '📢',
           badge: 'OFFICIAL',
         },
@@ -190,6 +243,12 @@ export const MoreScreen: React.FC = () => {
           label: 'हमारे बारे में',
           desc: 'NEXTGEN DEVBHOOMI FOUNDATION सेवा संकल्प',
           icon: 'ℹ️',
+        },
+        {
+          id: 'team',
+          label: 'हमारी टीम',
+          desc: 'प्रकाशित टीम परिचय देखें',
+          icon: '👥',
         },
         {
           id: 'settings',
@@ -211,7 +270,7 @@ export const MoreScreen: React.FC = () => {
         },
         {
           id: 'admin-login',
-          label: '🔐 Admin Portal (व्यवस्थापक पोर्टल)',
+          label: 'Admin Portal (व्यवस्थापक पोर्टल)',
           desc: 'फाउंडेशन व नियंत्रण कक्ष अधिकृत लॉगिन एवं डैशबोर्ड',
           icon: '🔐',
           badge: 'STAFF',
@@ -221,22 +280,22 @@ export const MoreScreen: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="सभी सेवाएँ एवं मेनू" showBack />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-5">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-6">
         {menuSections.map((sec, idx) => (
           <div key={idx} className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 px-1">
               {sec.category}
             </h3>
 
-            <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden divide-y divide-stone-100 shadow-xs">
+            <div className="bg-white border-2 border-stone-200/90 rounded-3xl overflow-hidden divide-y divide-stone-100 shadow-xs">
               {sec.items.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => navigate(item.id)}
-                  className="w-full p-3.5 flex items-center justify-between text-left hover:bg-amber-50/50 active:bg-amber-100/50 transition-colors"
+                  className="w-full p-3.5 flex items-center justify-between text-left hover:bg-amber-50/70 active:bg-amber-100/70 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-xl w-8 text-center shrink-0">{item.icon}</span>

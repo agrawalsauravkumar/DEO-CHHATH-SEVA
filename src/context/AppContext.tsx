@@ -16,8 +16,13 @@ import {
   AppUserRole,
 } from '../types';
 import { DEO_LOCATIONS } from '../data/deoData';
-import { OfflineMapService, OfflinePackageMetadata } from '../services/OfflineMapService';
+import { OfflineMapService } from '../services/OfflineMapService';
 import { AuthService } from '../services/AuthService';
+import { AdminService } from '../services/AdminService';
+import { NetworkService, NetworkStatus } from '../services/NetworkService';
+import { SyncService } from '../services/SyncService';
+import { OfflineDataService } from '../services/OfflineDataService';
+import { getAvailableLanguage, isLanguageAvailable } from '../utils/languageSupport';
 
 interface AppContextType {
   currentScreen: ScreenId;
@@ -31,13 +36,10 @@ interface AppContextType {
   fontSize: 'normal' | 'large' | 'xlarge';
   setFontSize: (size: 'normal' | 'large' | 'xlarge') => void;
   savedParking: (SavedParking & Partial<SavedParkingData>) | null;
-  saveParking: (data: SavedParking & Partial<SavedParkingData>) => void;
-  clearSavedParking: () => void;
-  updateSavedParkingNote: (note: string) => void;
+  saveParking: (data: SavedParking & Partial<SavedParkingData>) => Promise<void>;
+  clearSavedParking: () => Promise<void>;
+  updateSavedParkingNote: (note: string) => Promise<void>;
   offlineMapDownloaded: boolean;
-  offlineDownloadProgress: number;
-  isDownloadingOfflineMap: boolean;
-  startOfflineDownload: () => void;
   deleteOfflineMap: () => void;
   familyMembers: FamilyMember[];
   addFamilyMember: (member: Omit<FamilyMember, 'id'>) => void;
@@ -69,21 +71,19 @@ interface AppContextType {
   requestDeviceLocation: () => Promise<boolean>;
   showPrePermissionModal: boolean;
   setShowPrePermissionModal: (show: boolean) => void;
-  isDeveloperSimulatedLocation: boolean;
-  setDeveloperSimulatedLocation: (simulated: boolean) => void;
   isOnline: boolean;
-  offlinePackage: import('../services/OfflineMapService').OfflinePackageMetadata;
-  refreshOfflinePackage: () => void;
-  isSimulatedOffline: boolean;
-  setSimulatedOffline: (sim: boolean) => void;
+  networkStatus: NetworkStatus;
+  lastSyncTime: number | null;
+  syncError: string | null;
+  networkRecovered: boolean;
+  retrySync: () => Promise<void>;
 
   // Step 18: User Authentication, Profile & Role System
   currentUser: AppUserProfile | null;
   setCurrentUser: (user: AppUserProfile | null) => void;
   userRole: AppUserRole;
   isAuthenticated: boolean;
-  logoutUser: () => void;
-  switchUserRole: (role: AppUserRole) => void;
+  logoutUser: (targetScreen?: ScreenId) => void;
   refreshCurrentUser: () => void;
 }
 
@@ -93,16 +93,70 @@ const STORAGE_KEY_PARKING = 'deo_chhath_saved_parking';
 const STORAGE_KEY_SENIOR = 'deo_chhath_senior_mode';
 const STORAGE_KEY_LANG = 'deo_chhath_lang';
 const STORAGE_KEY_FONT = 'deo_chhath_font_size';
-const STORAGE_KEY_OFFLINE = 'deo_chhath_offline_downloaded';
-const STORAGE_KEY_LOC_GRANTED = 'deo_chhath_loc_granted';
+const STORAGE_KEY_SCREEN = 'deo_chhath_current_screen';
+const STORAGE_KEY_AUTH_SCREEN = 'deo_chhath_saved_user_screen';
+
+const SCREEN_IDS: readonly ScreenId[] = [
+  'splash',
+  'language',
+  'location-permission',
+  'offline-map',
+  'home',
+  'search',
+  'map',
+  'navigation-preview',
+  'navigation',
+  'parking',
+  'save-parking',
+  'my-parking',
+  'shuttle',
+  'medical',
+  'toilet',
+  'water',
+  'help',
+  'emergency',
+  'family',
+  'lost-found',
+  'volunteer',
+  'volunteer-register',
+  'volunteer-mode',
+  'volunteer-request',
+  'senior-mode',
+  'announcements',
+  'about',
+  'team',
+  'settings',
+  'more',
+  'login',
+  'profile',
+  'session-expired',
+  'offline',
+  'error',
+  'chhath-katha',
+  'prasad-camps',
+  'live-darshan',
+  'surya-stotra',
+  'sankalp',
+  'accommodation',
+  'puja-samagri',
+  'admin-login',
+  'admin-dashboard',
+];
+
+const isScreenId = (screen: unknown): screen is ScreenId =>
+  typeof screen === 'string' && SCREEN_IDS.some((screenId) => screenId === screen);
+
+const getInitialScreen = (): ScreenId => {
+  return 'splash';
+};
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [history, setHistory] = useState<ScreenId[]>(['splash']);
+  const [history, setHistory] = useState<ScreenId[]>(() => [getInitialScreen()]);
   const currentScreen = history[history.length - 1] || 'home';
 
-  const [language, setLanguageState] = useState<LanguageCode>(() => {
-    return (localStorage.getItem(STORAGE_KEY_LANG) as LanguageCode) || 'hi';
-  });
+  const [language, setLanguageState] = useState<LanguageCode>(() =>
+    getAvailableLanguage(localStorage.getItem(STORAGE_KEY_LANG))
+  );
 
   const [seniorMode, setSeniorModeState] = useState<boolean>(() => {
     return localStorage.getItem(STORAGE_KEY_SENIOR) === 'true';
@@ -113,41 +167,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   // Real Device Geolocation State
-  const [userLocationGranted, setUserLocationGrantedState] = useState<boolean>(() => {
-    return localStorage.getItem(STORAGE_KEY_LOC_GRANTED) === 'true';
-  });
+  const [userLocationGranted, setUserLocationGrantedState] = useState<boolean>(false);
 
   const [deviceLocation, setDeviceLocation] = useState<DeviceCoordinates | null>(null);
   const [locationStatus, setLocationStatus] = useState<GeolocationStatus>('idle');
   const [locationErrorMessage, setLocationErrorMessage] = useState<string | null>(null);
   const [showPrePermissionModal, setShowPrePermissionModal] = useState<boolean>(false);
-  const [isDeveloperSimulatedLocation, setIsDeveloperSimulatedLocation] = useState<boolean>(false);
   const [networkOnline, setNetworkOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [isSimulatedOffline, setIsSimulatedOffline] = useState<boolean>(() => {
-    return OfflineMapService.isSimulatedOffline();
-  });
-
-  const isOnline = networkOnline && !isSimulatedOffline;
-
-  const setSimulatedOffline = (sim: boolean) => {
-    OfflineMapService.setSimulatedOffline(sim);
-    setIsSimulatedOffline(sim);
-  };
-
-  const [offlinePackage, setOfflinePackage] = useState<OfflinePackageMetadata>(() => {
-    return OfflineMapService.getOfflineDataStatus();
-  });
-
-  const refreshOfflinePackage = () => {
-    setOfflinePackage(OfflineMapService.getOfflineDataStatus());
-  };
+  const isOnline = networkOnline;
+  const [networkStatus, setNetworkStatus] = useState<NetworkStatus>(NetworkService.getStatus());
+  const [lastSyncTime, setLastSyncTime] = useState<number | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [networkRecovered, setNetworkRecovered] = useState(false);
 
   // Step 18: Authentication & Profile State
   const [currentUser, setCurrentUserState] = useState<AppUserProfile | null>(() => {
     return AuthService.getCurrentUser();
   });
+
+  useEffect(() => {
+    const expiresAt = currentUser?.sessionExpiresAt;
+    if (typeof expiresAt !== 'number') return;
+
+    const expireSession = () => {
+      if (Date.now() < expiresAt) return;
+      AuthService.logout();
+      AdminService.logout();
+      setCurrentUserState(null);
+      localStorage.removeItem(STORAGE_KEY_AUTH_SCREEN);
+      sessionStorage.removeItem(STORAGE_KEY_SCREEN);
+      setHistory(['session-expired']);
+    };
+
+    const timeoutId = window.setTimeout(expireSession, Math.max(0, expiresAt - Date.now()));
+    return () => window.clearTimeout(timeoutId);
+  }, [currentUser?.sessionExpiresAt]);
 
   const refreshCurrentUser = () => {
     setCurrentUserState(AuthService.getCurrentUser());
@@ -158,60 +214,114 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const userRole: AppUserRole = currentUser?.role || 'USER';
-  const isAuthenticated = !!currentUser && currentUser.status === 'ACTIVE';
+  const isAuthenticated = !!currentUser &&
+    currentUser.status === 'ACTIVE' &&
+    typeof currentUser.sessionExpiresAt === 'number' &&
+    currentUser.sessionExpiresAt > Date.now();
 
-  const logoutUser = () => {
+  const logoutUser = (targetScreen: ScreenId = 'splash') => {
     AuthService.logout();
+    AdminService.logout();
     setCurrentUserState(null);
-  };
-
-  const switchUserRole = (newRole: AppUserRole) => {
-    if (currentUser) {
-      const updated = AuthService.switchRole(newRole);
-      if (updated) setCurrentUserState(updated);
-    }
+    localStorage.removeItem(STORAGE_KEY_AUTH_SCREEN);
+    sessionStorage.removeItem(STORAGE_KEY_SCREEN);
+    setHistory([targetScreen]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const watchIdRef = useRef<number | null>(null);
 
   const setUserLocationGranted = (granted: boolean) => {
     setUserLocationGrantedState(granted);
-    localStorage.setItem(STORAGE_KEY_LOC_GRANTED, String(granted));
   };
 
-  // Monitor network online/offline state
+  // Keep one shared network/synchronization state for every screen.
   useEffect(() => {
-    const handleOnline = () => setNetworkOnline(true);
-    const handleOffline = () => setNetworkOnline(false);
+    let restoredTimer: number | undefined;
+    NetworkService.start();
+    const unsubscribe = NetworkService.subscribe(setNetworkStatus);
+
+    const refreshLastSync = async () => {
+      const timestamp = await SyncService.getLastSyncTime();
+      setLastSyncTime(timestamp);
+    };
+
+    const handleOnline = () => {
+      setNetworkOnline(true);
+      NetworkService.setStatus('ONLINE');
+      setNetworkRecovered(true);
+      if (restoredTimer !== undefined) window.clearTimeout(restoredTimer);
+      restoredTimer = window.setTimeout(() => setNetworkRecovered(false), 5000);
+      if (!SyncService.isConfigured()) {
+        setNetworkStatus('ONLINE');
+        setSyncError(null);
+        return;
+      }
+      void SyncService.performFullSync()
+        .then(() => {
+          setSyncError(null);
+          return refreshLastSync();
+        })
+        .catch((error: unknown) => {
+          setNetworkStatus('SYNC_ERROR');
+          setSyncError(
+            error instanceof Error ? error.message : 'सिंक विफल हुआ। पुनः प्रयास करें।'
+          );
+        });
+    };
+    const handleOffline = () => {
+      setNetworkOnline(false);
+      NetworkService.setStatus('OFFLINE');
+    };
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    void refreshLastSync();
+    if (navigator.onLine && SyncService.isConfigured()) {
+      void SyncService.performFullSync()
+        .then(() => {
+          setSyncError(null);
+          return refreshLastSync();
+        })
+        .catch((error: unknown) => {
+          setNetworkStatus('SYNC_ERROR');
+          setSyncError(
+            error instanceof Error ? error.message : 'सिंक विफल हुआ। पुनः प्रयास करें।'
+          );
+        });
+    }
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      if (restoredTimer !== undefined) window.clearTimeout(restoredTimer);
+      unsubscribe();
+      NetworkService.stop();
     };
   }, []);
 
+  const retrySync = async (): Promise<void> => {
+    try {
+      const result = await SyncService.performFullSync();
+      setSyncError(null);
+      setLastSyncTime(result.syncedAt ? Date.parse(result.syncedAt) : Date.now());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'सिंक विफल हुआ। पुनः प्रयास करें।';
+      setSyncError(message);
+      throw error;
+    }
+  };
+
   // Request Real Device GPS Location using navigator.geolocation
   const requestDeviceLocation = async (): Promise<boolean> => {
-    if (isDeveloperSimulatedLocation) {
-      // Separated developer/test mode only
-      const simulated: DeviceCoordinates = {
-        latitude: 24.6508, // Parking 1 (Raja Jagannath High School ground, Deo)
-        longitude: 84.4325,
-        accuracy: 12,
-        timestamp: Date.now(),
-        isSimulated: true,
-      };
-      setDeviceLocation(simulated);
-      setLocationStatus('success');
-      setLocationErrorMessage(null);
-      setUserLocationGranted(true);
-      return true;
-    }
-
-    if (!('geolocation' in navigator)) {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setLocationStatus('unavailable');
       setLocationErrorMessage('आपके ब्राउज़र/डिवाइस में जीपीएस उपलब्ध नहीं है।');
+      return false;
+    }
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setLocationStatus('unavailable');
+      setLocationErrorMessage('सुरक्षा कारणों से GPS के लिए HTTPS या localhost कनेक्शन आवश्यक है।');
       return false;
     }
 
@@ -226,22 +336,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             longitude: pos.coords.longitude,
             accuracy: Math.round(pos.coords.accuracy),
             timestamp: pos.timestamp || Date.now(),
-            isSimulated: false,
           };
 
           setDeviceLocation(coords);
+          setLocationStatus(coords.accuracy > 400 ? 'low-accuracy' : 'success');
+          setLocationErrorMessage(coords.accuracy > 400 ? 'GPS की सटीकता कम है।' : null);
           setUserLocationGranted(true);
 
-          if (coords.accuracy > 400) {
-            setLocationStatus('low-accuracy');
-            setLocationErrorMessage('Location की सटीकता कम है।');
-          } else {
-            setLocationStatus('success');
-            setLocationErrorMessage(null);
-          }
-
-          // Start watching position for real-time movement updates
-          startWatchPosition();
           resolve(true);
         },
         (error) => {
@@ -281,82 +382,127 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const startWatchPosition = () => {
-    if (!('geolocation' in navigator) || isDeveloperSimulatedLocation) return;
+    if (!('geolocation' in navigator)) return;
     try {
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
-          setDeviceLocation({
+          const coords: DeviceCoordinates = {
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
             accuracy: Math.round(pos.coords.accuracy),
             timestamp: pos.timestamp || Date.now(),
-            isSimulated: false,
-          });
+          };
+          setDeviceLocation(coords);
+          setLocationStatus(coords.accuracy > 400 ? 'low-accuracy' : 'success');
+          setLocationErrorMessage(
+            coords.accuracy > 400 ? 'GPS की सटीकता कम है।' : null
+          );
         },
-        () => {
-          // ignore transient watch errors
+        (error) => {
+          if (error.code === error.PERMISSION_DENIED) {
+            setLocationStatus('permission-denied');
+            setLocationErrorMessage('GPS की अनुमति हटा दी गई है। ब्राउज़र सेटिंग्स में अनुमति दें।');
+            setUserLocationGranted(false);
+          } else if (error.code === error.TIMEOUT) {
+            setLocationStatus('timeout');
+            setLocationErrorMessage('GPS अपडेट में समय लग रहा है। वर्तमान स्थान का समय देखें।');
+          } else {
+            setLocationStatus('unavailable');
+            setLocationErrorMessage('GPS अपडेट अभी उपलब्ध नहीं है। पुराने स्थान को वर्तमान न मानें।');
+          }
         },
         {
           enableHighAccuracy: true,
           maximumAge: 5000,
         }
       );
-    } catch {
-      // ignore
+    } catch (error) {
+      console.error('Device GPS watch could not be started:', error);
+      setLocationStatus('unavailable');
+      setLocationErrorMessage('डिवाइस GPS निगरानी शुरू नहीं हो सकी। अनुमति जाँचें और फिर प्रयास करें।');
     }
   };
 
-  // If permission was already granted previously, automatically attempt to fetch current coordinates
   useEffect(() => {
-    if (userLocationGranted && locationStatus === 'idle') {
-      requestDeviceLocation();
+    const needsLiveLocation = ['map', 'navigation', 'navigation-preview'].includes(currentScreen);
+    if (userLocationGranted && needsLiveLocation) {
+      startWatchPosition();
+    } else if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
     }
     return () => {
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
       }
     };
-  }, [userLocationGranted]);
-
-  const setDeveloperSimulatedLocation = (simulated: boolean) => {
-    setIsDeveloperSimulatedLocation(simulated);
-    if (simulated) {
-      setDeviceLocation({
-        latitude: 24.6508,
-        longitude: 84.4325,
-        accuracy: 12,
-        timestamp: Date.now(),
-        isSimulated: true,
-      });
-      setLocationStatus('success');
-      setLocationErrorMessage(null);
-      setUserLocationGranted(true);
-    } else {
-      setDeviceLocation(null);
-      setLocationStatus('idle');
-      requestDeviceLocation();
-    }
-  };
+  }, [userLocationGranted, currentScreen]);
 
   const [savedParking, setSavedParking] = useState<(SavedParking & Partial<SavedParkingData>) | null>(() => {
     try {
       const data = localStorage.getItem(STORAGE_KEY_PARKING);
-      return data ? JSON.parse(data) : null;
+      if (!data) return null;
+      const parsed: unknown = JSON.parse(data);
+      if (!parsed || typeof parsed !== 'object') return null;
+      const parking = parsed as Partial<SavedParking>;
+      if (
+        typeof parking.parkingId !== 'string' ||
+        typeof parking.parkingName !== 'string' ||
+        typeof parking.latitude !== 'number' ||
+        !Number.isFinite(parking.latitude) ||
+        typeof parking.longitude !== 'number' ||
+        !Number.isFinite(parking.longitude)
+      ) {
+        console.error('Saved parking data is malformed; ignoring invalid local record.');
+        return null;
+      }
+      return parking as SavedParking;
     } catch {
       return null;
     }
   });
 
-  const [offlineMapDownloaded, setOfflineMapDownloaded] = useState<boolean>(() => {
-    return localStorage.getItem(STORAGE_KEY_OFFLINE) === 'true';
-  });
-  const [offlineDownloadProgress, setOfflineDownloadProgress] = useState<number>(
-    offlineMapDownloaded ? 100 : 0
-  );
-  const [isDownloadingOfflineMap, setIsDownloadingOfflineMap] = useState<boolean>(false);
+  useEffect(() => {
+    let cancelled = false;
+    const migrateSavedParking = async () => {
+      try {
+        const saved = await OfflineDataService.getPrivateValue<SavedParking & Partial<SavedParkingData>>(
+          'saved-parking'
+        );
+        if (saved) {
+          if (!cancelled) setSavedParking(saved);
+          return;
+        }
+        const legacy = localStorage.getItem(STORAGE_KEY_PARKING);
+        if (!legacy) return;
+        const parsed = JSON.parse(legacy) as SavedParking & Partial<SavedParkingData>;
+        if (
+          typeof parsed.parkingId !== 'string' ||
+          typeof parsed.parkingName !== 'string' ||
+          !Number.isFinite(parsed.latitude) ||
+          !Number.isFinite(parsed.longitude)
+        ) {
+          console.error('Malformed legacy saved-parking data was not migrated.');
+          return;
+        }
+        await OfflineDataService.savePrivateValue('saved-parking', parsed);
+        localStorage.removeItem(STORAGE_KEY_PARKING);
+        if (!cancelled) setSavedParking(parsed);
+      } catch (error) {
+        console.error('Saved parking could not be migrated to private IndexedDB storage:', error);
+      }
+    };
+    void migrateSavedParking();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const offlineMapDownloaded = false;
 
   const [meetingPoint, setMeetingPoint] = useState<string>(
     'मेला केंद्रीय नियंत्रण कक्ष (थाना मोड़, देव)'
@@ -411,7 +557,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   } | null>(null);
 
   const [activeNavigationTarget, setActiveNavigationTarget] = useState<LocationItem | null>(null);
-  const [selectedMapItem, setSelectedMapItem] = useState<LocationItem | null>(DEO_LOCATIONS[0]);
+  const [selectedMapItem, setSelectedMapItem] = useState<LocationItem | null>(null);
   const [activeRoute, setActiveRoute] = useState<RouteResult | null>(null);
   const [travelMode, setTravelMode] = useState<TravelMode>('WALKING');
   const [navigationState, setNavigationState] = useState<NavigationState>({
@@ -427,14 +573,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const navigate = (screen: ScreenId) => {
-    setHistory((prev) => {
-      if (prev[prev.length - 1] === screen) return prev;
-      return [...prev, screen];
-    });
+    if (history[history.length - 1] === screen) return;
+    const currentHistoryState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    window.history.pushState(
+      { ...currentHistoryState, __deoChhathScreen: screen, __deoChhathRoot: false },
+      '',
+      window.location.href
+    );
+    setHistory((prev) => [...prev, screen]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goBack = () => {
+    const currentHistoryState = window.history.state as
+      | { __deoChhathScreen?: unknown; __deoChhathRoot?: unknown }
+      | null;
+    if (isScreenId(currentHistoryState?.__deoChhathScreen) && !currentHistoryState?.__deoChhathRoot) {
+      window.history.back();
+      return;
+    }
     setHistory((prev) => {
       if (prev.length <= 1) return ['home'];
       const next = [...prev];
@@ -444,7 +604,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  useEffect(() => {
+    const existingState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    if (
+      !isScreenId(existingState.__deoChhathScreen) ||
+      existingState.__deoChhathScreen !== currentScreen
+    ) {
+      window.history.replaceState(
+        { ...existingState, __deoChhathScreen: currentScreen, __deoChhathRoot: true },
+        '',
+        window.location.href
+      );
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as { __deoChhathScreen?: unknown } | null;
+      const previousScreen = isScreenId(state?.__deoChhathScreen)
+        ? state.__deoChhathScreen
+        : 'home';
+      setHistory((previousHistory) => {
+        const previousIndex = previousHistory.lastIndexOf(previousScreen);
+        return previousIndex >= 0
+          ? previousHistory.slice(0, previousIndex + 1)
+          : [previousScreen];
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const setLanguage = (lang: LanguageCode) => {
+    if (!isLanguageAvailable(lang)) return;
     setLanguageState(lang);
     localStorage.setItem(STORAGE_KEY_LANG, lang);
   };
@@ -469,52 +664,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(STORAGE_KEY_FONT, size);
   };
 
-  const saveParking = (data: SavedParking & Partial<SavedParkingData>) => {
-    setSavedParking(data);
-    localStorage.setItem(STORAGE_KEY_PARKING, JSON.stringify(data));
+  const saveParking = async (data: SavedParking & Partial<SavedParkingData>) => {
+    try {
+      await OfflineDataService.savePrivateValue('saved-parking', data);
+      localStorage.removeItem(STORAGE_KEY_PARKING);
+      setSavedParking(data);
+    } catch (error) {
+      console.error('Saved parking could not be persisted locally:', error);
+      throw new Error('पार्किंग स्थान सुरक्षित नहीं हुआ। कृपया डिवाइस का संग्रहण जाँचें।');
+    }
   };
 
-  const clearSavedParking = () => {
-    setSavedParking(null);
-    localStorage.removeItem(STORAGE_KEY_PARKING);
+  const clearSavedParking = async () => {
+    try {
+      await OfflineDataService.deletePrivateValue('saved-parking');
+      localStorage.removeItem(STORAGE_KEY_PARKING);
+      setSavedParking(null);
+    } catch (error) {
+      console.error('Saved parking could not be removed from local storage:', error);
+      throw new Error('सहेजी गई पार्किंग हटाई नहीं जा सकी।');
+    }
   };
 
-  const updateSavedParkingNote = (note: string) => {
-    setSavedParking((prev) => {
-      if (!prev) return null;
-      const updated = { ...prev, note, notes: note };
-      localStorage.setItem(STORAGE_KEY_PARKING, JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  const startOfflineDownload = async () => {
-    if (isDownloadingOfflineMap || offlineMapDownloaded) return;
-    setIsDownloadingOfflineMap(true);
-    setOfflineDownloadProgress(0);
-
-    const result = await OfflineMapService.downloadOfflineData((percent) => {
-      setOfflineDownloadProgress(percent);
-    });
-
-    setIsDownloadingOfflineMap(false);
-    if (result.success) {
-      setOfflineMapDownloaded(true);
-      localStorage.setItem(STORAGE_KEY_OFFLINE, 'true');
-      refreshOfflinePackage();
-    } else {
-      setOfflineDownloadProgress(0);
-      console.warn('Offline download failed:', result.error || 'डाउनलोड पूरा नहीं हो पाया।');
+  const updateSavedParkingNote = async (note: string) => {
+    if (!savedParking) return;
+    const updated = { ...savedParking, note, notes: note };
+    try {
+      await OfflineDataService.savePrivateValue('saved-parking', updated);
+      localStorage.removeItem(STORAGE_KEY_PARKING);
+      setSavedParking(updated);
+    } catch (error) {
+      console.error('Saved parking note could not be persisted locally:', error);
+      throw new Error('पार्किंग नोट सुरक्षित नहीं हुआ।');
     }
   };
 
   const deleteOfflineMap = () => {
     OfflineMapService.deleteOfflineData();
-    setOfflineMapDownloaded(false);
-    setOfflineDownloadProgress(0);
-    setIsDownloadingOfflineMap(false);
-    localStorage.removeItem(STORAGE_KEY_OFFLINE);
-    refreshOfflinePackage();
   };
 
   const addFamilyMember = (member: Omit<FamilyMember, 'id'>) => {
@@ -581,9 +767,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearSavedParking,
         updateSavedParkingNote,
         offlineMapDownloaded,
-        offlineDownloadProgress,
-        isDownloadingOfflineMap,
-        startOfflineDownload,
         deleteOfflineMap,
         familyMembers,
         addFamilyMember,
@@ -613,19 +796,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         requestDeviceLocation,
         showPrePermissionModal,
         setShowPrePermissionModal,
-        isDeveloperSimulatedLocation,
-        setDeveloperSimulatedLocation,
         isOnline,
-        offlinePackage,
-        refreshOfflinePackage,
-        isSimulatedOffline,
-        setSimulatedOffline,
+        networkStatus,
+        lastSyncTime,
+        syncError,
+        networkRecovered,
+        retrySync,
         currentUser,
         setCurrentUser,
         userRole,
         isAuthenticated,
         logoutUser,
-        switchUserRole,
         refreshCurrentUser,
       }}
     >

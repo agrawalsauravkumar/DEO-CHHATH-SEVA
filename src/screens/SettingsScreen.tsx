@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
 import {
@@ -7,12 +7,19 @@ import {
   Globe,
   HardDrive,
   Volume2,
-  Trash2,
   CheckCircle,
   HelpCircle,
   Info,
 } from 'lucide-react';
 import { LanguageCode } from '../types';
+import { isLanguageAvailable } from '../utils/languageSupport';
+
+const languageOptions: { code: LanguageCode; label: string }[] = [
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'bho', label: 'भोजपुरी (Bhojpuri)' },
+  { code: 'mag', label: 'मगही (Magahi)' },
+  { code: 'en', label: 'English' },
+];
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -23,29 +30,16 @@ export const SettingsScreen: React.FC = () => {
     language,
     setLanguage,
     offlineMapDownloaded,
-    deleteOfflineMap,
     navigate,
-    isDeveloperSimulatedLocation,
-    setDeveloperSimulatedLocation,
-    isSimulatedOffline,
-    setSimulatedOffline,
     currentUser,
     isAuthenticated,
   } = useApp();
 
-  const [cacheCleared, setCacheCleared] = useState(false);
-
-  const handleClearCache = () => {
-    deleteOfflineMap();
-    setCacheCleared(true);
-    setTimeout(() => setCacheCleared(false), 3000);
-  };
-
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="ऐप सेटिंग्स" showBack />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Account & Profile (Step 18) */}
         <div className="bg-white border-2 border-stone-200 rounded-2xl p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
@@ -149,25 +143,30 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {[
-              { code: 'hi', label: 'हिन्दी (Hindi)' },
-              { code: 'bho', label: 'भोजपुरी (Bhojpuri)' },
-              { code: 'mag', label: 'मगही (Magahi)' },
-              { code: 'en', label: 'English' },
-            ].map((l) => (
-              <button
-                key={l.code}
-                onClick={() => setLanguage(l.code as LanguageCode)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between transition-all ${
-                  language === l.code
-                    ? 'bg-amber-50 border-amber-600 text-amber-900'
-                    : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
-                }`}
-              >
-                <span>{l.label}</span>
-                {language === l.code && <CheckCircle className="w-4 h-4 text-amber-700" />}
-              </button>
-            ))}
+            {languageOptions.map((l) => {
+              const available = isLanguageAvailable(l.code);
+              return (
+                <button
+                  key={l.code}
+                  type="button"
+                  disabled={!available}
+                  aria-label={available ? l.label : `${l.label}, जल्द उपलब्ध`}
+                  onClick={() => {
+                    if (available) setLanguage(l.code);
+                  }}
+                  className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between transition-all ${
+                    language === l.code
+                      ? 'bg-amber-50 border-amber-600 text-amber-900'
+                      : available
+                        ? 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                        : 'bg-stone-100 border-stone-200 text-stone-500 cursor-not-allowed'
+                  }`}
+                >
+                  <span>{l.label}{available ? '' : ' · जल्द उपलब्ध'}</span>
+                  {language === l.code && <CheckCircle className="w-4 h-4 text-amber-700" />}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -179,7 +178,7 @@ export const SettingsScreen: React.FC = () => {
               <h3 className="text-base font-bold text-stone-900">ऑफलाइन डेटा स्थिति</h3>
             </div>
             <span className="text-xs text-stone-500">
-              {offlineMapDownloaded ? '24.2 MB सुरक्षित' : 'डाउनलोड नहीं'}
+              {offlineMapDownloaded ? 'मैप पैकेज सक्रिय' : 'मैप टाइलें उपलब्ध नहीं'}
             </span>
           </div>
 
@@ -191,71 +190,26 @@ export const SettingsScreen: React.FC = () => {
               ऑफलाइन मैप स्क्रीन देखें
             </button>
 
-            {offlineMapDownloaded && (
-              <button
-                onClick={handleClearCache}
-                className="min-h-[42px] px-3 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold rounded-xl flex items-center gap-1"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>कैश हटाएं</span>
-              </button>
-            )}
           </div>
-
-          {cacheCleared && (
-            <p className="text-xs text-emerald-700 font-semibold">ऑफलाइन कैश साफ कर दिया गया है।</p>
-          )}
         </div>
 
-        {/* App Version Info & Hidden Developer Test Mode */}
+        {/* App Version Info & Location Availability */}
         <div className="text-center text-xs text-stone-500 pt-3 space-y-3">
           <div className="space-y-1">
-            <p className="font-bold text-stone-700">DEO CHHATH SEVA • v1.4.0 (Mela 2026)</p>
+            <p className="font-bold text-stone-700">DEO CHHATH SEVA • v1.5.0 (Mela 2027)</p>
             <p className="font-bold text-amber-900">NEXTGEN DEVBHOOMI FOUNDATION</p>
             <p className="text-[11px] text-stone-400">“रास्ता भी • सहायता भी • सेवा भी”</p>
           </div>
 
-          {/* Separated Developer / Test Mode (Discreet) */}
           <details className="text-left bg-stone-100 rounded-xl p-3 border border-stone-200">
             <summary className="text-[11px] font-bold text-stone-600 cursor-pointer select-none">
-              🛠️ डेवलपर टेस्ट मोड (आंतरिक परीक्षण)
+              📍 GPS और ऑफलाइन जानकारी
             </summary>
             <div className="mt-2 space-y-2 text-xs text-stone-600 pt-1 border-t border-stone-200">
               <p className="text-[11px]">
-                सामान्य मोड में केवल <strong>वास्तविक डिवाइस GPS</strong> का उपयोग होता है। परीक्षण हेतु यहाँ देव मेला स्थान (P1 पड़ाव) सिमुलेट किया जा सकता है।
+                GPS केवल ब्राउज़र Geolocation API से डिवाइस पर अनुरोध किया जाता है। स्थान प्राप्त होना इंटरनेट स्थिति से अलग है।
               </p>
-              <div className="flex items-center justify-between pt-1">
-                <span className="font-bold text-stone-800">
-                  {isDeveloperSimulatedLocation ? 'सिमुलेशन सक्रिय' : 'वास्तविक डिवाइस GPS'}
-                </span>
-                <button
-                  onClick={() => setDeveloperSimulatedLocation(!isDeveloperSimulatedLocation)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
-                    isDeveloperSimulatedLocation
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-200 text-stone-800 hover:bg-stone-300'
-                  }`}
-                >
-                  {isDeveloperSimulatedLocation ? 'वास्तविक GPS चालू करें' : 'सिमुलेशन चालू करें'}
-                </button>
-              </div>
-
-              {/* Offline Test Simulation */}
-              <div className="flex items-center justify-between pt-2 border-t border-stone-200">
-                <span className="font-bold text-stone-800">
-                  {isSimulatedOffline ? '⚪ Offline Mode सिमुलेशन' : '🟢 Online Mode (सामान्य)'}
-                </span>
-                <button
-                  onClick={() => setSimulatedOffline(!isSimulatedOffline)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
-                    isSimulatedOffline
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-200 text-stone-800 hover:bg-stone-300'
-                  }`}
-                >
-                  {isSimulatedOffline ? 'Online करें' : 'Offline सिमुलेट करें'}
-                </button>
-              </div>
+              <p className="text-[11px]">ऑफलाइन मैप टाइल पैकेज कॉन्फ़िगर नहीं है; इंटरनेट के बिना मानचित्र टाइलें नहीं दिखेंगी।</p>
             </div>
           </details>
         </div>

@@ -16,7 +16,7 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
   subText = 'भगवान भास्कर के पावन धाम में आपका स्वागत है',
 }) => {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#041E2F] via-[#073B5A] to-[#0B5E8E] text-white flex flex-col justify-between items-center select-none font-['Mukta',sans-serif] relative overflow-hidden p-6 text-center">
+    <div className="min-h-screen bg-gradient-to-b from-[#041E2F] via-[#073B5A] to-[#075985] text-white flex flex-col justify-between items-center select-none font-['Noto_Sans_Devanagari','Inter',sans-serif] relative overflow-hidden p-6 text-center">
       {/* 1. Radiating Surya Glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-amber-500/25 rounded-full blur-3xl animate-pulse pointer-events-none" />
 
@@ -61,7 +61,7 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
       {/* River Ghat Bottom SVG */}
       <footer className="w-full relative z-10 pb-4">
         <p className="text-[11px] text-amber-200/70 font-semibold">
-          देव सूर्य मंदिर व सूर्य कुंड महातीर्थ • कार्तिक महापर्व 2026
+          देव सूर्य मंदिर व सूर्य कुंड महातीर्थ • कार्तिक महापर्व 2027
         </p>
       </footer>
     </div>

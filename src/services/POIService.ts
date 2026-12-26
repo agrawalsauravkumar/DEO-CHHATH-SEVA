@@ -5,7 +5,15 @@ export type POICategory =
   | 'MEDICAL'
   | 'TOILET'
   | 'WATER'
-  | 'HELP';
+  | 'HELP'
+  | 'POLICE'
+  | 'ENTRY_GATE'
+  | 'EXIT_GATE'
+  | 'PEDESTRIAN'
+  | 'VEHICLE'
+  | 'RESTRICTED'
+  | 'EMERGENCY'
+  | 'LOST_FOUND';
 
 export interface POIItem {
   id: string;
@@ -16,8 +24,11 @@ export interface POIItem {
   longitude: number;
   description: string;
   landmark: string;
-  status: 'सक्रिय' | 'स्थान सीमित' | 'भीड़' | 'खुला है' | 'सेवा जारी';
+  status?: 'सक्रिय' | 'स्थान सीमित' | 'भीड़' | 'खुला है' | 'सेवा जारी';
   isDemo: boolean;
+  source?: string;
+  lastUpdated?: string;
+  accessibilityInfo?: string;
   distanceApprox?: string;
   isWheelchairAccessible?: boolean;
 }
@@ -278,8 +289,8 @@ export const POIService = {
       isWheelchairAccessible: true,
     }));
 
-    // Combine avoiding duplicate IDs
-    const combined = [...DEMO_POIS];
+    // Local examples remain available to the separate demo/offline feature only.
+    const combined: POIItem[] = [];
     [...facilityPOIs, ...helpPOIs].forEach((fp) => {
       if (!combined.some((item) => item.id === fp.id)) {
         combined.push(fp);

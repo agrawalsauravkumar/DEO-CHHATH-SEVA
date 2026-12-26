@@ -123,7 +123,7 @@ export const SeniorModeScreen: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen pb-24 flex flex-col font-['Mukta',sans-serif] select-none ${
+      className={`min-h-screen pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif] select-none ${
         prefs.highContrast
           ? 'bg-black text-yellow-300'
           : 'bg-amber-50/70 text-stone-950'
@@ -147,7 +147,7 @@ export const SeniorModeScreen: React.FC = () => {
             : 'bg-stone-900 border-amber-500 text-white'
         } shadow-md`}
       >
-        <div className="max-w-lg mx-auto flex items-center justify-between">
+        <div className="max-w-3xl sm:max-w-4xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-amber-400">
               👴 वरिष्ठ नागरिक मोड
@@ -179,7 +179,7 @@ export const SeniorModeScreen: React.FC = () => {
       {/* ======================================================== */}
       {/* MAIN CONTAINER (7 Main Actions + Voice Search Button)     */}
       {/* ======================================================== */}
-      <main className="flex-1 max-w-lg mx-auto w-full p-3.5 sm:p-4 space-y-3.5">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3.5 sm:p-6 space-y-4">
         {/* VOICE SEARCH MIC BAR (Requirement 9) */}
         <div
           className={`p-4 rounded-3xl border-2 shadow-sm flex items-center justify-between gap-3 ${
@@ -266,7 +266,7 @@ export const SeniorModeScreen: React.FC = () => {
               handleSpeak('रास्ता और गंतव्य खोज स्क्रीन खोली जा रही है।');
               navigate('search');
             }}
-            className="w-full min-h-[82px] p-4 bg-gradient-to-r from-[#041E2F] via-[#0B5E8E] to-[#041E2F] active:scale-98 text-white rounded-3xl shadow-md border-2 border-amber-400 flex items-center justify-between text-left transition-all"
+            className="w-full min-h-[82px] p-4 bg-gradient-to-r from-[#041E2F] via-[#075985] to-[#041E2F] active:scale-98 text-white rounded-3xl shadow-md border-2 border-amber-400 flex items-center justify-between text-left transition-all"
           >
             <div className="flex items-center gap-3.5">
               <div className="w-13 h-13 rounded-2xl bg-amber-400 text-stone-950 flex items-center justify-center font-black text-3xl shrink-0 shadow-xs">

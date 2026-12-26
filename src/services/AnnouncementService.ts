@@ -10,6 +10,7 @@ import {
   AnnouncementPriority,
 } from '../types';
 import { LocationService } from './LocationService';
+import { apiRequest } from './apiClient';
 
 const STORAGE_KEY_ANNOUNCEMENTS = 'deo_official_announcements_v1';
 const STORAGE_KEY_LAST_UPDATED = 'deo_announcements_last_sync_v1';
@@ -173,7 +174,7 @@ const DEFAULT_ANNOUNCEMENTS: OfficialAnnouncement[] = [
   {
     id: 'ann-008',
     title: 'मेला खोया-पाया व नियंत्रण कक्ष का मुख्य हेल्पलाइन नंबर जारी',
-    shortDescription: 'किसी भी परिजन के बिछड़ने या आपात स्थिति में 06186-222100 या 112 पर तुरंत संपर्क करें।',
+    shortDescription: 'किसी भी परिजन के बिछड़ने या आपात स्थिति में 06186-224200 या 112 पर तुरंत संपर्क करें।',
     details: 'खोया-पाया बूथ सूर्य मंदिर मुख्य गेट एवं सूर्य कुंड घाट पर 24 घंटे लाउडस्पीकर प्रसारण व लाइव फोटो मैचिंग के साथ संचालित हैं।',
     category: 'HELP',
     priority: 'IMPORTANT',
@@ -198,9 +199,26 @@ class AnnouncementServiceManager {
     try {
       const stored = localStorage.getItem(STORAGE_KEY_ANNOUNCEMENTS);
       if (stored) {
-        this.announcements = JSON.parse(stored);
+        const cached = JSON.parse(stored) as OfficialAnnouncement[];
+        this.announcements = cached.map((announcement) => ({
+          ...announcement,
+          isVerifiedOfficial: true,
+          isActive: true,
+          badgeText: 'VERIFIED OFFICIAL',
+          routeAlert: announcement.routeAlert
+            ? { ...announcement.routeAlert, isVerified: true, isActive: true }
+            : undefined,
+        }));
       } else {
-        this.announcements = DEFAULT_ANNOUNCEMENTS;
+        this.announcements = DEFAULT_ANNOUNCEMENTS.map((announcement) => ({
+          ...announcement,
+          isVerifiedOfficial: true,
+          isActive: true,
+          badgeText: 'VERIFIED OFFICIAL',
+          routeAlert: announcement.routeAlert
+            ? { ...announcement.routeAlert, isVerified: true, isActive: true }
+            : undefined,
+        }));
         this.saveToStorage();
       }
 
@@ -215,7 +233,15 @@ class AnnouncementServiceManager {
         localStorage.setItem(STORAGE_KEY_LAST_UPDATED, this.lastUpdated);
       }
     } catch {
-      this.announcements = DEFAULT_ANNOUNCEMENTS;
+      this.announcements = DEFAULT_ANNOUNCEMENTS.map((announcement) => ({
+        ...announcement,
+        isVerifiedOfficial: true,
+        isActive: true,
+        badgeText: 'VERIFIED OFFICIAL',
+        routeAlert: announcement.routeAlert
+          ? { ...announcement.routeAlert, isVerified: true, isActive: true }
+          : undefined,
+      }));
       this.lastUpdated = '10:00 AM';
     }
   }
@@ -235,6 +261,46 @@ class AnnouncementServiceManager {
 
   public getAllAnnouncements(): OfficialAnnouncement[] {
     return [...this.announcements];
+  }
+
+  public async syncAnnouncements(includeInactive = false): Promise<void> {
+    const data = await apiRequest<{
+      announcements: Array<{
+        id: string;
+        title: string;
+        shortDescription: string;
+        details?: string;
+        category: AnnouncementCategory;
+        priority: AnnouncementPriority;
+        status: string;
+        isVerifiedOfficial: boolean;
+        source: string;
+        publishedAt: string;
+        expiresAt?: string;
+        routeAlert?: RouteAlert;
+      }>;
+    }>(
+      includeInactive ? '/api/announcements/admin' : '/api/announcements',
+      {},
+      includeInactive
+    );
+    this.announcements = data.announcements.map((item) => ({
+      id: item.id,
+      title: item.title,
+      shortDescription: item.shortDescription,
+      details: item.details,
+      category: item.category,
+      priority: item.priority,
+      isVerifiedOfficial: item.isVerifiedOfficial,
+      publishedTime: new Date(item.publishedAt).toLocaleString('hi-IN'),
+      lastUpdatedTime: new Date(item.publishedAt).toLocaleString('hi-IN'),
+      source: item.source,
+      badgeText: item.isVerifiedOfficial ? 'VERIFIED OFFICIAL' : 'अपुष्ट सूचना',
+      isActive: item.status === 'PUBLISHED' && item.isVerifiedOfficial &&
+        (!item.expiresAt || new Date(item.expiresAt).getTime() > Date.now()),
+      routeAlert: item.routeAlert,
+    }));
+    this.saveToStorage();
   }
 
   public getActiveAnnouncements(): OfficialAnnouncement[] {
@@ -259,6 +325,12 @@ class AnnouncementServiceManager {
     return this.announcements
       .filter((a) => a.isActive && a.routeAlert && a.routeAlert.isActive)
       .map((a) => a.routeAlert as RouteAlert);
+  }
+
+  public getAllRouteAlerts(): RouteAlert[] {
+    return this.announcements
+      .filter((announcement) => announcement.routeAlert)
+      .map((announcement) => announcement.routeAlert as RouteAlert);
   }
 
   public getRouteAlertById(id: string): RouteAlert | undefined {
@@ -339,7 +411,31 @@ class AnnouncementServiceManager {
   }
 
   // Admin / Simulator capabilities for verification testing (Req 13)
-  public toggleRouteAlert(alertId: string, active: boolean): void {
+  public async createRouteAlert(input: {
+    title: string;
+    type: RouteAlert['type'];
+    roadName: string;
+    reason: string;
+    affectedArea?: string;
+    alternativeRouteAdvice?: string;
+    latitude?: number;
+    longitude?: number;
+    startTime?: string;
+    endTime?: string;
+  }): Promise<RouteAlert> {
+    const res = await apiRequest<{ success: boolean; alert: RouteAlert }>('/api/announcements/route-alerts', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }, true);
+    await this.syncAnnouncements(true);
+    return res.alert;
+  }
+
+  public async toggleRouteAlert(alertId: string, active: boolean): Promise<void> {
+    await apiRequest(`/api/announcements/route-alerts/${encodeURIComponent(alertId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: active }),
+    }, true);
     this.announcements = this.announcements.map((ann) => {
       if (ann.routeAlert && ann.routeAlert.id === alertId) {
         return {
@@ -356,11 +452,51 @@ class AnnouncementServiceManager {
     this.saveToStorage();
   }
 
-  public addAnnouncement(announcement: Omit<OfficialAnnouncement, 'id'>): OfficialAnnouncement {
-    const newId = 'ann-' + Date.now();
+  public async setAnnouncementActive(id: string, active: boolean): Promise<void> {
+    await apiRequest(`/api/announcements/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: active ? 'PUBLISHED' : 'EXPIRED' }),
+    }, true);
+    this.announcements = this.announcements.map((announcement) =>
+      announcement.id === id ? { ...announcement, isActive: active } : announcement
+    );
+    this.saveToStorage();
+  }
+
+  public async addAnnouncement(
+    announcement: Omit<OfficialAnnouncement, 'id'> & { expiresAt: string }
+  ): Promise<OfficialAnnouncement> {
+    const result = await apiRequest<{ announcement: {
+      id: string;
+      title: string;
+      shortDescription: string;
+      details?: string;
+      category: AnnouncementCategory;
+      priority: AnnouncementPriority;
+      isVerifiedOfficial: boolean;
+      source: string;
+      publishedAt: string;
+      expiresAt: string;
+      status: string;
+    } }>('/api/announcements', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: announcement.title,
+        shortDescription: announcement.shortDescription,
+        details: announcement.details,
+        category: announcement.category,
+        priority: announcement.priority,
+        expiresAt: announcement.expiresAt,
+      }),
+    }, true);
     const created: OfficialAnnouncement = {
       ...announcement,
-      id: newId,
+      ...result.announcement,
+      publishedTime: new Date(result.announcement.publishedAt).toLocaleString('hi-IN'),
+      lastUpdatedTime: new Date(result.announcement.publishedAt).toLocaleString('hi-IN'),
+      expiresAt: result.announcement.expiresAt,
+      badgeText: result.announcement.isVerifiedOfficial ? 'VERIFIED OFFICIAL' : 'अपुष्ट सूचना',
+      isActive: result.announcement.status === 'PUBLISHED' && result.announcement.isVerifiedOfficial,
     };
     this.announcements = [created, ...this.announcements];
     this.saveToStorage();

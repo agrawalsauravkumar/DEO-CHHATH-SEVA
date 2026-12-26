@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
+import { DataFreshnessNotice } from '../components/DataFreshnessNotice';
 import { DeoMap } from '../components/DeoMap';
-import { ParkingService, DEO_PARKING_LOCATIONS } from '../services/ParkingService';
+import { ParkingService } from '../services/ParkingService';
 import { LocationService } from '../services/LocationService';
 import { ParkingLocation, LocationItem, SavedParking } from '../types';
 import {
@@ -38,16 +39,44 @@ export const ParkingScreen: React.FC = () => {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [sortByNearest, setSortByNearest] = useState<boolean>(false);
   const [gpsErrorNotice, setGpsErrorNotice] = useState<string | null>(null);
+  const [parkings, setParkings] = useState<ParkingLocation[]>(() => ParkingService.getAllParkings());
+  const [parkingLoadError, setParkingLoadError] = useState<string | null>(null);
 
   // Parking to save confirmation modal state
   const [parkingToSave, setParkingToSave] = useState<ParkingLocation | null>(null);
   const [optionalNote, setOptionalNote] = useState<string>('');
   const [saveSuccessNotice, setSaveSuccessNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    let isMounted = true;
+    if (!isOnline) return () => { isMounted = false; };
+    ParkingService.syncParkings()
+      .then((items) => {
+        if (isMounted) {
+          setParkings(items);
+          setParkingLoadError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isMounted) {
+          setParkingLoadError(error instanceof Error ? error.message : 'पार्किंग डेटा लोड नहीं हुआ।');
+        }
+      });
+    return () => { isMounted = false; };
+  }, [isOnline]);
+
   // Filtered and sorted parking list
   const displayParkings = useMemo(() => {
     let list: (ParkingLocation & { distanceMeters?: number; distanceDisplay?: string })[] =
-      ParkingService.searchParkings(searchQuery);
+      parkings.filter((parking) => {
+        const query = searchQuery.trim().toLocaleLowerCase();
+        return !query || [
+          parking.name,
+          parking.nameEn,
+          parking.landmark,
+          parking.description,
+        ].some((value) => value.toLocaleLowerCase().includes(query));
+      });
 
     if (deviceLocation) {
       list = list.map((p) => {
@@ -71,7 +100,7 @@ export const ParkingScreen: React.FC = () => {
     }
 
     return list;
-  }, [searchQuery, sortByNearest, deviceLocation]);
+  }, [parkings, searchQuery, sortByNearest, deviceLocation]);
 
   // Handle "📍 सबसे नजदीक Parking" click
   const handleNearestParkingClick = async () => {
@@ -131,7 +160,7 @@ export const ParkingScreen: React.FC = () => {
   };
 
   // Confirm Save Parking
-  const handleConfirmSaveParking = () => {
+  const handleConfirmSaveParking = async () => {
     if (!parkingToSave) return;
 
     const timeStr = 'आज ' + new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
@@ -145,17 +174,25 @@ export const ParkingScreen: React.FC = () => {
       note: optionalNote.trim(),
     };
 
-    saveParking(newSaved);
+    try {
+      await saveParking(newSaved);
+    } catch (error) {
+      setSaveSuccessNotice(
+        error instanceof Error ? error.message : 'पार्किंग स्थान सुरक्षित नहीं हुआ।'
+      );
+      return;
+    }
     setParkingToSave(null);
     setSaveSuccessNotice(`गाड़ी का स्थान “${parkingToSave.name}” पर सुरक्षित कर लिया गया है।`);
     setTimeout(() => setSaveSuccessNotice(null), 4000);
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="Parking" showBack />
+      <DataFreshnessNotice />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Saved Parking Notice Banner (if vehicle already parked) */}
         {savedParking && (
           <div className="bg-indigo-50 border-2 border-indigo-300 rounded-3xl p-4 flex items-center justify-between gap-3 shadow-xs animate-fade-in">
@@ -218,7 +255,7 @@ export const ParkingScreen: React.FC = () => {
             </div>
           </div>
           <p className="text-xs text-stone-600">
-            सूर्य मंदिर व कुंड परिसर के 500 मीटर में वाहन प्रवेश वर्जित है। अधिकृत पार्किंग में ही वाहन खड़ा करें।
+            पार्किंग प्रतिबंध और उपलब्धता के लिए स्थल पर लगे अधिकृत संकेतों या स्थानीय प्रशासन के निर्देशों का पालन करें।
           </p>
         </div>
 
@@ -324,8 +361,27 @@ export const ParkingScreen: React.FC = () => {
                   Parking की जानकारी अभी उपलब्ध नहीं है।
                 </h4>
                 <p className="text-xs text-stone-500">
-                  कृपया दूसरा नाम या क्षेत्र खोजें।
+                  {parkingLoadError
+                    ? `सर्वर से पुष्टि नहीं हो सकी: ${parkingLoadError}`
+                    : isOnline
+                      ? 'अधिकृत प्रशासनिक पार्किंग विवरण प्रकाशित होने पर यहाँ दिखाई देंगे।'
+                      : 'इस डिवाइस पर पहले से सहेजी गई अधिकृत पार्किंग जानकारी उपलब्ध नहीं है।'}
                 </p>
+                {parkingLoadError && isOnline && (
+                  <button
+                    onClick={() => {
+                      setParkingLoadError(null);
+                      ParkingService.syncParkings()
+                        .then(setParkings)
+                        .catch((error: unknown) => setParkingLoadError(
+                          error instanceof Error ? error.message : 'पार्किंग डेटा लोड नहीं हुआ।'
+                        ));
+                    }}
+                    className="mt-2 min-h-11 rounded-xl bg-[#075985] px-4 text-xs font-bold text-white"
+                  >
+                    फिर से प्रयास करें
+                  </button>
+                )}
               </div>
             ) : (
               displayParkings.map((p) => {

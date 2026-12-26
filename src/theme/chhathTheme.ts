@@ -4,19 +4,24 @@
  */
 
 /**
- * DEO CHHATH SEVA — DESIGN TOKENS & CHHATH PUJA THEME
+ * DEO CHHATH SEVA — OFFICIAL DESIGN SYSTEM & CHHATH PUJA PALETTE
  * NEXTGEN DEVBHOOMI FOUNDATION
  * "रास्ता भी • सहायता भी • सेवा भी"
  *
- * Primary Visual Inspiration:
- * - Chhath Puja Sunrise (सूर्योदय)
- * - Surya Kund & River Ghats (पवित्र घाट व अर्घ्य)
- * - Deep River Blue / Navy Blue (पवित्र जल)
- * - Sunrise Orange / Saffron (केसरिया व सिंदूर)
- * - Marigold & Golden (गेंदा पुष्प व धूप)
- * - Natural Green (केला, गन्ना व प्रकृति)
- * - Cream / Ivory (स्वच्छता व सात्विकता)
- * - Red reserved strictly for Emergency & Critical SOS
+ * OFFICIAL COLOR PALETTE:
+ * - Royal Blue:      #073B78 (मुख्य नेविगेशन, टॉप बार व हेडर बार)
+ * - River Blue:      #0B5E8E (पवित्र सूर्य कुंड, पुनपुन नदी का गहरा पावन जल, मैप्स)
+ * - Sunrise Saffron: #FF8C00 (प्रातःकालीन सूर्योदय, प्रमुख एक्शन बटन, एक्टिव बॉर्डर्स)
+ * - Deep Saffron:    #FF6B00 (सायंकालीन अस्ताचलगामी अर्घ्य सिंदूर, बटन ग्रेडिएंट शेड)
+ * - Golden Yellow:   #FFD54F (प्रज्वलित दीप ज्योति, गेंदा पुष्प माला, हाइलाइट्स)
+ * - Cream:           #FFF8E1 (सात्विक ठेकुआ, शुद्ध कच्चा दूध, मुख्य पृष्ठ पृष्ठभूमि)
+ * - Deep Red:        #C62828 (आपातकालीन SOS, एम्बुलेंस 108, पुलिस 112)
+ * - Leaf Green:      #2E7D32 (पवित्र ईख, केला का पत्ता, बांस का सूप/दउरा, ऑनलाइन बैज)
+ * - White:           #FFFFFF (स्वच्छ कार्ड सरफेस, पठन पठनीयता)
+ *
+ * TYPOGRAPHY:
+ * - Hindi Font: Noto Sans Devanagari
+ * - English Font: Inter
  */
 
 export const CHHATH_THEME = {
@@ -26,109 +31,115 @@ export const CHHATH_THEME = {
     organization: 'NEXTGEN DEVBHOOMI FOUNDATION',
     subTitleHi: 'देव छठ सेवा • NEXTGEN DEVBHOOMI FOUNDATION',
     initiativeTitleHi: 'सार्वजनिक सेवा पहल (A Public-Service Initiative)',
+    locationHi: 'देव • औरंगाबाद • बिहार',
   },
 
-  // Part 10 Official Color Tokens
   tokens: {
+    royalBlue: '#073B78',
     riverBlue: '#0B5E8E',
-    sunriseSaffron: '#FF8C42',
-    marigoldGold: '#FFD54F',
-    leafGreen: '#2E7D32',
-    earthBrown: '#8D6E63',
+    sunriseSaffron: '#FF8C00',
+    deepSaffron: '#FF6B00',
+    goldenYellow: '#FFD54F',
     cream: '#FFF8E1',
+    deepRed: '#C62828',
+    leafGreen: '#2E7D32',
     white: '#FFFFFF',
-    emergencyRed: '#E53935',
+
+    // Supporting neutral surfaces
+    softIvory: '#FFFDF7',
+    charcoal: '#1C1917',
+    slateMuted: '#44403C',
+    stoneSubtle: '#78716C',
+    borderGold: 'rgba(255, 213, 79, 0.7)',
+    borderBlue: 'rgba(11, 94, 142, 0.25)',
+  },
+
+  typography: {
+    hindiFont: "'Noto Sans Devanagari', sans-serif",
+    englishFont: "'Inter', sans-serif",
+    fontFamily: "'Noto Sans Devanagari', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   },
 
   colors: {
-    // Primary - Deep River Blue & Navy
+    // Navigation & Primary Structure - Royal Blue & River Blue
     primary: {
-      DEFAULT: '#0B5E8E',
-      light: '#073B5A',
-      dark: '#041E2F',
+      DEFAULT: '#073B78',
+      river: '#0B5E8E',
+      light: '#1260A3',
+      dark: '#04244D',
       contrast: '#FFFFFF',
     },
 
-    // Secondary - Sunrise Orange / Saffron
+    // Interactive Actions - Sunrise Saffron & Deep Saffron
     secondary: {
-      DEFAULT: '#FF8C42',
-      light: '#F97316',
-      dark: '#C2410C',
+      DEFAULT: '#FF8C00',
+      deep: '#FF6B00',
+      light: '#FFA633',
+      dark: '#D95700',
       contrast: '#FFFFFF',
     },
 
-    // Accent - Golden / Marigold
+    // Highlights & Badges - Golden Yellow
     accent: {
       DEFAULT: '#FFD54F',
-      light: '#FBBF24',
-      dark: '#D97706',
-      gold: '#EAB308',
-      amber50: '#FFF8E1',
-      amber100: '#FEF3C7',
-      amber200: '#FDE68A',
-      amber500: '#F59E0B',
-      amber600: '#D97706',
-      amber700: '#B45309',
-      amber800: '#92400E',
-      amber900: '#78350F',
-      amber950: '#451A03',
+      light: '#FFE082',
+      dark: '#F59E0B',
+      contrast: '#073B78',
     },
 
-    // Surfaces & Backgrounds (Ivory / Warm Stone)
-    background: '#FFF8E1', // Warm Ivory / Cream Chhath Paper Tone
-    surface: '#FFFFFF',
-    surfaceSubtle: '#FAF8F5',
-
-    // Text hierarchy
-    text: {
-      primary: '#1C1917',
-      secondary: '#44403C',
-      muted: '#78716C',
-      inverse: '#FFFFFF',
+    // Nature & Verification - Leaf Green
+    green: {
+      DEFAULT: '#2E7D32',
+      light: '#4CAF50',
+      dark: '#1B5E20',
+      contrast: '#FFFFFF',
     },
 
-    // Borders
-    border: {
-      DEFAULT: '#E7E5E4',
-      subtle: '#F5F2EB',
-      accent: '#FDE68A',
-      strong: '#D6D3D1',
+    // Background - Cream & White
+    background: {
+      DEFAULT: '#FFF8E1',
+      soft: '#FFFDF7',
+      card: '#FFFFFF',
     },
 
-    // Functional State Colors
+    // Emergency - Deep Red strictly for SOS
+    emergency: {
+      DEFAULT: '#C62828',
+      light: '#E53935',
+      dark: '#8E0000',
+      contrast: '#FFFFFF',
+    },
+
+    // Status Colors
     success: {
       DEFAULT: '#2E7D32',
-      light: '#DCFCE7',
-      dark: '#14532D',
-      contrast: '#FFFFFF',
+      badge: '#E8F5E9',
+      border: '#81C784',
+      text: '#1B5E20',
     },
     warning: {
-      DEFAULT: '#D97706',
-      light: '#FEF3C7',
-      dark: '#78350F',
-    },
-    // RED is reserved exclusively for Emergency / SOS / Critical warnings
-    emergency: {
-      DEFAULT: '#E53935',
-      light: '#FEE2E2',
-      dark: '#991B1B',
-      contrast: '#FFFFFF',
-    },
-    offline: {
-      DEFAULT: '#D97706',
-      badge: '#FEF3C7',
+      DEFAULT: '#F59E0B',
+      badge: '#FFFBEB',
+      border: '#FCD34D',
       text: '#92400E',
     },
+    offline: {
+      DEFAULT: '#78716C',
+      badge: '#F5F5F4',
+      border: '#D6D3D1',
+      text: '#44403C',
+    },
     online: {
-      DEFAULT: '#16A34A',
-      badge: '#DCFCE7',
-      text: '#14532D',
+      DEFAULT: '#2E7D32',
+      badge: '#E8F5E9',
+      border: '#A5D6A7',
+      text: '#1B5E20',
     },
     verified: {
-      badge: '#DCFCE7',
-      border: '#86EFAC',
-      text: '#15803D',
-      icon: '#16A34A',
+      badge: '#E0F2FE',
+      border: '#0B5E8E',
+      text: '#073B78',
+      icon: '#0B5E8E',
     },
   },
 } as const;

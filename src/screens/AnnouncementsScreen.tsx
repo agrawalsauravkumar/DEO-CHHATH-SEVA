@@ -6,7 +6,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
-import { AnnouncementService } from '../services/AnnouncementService';
+import { VerifiedAnnouncementService } from '../services/VerifiedAnnouncementService';
 import { VoiceService } from '../services/VoiceService';
 import {
   OfficialAnnouncement,
@@ -28,7 +28,6 @@ import {
   Filter,
   CheckCircle2,
   Share2,
-  RefreshCw,
   Info,
   Car,
   Bus,
@@ -36,10 +35,8 @@ import {
   LifeBuoy,
   WifiOff,
   Radio,
-  Sliders,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
+import { CachedAnnouncement } from '../services/OfflineDataService';
 
 interface CategoryFilterOption {
   key: AnnouncementCategory | 'ALL';
@@ -67,16 +64,42 @@ export const AnnouncementsScreen: React.FC = () => {
   const [selectedPriority, setSelectedPriority] = useState<AnnouncementPriority | 'ALL'>('ALL');
   const [activeAnnouncementModal, setActiveAnnouncementModal] = useState<OfficialAnnouncement | null>(null);
   const [isSpeakingId, setIsSpeakingId] = useState<string | null>(null);
-  const [showSimulator, setShowSimulator] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [announcementData, setAnnouncementData] = useState<CachedAnnouncement[]>([]);
+  const [announcementSource, setAnnouncementSource] = useState<'LOADING' | 'NETWORK' | 'CACHE' | 'NONE' | 'ERROR'>('LOADING');
+  const [lastUpdated, setLastUpdated] = useState<string>('उपलब्ध नहीं');
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const lastUpdated = useMemo(() => {
-    return AnnouncementService.getLastUpdatedTime();
-  }, [refreshTrigger]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnnouncementSource('LOADING');
+    VerifiedAnnouncementService.getAnnouncements(controller.signal)
+      .then((result) => {
+        setAnnouncementData(result.announcements);
+        setAnnouncementSource(result.announcements.length ? result.source : 'NONE');
+        setLoadError(null);
+        setLastUpdated(
+          result.syncedAt
+            ? new Intl.DateTimeFormat('hi-IN', {
+                timeZone: 'Asia/Kolkata',
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }).format(result.syncedAt)
+            : 'उपलब्ध नहीं'
+        );
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.error('Verified announcements could not be loaded:', error);
+        setLoadError(error instanceof Error ? error.message : 'सर्वर त्रुटि');
+        setAnnouncementSource('ERROR');
+      });
+    return () => controller.abort();
+  }, [isOnline, refreshTrigger]);
 
   const announcements = useMemo(() => {
-    let list = AnnouncementService.getAllAnnouncements();
+    let list = announcementData;
 
     if (selectedCategory !== 'ALL') {
       list = list.filter((a) => a.category === selectedCategory);
@@ -87,7 +110,7 @@ export const AnnouncementsScreen: React.FC = () => {
     }
 
     return list;
-  }, [selectedCategory, selectedPriority, refreshTrigger]);
+  }, [announcementData, selectedCategory, selectedPriority]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -129,24 +152,11 @@ export const AnnouncementsScreen: React.FC = () => {
   };
 
   const handleAlternativeRoute = (alert: RouteAlert) => {
-    showToast(`वैकल्पिक मार्ग सलाह: ${alert.alternativeRouteAdvice || 'बाईपास का उपयोग करें'}`);
-    const locItem: LocationItem = {
-      id: 'route_alert_alt_' + alert.id,
-      name: `वैकल्पिक मार्ग: ${alert.roadName}`,
-      nameEn: 'Alternative Route',
-      category: 'other',
-      latitude: alert.latitude + 0.002,
-      longitude: alert.longitude + 0.002,
-      distance: 'वैकल्पिक',
-      walkingTime: 'सुगम',
-      description: alert.alternativeRouteAdvice || 'सुरक्षित वैकल्पिक मार्ग',
-      landmark: 'बाईपास रूट',
-      x: 50,
-      y: 50,
-      status: 'सक्रिय',
-    };
-    setSelectedMapItem(locItem);
-    navigate('map');
+    showToast(
+      alert.alternativeRouteAdvice
+        ? `वैकल्पिक मार्ग सलाह: ${alert.alternativeRouteAdvice}`
+        : 'इस मार्ग अलर्ट के साथ सत्यापित वैकल्पिक मार्ग उपलब्ध नहीं है।'
+    );
   };
 
   const getPriorityBadge = (priority: AnnouncementPriority) => {
@@ -204,7 +214,7 @@ export const AnnouncementsScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-100/70 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-stone-100/70 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="📢 महत्वपूर्ण सूचनाएँ" showBack />
 
       {/* Toast popup */}
@@ -215,9 +225,9 @@ export const AnnouncementsScreen: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 max-w-lg mx-auto w-full px-3.5 sm:px-4 py-3.5 space-y-3.5">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full px-3.5 sm:px-6 py-4 space-y-4">
         {/* Official Header Banner */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-500/40 relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-500/40 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="flex items-start justify-between gap-3 relative z-10">
@@ -231,13 +241,20 @@ export const AnnouncementsScreen: React.FC = () => {
                 </h1>
               </div>
               <p className="text-xs text-stone-200 mt-1 leading-relaxed">
-                जिला प्रशासन औरंगाबाद एवं NextGen देवभूमि फाउंडेशन द्वारा अधिकृत एवं सत्यापित सार्वजनिक दिशा-निर्देश।
+                केवल अधिकृत स्रोत से प्राप्त सक्रिय और सत्यापित सार्वजनिक घोषणाएँ।
               </p>
             </div>
 
-            <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">
+            <span className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-1 rounded-xl border ${
+              announcementSource === 'NONE' || announcementSource === 'ERROR' || announcementSource === 'LOADING'
+                ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+            }`}>
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>आधिकारिक</span>
+              <span>{announcementSource === 'CACHE' ? 'सहेजा सत्यापित' :
+                announcementSource === 'NETWORK' ? 'सत्यापित' :
+                  announcementSource === 'LOADING' ? 'लोड हो रहा है' :
+                    announcementSource === 'ERROR' ? 'फ़ीड अनुपलब्ध' : 'कोई सक्रिय सूचना नहीं'}</span>
             </span>
           </div>
 
@@ -248,15 +265,19 @@ export const AnnouncementsScreen: React.FC = () => {
               <span>अंतिम अपडेट: {lastUpdated}</span>
             </div>
 
-            {!isOnline ? (
+            {announcementSource === 'CACHE' ? (
               <span className="text-amber-300 font-bold flex items-center gap-1 bg-amber-950/60 px-2 py-0.5 rounded-lg border border-amber-500/40">
                 <WifiOff className="w-3 h-3" />
-                <span>ऑफलाइन मोड (सहेजी गई सूचना)</span>
+                <span>सहेजी सूचना • लाइव नहीं</span>
+              </span>
+            ) : announcementSource === 'NETWORK' ? (
+              <span className="text-emerald-300 font-bold flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span>स्रोत से प्राप्त</span>
               </span>
             ) : (
-              <span className="text-emerald-300 font-bold flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span>लाइव सिंक सक्रिय</span>
+              <span className="text-amber-200 font-bold">
+                {isOnline ? 'कोई सक्रिय सत्यापित सूचना उपलब्ध नहीं' : 'ऑफ़लाइन कैश उपलब्ध नहीं'}
               </span>
             )}
           </div>
@@ -312,17 +333,34 @@ export const AnnouncementsScreen: React.FC = () => {
           {announcements.length === 0 ? (
             <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center space-y-2">
               <span className="text-3xl block">📋</span>
-              <h3 className="text-sm font-bold text-stone-800">इस श्रेणी में कोई सूचना नहीं है</h3>
-              <p className="text-xs text-stone-500">कृपया अन्य श्रेणी या सभी सूचनाएं विकल्प चुनें।</p>
-              <button
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setSelectedPriority('ALL');
-                }}
-                className="mt-2 px-3 py-1.5 bg-amber-500 text-stone-950 font-bold text-xs rounded-xl shadow-xs"
-              >
-                सभी सूचनाएं देखें
-              </button>
+              <h3 className="text-sm font-bold text-stone-800">
+                {announcementSource === 'LOADING'
+                  ? 'सत्यापित घोषणाएँ लोड हो रही हैं…'
+                  : announcementSource === 'ERROR'
+                    ? 'घोषणाएँ लोड नहीं हो सकीं'
+                    : announcementSource === 'NONE'
+                      ? selectedCategory === 'ALL' && selectedPriority === 'ALL'
+                        ? 'अभी कोई सक्रिय सत्यापित सूचना उपलब्ध नहीं है'
+                        : 'चुने गए फ़िल्टर में कोई सक्रिय सूचना उपलब्ध नहीं है'
+                      : 'इस श्रेणी में कोई सक्रिय सूचना नहीं है'}
+              </h3>
+              <p className="text-xs text-stone-500">
+                {announcementSource === 'NONE'
+                  ? isOnline
+                    ? 'अधिकृत स्रोत से सत्यापित और समय-सीमा वाली सूचना प्रकाशित होने पर यहाँ दिखाई जाएगी।'
+                    : 'इस डिवाइस पर अभी कोई समय-सीमा के भीतर सहेजी गई सत्यापित सूचना उपलब्ध नहीं है।'
+                  : announcementSource === 'ERROR'
+                    ? loadError || 'कृपया कनेक्शन जाँचकर पुनः प्रयास करें।'
+                  : 'समाप्त घोषणाएँ नहीं दिखाई जातीं।'}
+              </p>
+              {announcementSource === 'ERROR' && (
+                <button
+                  onClick={() => setRefreshTrigger((count) => count + 1)}
+                  className="mt-2 min-h-[44px] px-4 bg-[#075985] text-white text-sm font-bold rounded-xl"
+                >
+                  फिर से प्रयास करें
+                </button>
+              )}
             </div>
           ) : (
             announcements.map((item) => {
@@ -358,9 +396,19 @@ export const AnnouncementsScreen: React.FC = () => {
                     </div>
 
                     {/* Published time */}
-                    <div className="flex items-center gap-1 text-[11px] text-stone-500 shrink-0">
-                      <Clock className="w-3 h-3 text-stone-400" />
-                      <span>{item.publishedTime}</span>
+                    <div className="flex flex-col items-end gap-0.5 text-[10px] text-stone-500 shrink-0">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-stone-400" />
+                        {item.publishedTime}
+                      </span>
+                      <span>
+                        वैधता समाप्ति:{' '}
+                        {new Intl.DateTimeFormat('hi-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        }).format(new Date(item.expiresAt))}
+                      </span>
                     </div>
                   </div>
 
@@ -426,8 +474,8 @@ export const AnnouncementsScreen: React.FC = () => {
                             onClick={() => handleAlternativeRoute(item.routeAlert!)}
                             className="flex-1 py-1.5 px-2 bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 shadow-xs hover:bg-emerald-800 active:scale-95 transition-all"
                           >
-                            <span>↪️</span>
-                            <span>वैकल्पिक रास्ता देखें</span>
+                            <Info className="w-3.5 h-3.5" />
+                            <span>मार्ग सलाह पढ़ें</span>
                           </button>
                         )}
                       </div>
@@ -508,83 +556,18 @@ export const AnnouncementsScreen: React.FC = () => {
         </div>
 
         {/* Offline Disclaimer Banner per Requirement 11 */}
-        {!isOnline && (
+        {announcementSource === 'CACHE' && (
           <div className="bg-stone-900 text-white rounded-2xl p-3.5 text-xs space-y-1 shadow-sm">
             <div className="flex items-center gap-1.5 font-bold text-amber-400">
               <WifiOff className="w-4 h-4" />
-              <span>ऑफलाइन सूचना निर्देश</span>
+              <span>सहेजी गई सूचना • लाइव नहीं</span>
             </div>
             <p className="text-stone-300 text-[11px] leading-relaxed">
-              “आप ऑफलाइन हैं। यह अंतिम सहेजी गई आधिकारिक सूचना है (अंतिम अपडेट: {lastUpdated})। इंटरनेट पुनः जुड़ने पर स्वतः नवीनतम सूचना प्राप्त होगी।”
+              “इन घोषणाओं का अंतिम सफल सिंक: {lastUpdated}। समाप्त घोषणाएँ नहीं दिखाई जातीं।”
             </p>
           </div>
         )}
 
-        {/* TEST / ADMIN SIMULATOR ACCORDION (Requirement 13) */}
-        <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-2xs">
-          <button
-            onClick={() => setShowSimulator(!showSimulator)}
-            className="w-full p-3.5 bg-stone-50 hover:bg-stone-100 text-left flex items-center justify-between text-xs font-bold text-stone-700 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-amber-600" />
-              <span>प्रशासनिक सिम्युलेटर व टेस्ट टूल (Controller Test Tools)</span>
-            </div>
-            {showSimulator ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-
-          {showSimulator && (
-            <div className="p-3.5 space-y-3 bg-white border-t border-stone-200 text-xs">
-              <p className="text-[11px] text-stone-500">
-                परीक्षण हेतु आप मार्ग प्रतिबंध (Road closure) को सक्रिय/निष्क्रिय कर सकते हैं तथा नया आपातकालीन अलर्ट जोड़ सकते हैं:
-              </p>
-
-              {/* Toggle Road Closures */}
-              <div className="space-y-2">
-                <span className="font-bold text-stone-800 block text-[11px] uppercase tracking-wider">
-                  सक्रिय मार्ग प्रतिबंध टॉगल:
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => {
-                      AnnouncementService.toggleRouteAlert('ra-001', true);
-                      setRefreshTrigger((prev) => prev + 1);
-                      showToast('देव बाजार मार्ग बंद (सक्रिय किया गया)');
-                    }}
-                    className="p-2 bg-rose-50 text-rose-800 border border-rose-200 rounded-xl font-bold text-left active:scale-95"
-                  >
-                    🚧 देव बाजार: बंद करें
-                  </button>
-                  <button
-                    onClick={() => {
-                      AnnouncementService.toggleRouteAlert('ra-001', false);
-                      setRefreshTrigger((prev) => prev + 1);
-                      showToast('देव बाजार मार्ग प्रतिबंध हटाया गया');
-                    }}
-                    className="p-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl font-bold text-left active:scale-95"
-                  >
-                    🟢 देव बाजार: खोलें
-                  </button>
-                </div>
-              </div>
-
-              {/* Reset to defaults */}
-              <div className="pt-2 border-t border-stone-100 flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    AnnouncementService.resetToDefaults();
-                    setRefreshTrigger((prev) => prev + 1);
-                    showToast('सभी आधिकारिक सूचनाएं रीसेट की गईं');
-                  }}
-                  className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-bold flex items-center gap-1.5"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>डिफ़ॉल्ट आधिकारिक डेटा रीसेट करें</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </main>
 
       {/* Detail Modal Dialog */}
@@ -655,6 +638,15 @@ export const AnnouncementsScreen: React.FC = () => {
               <span>स्रोत: {activeAnnouncementModal.source}</span>
               <span>प्रकाशित: {activeAnnouncementModal.publishedTime}</span>
             </div>
+            {'expiresAt' in activeAnnouncementModal && typeof activeAnnouncementModal.expiresAt === 'string' && (
+              <p className="text-[11px] text-stone-500">
+                समाप्ति: {new Intl.DateTimeFormat('hi-IN', {
+                  timeZone: 'Asia/Kolkata',
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }).format(new Date(activeAnnouncementModal.expiresAt))}
+              </p>
+            )}
 
             <button
               onClick={() => setActiveAnnouncementModal(null)}

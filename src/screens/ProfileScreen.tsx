@@ -20,7 +20,6 @@ import {
   Award,
   Globe,
   HeartHandshake,
-  ShieldCheck,
   Settings,
   ChevronRight,
   ExternalLink,
@@ -33,7 +32,6 @@ export const ProfileScreen: React.FC = () => {
     logoutUser,
     navigate,
     userRole,
-    switchUserRole,
     language,
     setLanguage,
   } = useApp();
@@ -45,9 +43,9 @@ export const ProfileScreen: React.FC = () => {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
+      <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
         <TopBar title="उपयोगकर्ता प्रोफ़ाइल" showBack />
-        <main className="flex-1 max-w-lg mx-auto w-full p-4 flex flex-col items-center justify-center text-center space-y-4">
+        <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 flex flex-col items-center justify-center text-center space-y-4">
           <div className="w-16 h-16 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-2xl">
             👤
           </div>
@@ -81,8 +79,7 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleLogout = () => {
-    logoutUser();
-    navigate('home');
+    logoutUser('splash');
   };
 
   const getRoleBadge = (role: AppUserRole) => {
@@ -104,10 +101,10 @@ export const ProfileScreen: React.FC = () => {
   const roleInfo = getRoleBadge(currentUser.role);
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="मेरी प्रोफ़ाइल (User Profile)" showBack />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Toast */}
         {successToast && (
           <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 text-xs font-bold text-emerald-900 flex items-center gap-2 shadow-xs">
@@ -117,7 +114,7 @@ export const ProfileScreen: React.FC = () => {
         )}
 
         {/* User Card Header */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-4">
+        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-amber-400 text-stone-950 font-black text-2xl flex items-center justify-center shrink-0 shadow-md">
               {currentUser.fullName ? currentUser.fullName.charAt(0) : 'U'}
@@ -202,54 +199,6 @@ export const ProfileScreen: React.FC = () => {
             </form>
           </div>
         ) : null}
-
-        {/* Quick Role Switcher for Testing (Step 18 Requirement 4) */}
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 shadow-xs space-y-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-amber-700" />
-            <div>
-              <h4 className="text-xs font-black text-amber-950 uppercase tracking-wide">
-                भूमिका परीक्षण चयनकर्ता (Role Switcher - Dev Mode)
-              </h4>
-              <p className="text-[11px] text-amber-800">
-                ऐप के विभिन्न अनुमतियों (USER, VOLUNTEER, ADMIN) का परीक्षण करने हेतु भूमिका बदलें:
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => switchUserRole('USER')}
-              className={`p-2 rounded-xl text-xs font-black border transition-all ${
-                currentUser.role === 'USER'
-                  ? 'bg-amber-500 text-stone-950 border-amber-600 shadow-sm'
-                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              सामान्य श्रद्धालु (USER)
-            </button>
-            <button
-              onClick={() => switchUserRole('VOLUNTEER')}
-              className={`p-2 rounded-xl text-xs font-black border transition-all ${
-                currentUser.role === 'VOLUNTEER'
-                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              स्वयंसेवक (VOLUNTEER)
-            </button>
-            <button
-              onClick={() => switchUserRole('SUPER_ADMIN')}
-              className={`p-2 rounded-xl text-xs font-black border transition-all ${
-                currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'ADMIN'
-                  ? 'bg-rose-600 text-white border-rose-700 shadow-sm'
-                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              व्यवस्थापक (ADMIN)
-            </button>
-          </div>
-        </div>
 
         {/* Role Quick Links */}
         <div className="bg-white border-2 border-stone-200 rounded-3xl p-4 shadow-xs space-y-2">

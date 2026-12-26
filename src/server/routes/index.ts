@@ -23,27 +23,79 @@ import { notificationsRouter } from './notifications';
 import { syncRouter } from './sync';
 import { adminRouter } from './admin';
 import { auditRouter } from './audit';
+import { teamRouter } from './team';
+import { routesRouter } from './routes';
 import { getDatabaseStatus } from '../db/connection';
+import { requirePersistentDatabase } from '../middleware/requirePersistentDatabase';
+import { repository } from '../db/repository';
+import { DEFAULT_FESTIVAL_CONFIG } from '../../config/festivalConfig';
 
 export const apiRouter = Router();
 
+apiRouter.use((req, res, next) => {
+  const databaseIndependentRequest =
+    (req.method === 'GET' && ['/health', '/database/status', '/routes/config', '/festival-config'].includes(req.path)) ||
+    (req.method === 'POST' && req.path === '/routes/calculate');
+  if (databaseIndependentRequest) return next();
+
+  return requirePersistentDatabase(req, res, next);
+});
+
+apiRouter.get('/festival-config', async (_req, res) => {
+  try {
+    const stored = await repository.getFestivalConfig();
+    return res.json({
+      config: stored || DEFAULT_FESTIVAL_CONFIG,
+      isDefault: !stored,
+    });
+  } catch {
+    return res.json({
+      config: DEFAULT_FESTIVAL_CONFIG,
+      isDefault: true,
+    });
+  }
+});
+
+function getPublicDatabaseStatus() {
+  const {
+    engine,
+    isConfigured,
+    connectionState,
+    hasPostGIS,
+    activePoolSize,
+    lastCheckedAt,
+    error,
+  } = getDatabaseStatus();
+  return {
+    engine,
+    isConfigured,
+    connectionState,
+    hasPostGIS,
+    activePoolSize,
+    lastCheckedAt,
+    ...(error ? { error: 'Database connection unavailable' } : {}),
+  };
+}
+
 // Health & PostGIS Database Status
 apiRouter.get('/health', (req, res) => {
-  const dbStatus = getDatabaseStatus();
+  const database = getPublicDatabaseStatus();
+  const operationalReady = database.connectionState === 'CONNECTED' && database.hasPostGIS;
   return res.json({
-    status: 'HEALTHY',
+    status: operationalReady ? 'HEALTHY' : 'DEGRADED',
+    operationalReady,
     service: 'DEO CHHATH SEVA Backend',
     organization: 'NEXTGEN DEVBHOOMI FOUNDATION',
     tagline: 'रास्ता भी • सहायता भी • सेवा भी',
-    version: '1.4.0',
-    database: dbStatus,
+    version: '1.5.0',
+    database,
     timestamp: new Date().toISOString(),
   });
 });
 
 // Database direct status inspection
 apiRouter.get('/database/status', (req, res) => {
-  return res.json(getDatabaseStatus());
+  return res.json(getPublicDatabaseStatus());
 });
 
 // Mount Modular Routes
@@ -65,6 +117,8 @@ apiRouter.use('/notifications', notificationsRouter);
 apiRouter.use('/sync', syncRouter);
 apiRouter.use('/admin', adminRouter);
 apiRouter.use('/audit', auditRouter);
+apiRouter.use('/team', teamRouter);
+apiRouter.use('/routes', routesRouter);
 apiRouter.use('/', rolesRouter); // mounts /roles and /permissions
 
 // 404 handler for undefined API endpoints (prevents falling through to HTML index)
@@ -73,5 +127,21 @@ apiRouter.use((req, res) => {
     error: 'API endpoint not found',
     path: req.originalUrl,
     timestamp: new Date().toISOString(),
+  });
+});
+
+apiRouter.use((error: unknown, req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+  if (res.headersSent) return next(error);
+  console.error(`[API ERROR] ${req.method} ${req.path}`, error);
+  const candidateStatus =
+    typeof error === 'object' && error !== null && 'status' in error &&
+    typeof error.status === 'number'
+      ? error.status
+      : 500;
+  const statusCode = candidateStatus >= 400 && candidateStatus < 500 ? candidateStatus : 500;
+  return res.status(statusCode).json({
+    error: statusCode === 413
+      ? 'Uploaded content exceeds the allowed size limit.'
+      : 'The request could not be completed. Please retry or contact support.',
   });
 });

@@ -5,8 +5,7 @@ import {
   RoutingProviderFactory,
   RouteRequestParams,
 } from './RoutingProvider';
-
-const ROUTE_CACHE_KEY = 'deo_chhath_cached_active_route';
+import { OfflineRouteService } from './OfflineRouteService';
 
 class RouteServiceManager {
   private provider: RoutingProvider = RoutingProviderFactory.getProvider();
@@ -20,44 +19,61 @@ class RouteServiceManager {
     return this.provider.name;
   }
 
-  // 1. Calculate Real Road / Walking Route
+  // 1. Calculate Real Road / Walking Route (with resilient offline road graph fallback)
   public async calculateRoute(params: RouteRequestParams): Promise<RouteResult> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return OfflineRouteService.calculateRoute(params);
+    }
     if (!this.provider.isConfigured()) {
-      throw new Error('वास्तविक मार्ग सेवा अभी कॉन्फ़िगर नहीं है।');
+      return OfflineRouteService.calculateRoute(params);
     }
 
+    const coordinates = [
+      [params.startLatitude, params.startLongitude],
+      [params.destinationLatitude, params.destinationLongitude],
+    ];
+    if (coordinates.some(([latitude, longitude]) =>
+      !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+    )) {
+      throw new Error('प्रारंभ या गंतव्य स्थान के निर्देशांक मान्य नहीं हैं।');
+    }
+
+    let result: RouteResult;
     try {
-      const result = await this.provider.calculateRoute(params);
-
-      // Check Chhath pedestrian-only zone restrictions
-      const deoMandirLat = 24.6542;
-      const deoMandirLng = 84.4371;
-      const distanceToMandir = LocationService.calculateDistanceKm(
-        { latitude: params.destinationLatitude, longitude: params.destinationLongitude },
-        { latitude: deoMandirLat, longitude: deoMandirLng }
-      );
-
-      if (params.travelMode === 'DRIVING' && distanceToMandir < 0.6) {
-        result.warning =
-          'छठ महापर्व सूचना: सूर्य मंदिर व सूर्य कुंड के 500 मीटर परिधि में वाहन प्रवेश निषेध है। वाहन निकटतम अधिकृत पार्किंग (P1/P2) में पार्क करें।';
+      result = await this.provider.calculateRoute(params);
+    } catch (error) {
+      console.warn('Online route provider failed, falling back to local Deo road graph:', error);
+      try {
+        return await OfflineRouteService.calculateRoute(params);
+      } catch (offlineErr) {
+        console.error('Both online and offline route providers failed:', offlineErr);
+        const message = error instanceof Error ? error.message : '';
+        throw new Error(
+          /[\u0900-\u097F]/.test(message)
+            ? message
+            : 'रूट सेवा अभी उपलब्ध नहीं है। वास्तविक सड़क मार्ग प्राप्त नहीं हो सका।'
+        );
       }
-
-      // Cache route locally in case of mid-journey network loss
-      this.cacheRoute(result);
-
-      return result;
-    } catch (err: any) {
-      // Check if we have a valid cached route for this destination
-      const cached = this.getCachedRoute();
-      if (
-        cached &&
-        cached.destination[0] === params.destinationLatitude &&
-        cached.destination[1] === params.destinationLongitude
-      ) {
-        return cached;
-      }
-      throw err;
     }
+
+    if (
+      !Array.isArray(result.geometry) ||
+      result.geometry.length < 2 ||
+      result.geometry.some(([latitude, longitude]) =>
+        !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+      ) ||
+      !Number.isFinite(result.distanceMeters) ||
+      result.distanceMeters < 0 ||
+      !Number.isFinite(result.durationSeconds) ||
+      result.durationSeconds < 0
+    ) {
+      // Fallback to offline road graph if result geometry was invalid
+      console.warn('Invalid geometry from provider, falling back to OfflineRouteService');
+      return OfflineRouteService.calculateRoute(params);
+    }
+    return result;
   }
 
   // 2. Off-Route Detection (calculates distance from user to closest point on route polyline)
@@ -127,31 +143,6 @@ class RouteServiceManager {
     return closestIndex;
   }
 
-  // 5. Route Cache Management
-  public cacheRoute(route: RouteResult): void {
-    try {
-      sessionStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(route));
-    } catch {
-      // Ignore session storage quota errors
-    }
-  }
-
-  public getCachedRoute(): RouteResult | null {
-    try {
-      const raw = sessionStorage.getItem(ROUTE_CACHE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  public clearCachedRoute(): void {
-    try {
-      sessionStorage.removeItem(ROUTE_CACHE_KEY);
-    } catch {
-      // Ignore
-    }
-  }
 }
 
 export const RouteService = new RouteServiceManager();

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
+import { DataFreshnessNotice } from '../components/DataFreshnessNotice';
 import { DeoMap } from '../components/DeoMap';
 import { FacilityService } from '../services/FacilityService';
 import { LocationService } from '../services/LocationService';
@@ -111,8 +112,8 @@ export const ShuttleScreen: React.FC = () => {
       landmark: point.address,
       latitude: point.latitude,
       longitude: point.longitude,
-      status: 'सक्रिय',
-      isDemo: point.source === 'DEMO_DATA',
+      status: point.verified ? 'सक्रिय' : undefined,
+      isDemo: !point.verified,
       x: 50,
       y: 50,
       isWheelchairAccessible: point.accessibility,
@@ -123,12 +124,13 @@ export const ShuttleScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
-      <TopBar title="निःशुल्क शटल व ई-रिक्शा" showBack />
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <TopBar title="शटल सेवा" showBack />
+      <DataFreshnessNotice />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Hero Header Banner */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
+        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-bold text-2xl shrink-0">
               🛺
@@ -138,12 +140,14 @@ export const ShuttleScreen: React.FC = () => {
                 NEXTGEN DEVBHOOMI FOUNDATION सेवा
               </span>
               <h2 className="text-lg font-black text-white leading-tight">
-                निःशुल्क ई-रिक्शा शटल सेवा
+                शटल सेवा की जानकारी
               </h2>
             </div>
           </div>
           <p className="text-xs text-amber-100/90 leading-relaxed">
-            पार्किंग स्थलों (P1, P2, P3) से सूर्य मंदिर व सूर्य कुंड तक बुजुर्गों, दिव्यांगों एवं व्रतियों हेतु निःशुल्क सेवा।
+            {shuttlePoints.length
+              ? 'दिखाए गए पड़ाव अधिकृत स्रोत से सत्यापित हैं; समय-सारणी और वर्तमान संचालन की स्थानीय पुष्टि करें।'
+              : 'सत्यापित शटल पड़ावों का डेटा अभी उपलब्ध नहीं है। यहाँ कोई अनुमानित मार्ग या सेवा उपलब्धता नहीं दिखाई जाएगी।'}
           </p>
 
           <div className="pt-1 flex items-center gap-2">
@@ -222,7 +226,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('ALL')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'ALL'
-                      ? 'bg-[#0B5E8E] text-white shadow-xs'
+                      ? 'bg-[#075985] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -232,7 +236,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('PICKUP')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'PICKUP'
-                      ? 'bg-[#0B5E8E] text-white shadow-xs'
+                      ? 'bg-[#075985] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -242,7 +246,7 @@ export const ShuttleScreen: React.FC = () => {
                   onClick={() => setFilterType('DROP')}
                   className={`px-3 py-1.5 rounded-xl font-bold transition-colors ${
                     filterType === 'DROP'
-                      ? 'bg-[#0B5E8E] text-white shadow-xs'
+                      ? 'bg-[#075985] text-white shadow-xs'
                       : 'bg-stone-200 text-stone-700'
                   }`}
                 >
@@ -281,7 +285,7 @@ export const ShuttleScreen: React.FC = () => {
                         </span>
                       ) : (
                         <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 inline-block">
-                          DEMO DATA
+                          स्थिति सत्यापित नहीं
                         </span>
                       )}
                     </div>
@@ -321,7 +325,7 @@ export const ShuttleScreen: React.FC = () => {
 
                   {/* Verified Timing Advisory per specification rule */}
                   <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-2 text-[11px] text-amber-900 font-medium">
-                    <span>Shuttle की verified live जानकारी अभी उपलब्ध नहीं है। सेवा निरंतर संचालित है।</span>
+                    <span>शटल का लाइव समय या संचालन स्थिति सत्यापित नहीं है; निकलने से पहले स्थानीय रूप से पुष्टि करें।</span>
                   </div>
 
                   {/* “📍 रास्ता दिखाएँ” Action Button */}
@@ -343,6 +347,60 @@ export const ShuttleScreen: React.FC = () => {
         {/* ======================================================== */}
         {activeTab === 'ROUTES' && (
           <div className="space-y-3">
+            {/* Mela Special Regional Corridor & Fare Advisory */}
+            <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400 shadow-md space-y-3">
+              <div className="space-y-0.5 border-b border-white/15 pb-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                  मेला स्पेशल परिवहन मार्गदर्शिका
+                </span>
+                <h3 className="text-base font-black text-white">
+                  AUBR रेलवे स्टेशन ↔ औरंगाबाद ↔ देव कॉरिडोर
+                </h3>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🚆 AUBR स्टेशन ↔ औरंगाबाद ↔ देव</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      दूरी: लगभग 22–24 किमी • मुख्य बस/ऑटो/मेला स्पेशल वाहन मार्ग
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~45–60 मिनट
+                  </span>
+                </div>
+
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🚌 औरंगाबाद बस स्टैंड ↔ देव मोड़ / पार्किंग</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      दूरी: लगभग 12–14 किमी • छठ मेला अवधि में नियमित बस व ऑटो उपलब्ध
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~25–35 मिनट
+                  </span>
+                </div>
+
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🛺 पार्किंग P1/P2/P3 ↔ सूर्य मंदिर व घाट</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      छठ व्रतियों, बुजुर्गों व दिव्यांगों हेतु स्थानीय शटल / ई-रिक्शा लिंक मार्ग
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-emerald-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~5–10 मिनट
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[10px] text-amber-100/90 leading-snug">
+                नोट: लाइव वाहन लोकेशन, सटीक समय और निर्धारित मेला किराया प्रत्येक वर्ष जिला प्रशासन द्वारा तय किया जाता है। यात्रा से पहले स्थानीय स्टैंड या सहायता केंद्र से पुष्टि करें।
+              </p>
+            </div>
+
             {shuttleRoutes.map((route) => (
               <div
                 key={route.id}

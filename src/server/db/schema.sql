@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS volunteers (
     status volunteer_status DEFAULT 'PENDING',
     service_areas TEXT[] DEFAULT '{}',
     services_offered TEXT[] DEFAULT '{}',
+    languages TEXT[] NOT NULL DEFAULT '{}',
+    availability_time VARCHAR(150),
     current_assigned_zone VARCHAR(100),
     is_on_duty BOOLEAN DEFAULT false,
     verified_by UUID REFERENCES users(id),
@@ -57,6 +59,11 @@ CREATE TABLE IF NOT EXISTS volunteers (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS languages TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS availability_time VARCHAR(150);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_volunteers_user_id_unique
+    ON volunteers (user_id) WHERE user_id IS NOT NULL;
 
 -- 5. Facilities Table (Unified)
 CREATE TABLE IF NOT EXISTS facilities (
@@ -220,6 +227,28 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     new_value_summary TEXT,
     ip_address VARCHAR(50),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS team_members (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    full_name VARCHAR(150) NOT NULL,
+    designation VARCHAR(120) NOT NULL,
+    biography TEXT,
+    photo_path VARCHAR(255),
+    photo_permission_confirmed BOOLEAN NOT NULL DEFAULT false,
+    is_demo BOOLEAN NOT NULL DEFAULT false,
+    is_published BOOLEAN NOT NULL DEFAULT false,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_members_public
+    ON team_members (is_published, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS team_demo_seed_state (
+    seed_key VARCHAR(100) PRIMARY KEY,
+    seeded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 13. Spatial Indexes (PostGIS GIST)

@@ -81,24 +81,32 @@ export const MyParkingScreen: React.FC = () => {
     navigate('navigation-preview');
   };
 
-  const handleSaveNote = () => {
-    updateSavedParkingNote(noteInput.trim());
-    setIsEditingNote(false);
-    setFeedbackNotice('नोट सफलतापूर्वक सुरक्षित किया गया।');
-    setTimeout(() => setFeedbackNotice(null), 3000);
+  const handleSaveNote = async () => {
+    try {
+      await updateSavedParkingNote(noteInput.trim());
+      setIsEditingNote(false);
+      setFeedbackNotice('नोट सफलतापूर्वक सुरक्षित किया गया।');
+      setTimeout(() => setFeedbackNotice(null), 3000);
+    } catch (error) {
+      setFeedbackNotice(error instanceof Error ? error.message : 'पार्किंग नोट सुरक्षित नहीं हुआ।');
+    }
   };
 
-  const handleConfirmDelete = () => {
-    clearSavedParking();
-    setShowDeleteConfirm(false);
-    navigate('parking');
+  const handleConfirmDelete = async () => {
+    try {
+      await clearSavedParking();
+      setShowDeleteConfirm(false);
+      navigate('parking');
+    } catch (error) {
+      setFeedbackNotice(error instanceof Error ? error.message : 'पार्किंग हटाई नहीं जा सकी।');
+    }
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Mukta',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="🚗 मेरी गाड़ी" showBack />
 
-      <main className="flex-1 max-w-lg mx-auto w-full p-4 space-y-4">
+      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {feedbackNotice && (
           <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 shadow-xs animate-fade-in">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

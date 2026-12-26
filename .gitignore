@@ -2,7 +2,11 @@ node_modules/
 build/
 dist/
 coverage/
+.antigravity/
 .DS_Store
 *.log
 .env*
 !.env.example
+node_modules
+data/team-images/
+public/audio/chhath/*.mp3

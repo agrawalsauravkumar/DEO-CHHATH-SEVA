@@ -4,7 +4,7 @@
  */
 
 // Map Provider Abstraction for DEO CHHATH SEVA
-// OpenStreetMap-compatible, offline-capable, strictly attribution-compliant
+// OpenStreetMap-compatible, attribution-compliant online tiles.
 
 export interface MapTileConfig {
   tileUrl: string;
@@ -32,15 +32,14 @@ export class OnlineMapProvider implements MapProvider {
   private attribution: string;
 
   constructor(customTileUrl?: string, customAttribution?: string) {
-    // Allows environment-driven override without hardcoding secrets
     this.tileUrl =
       customTileUrl ||
-      (typeof process !== 'undefined' && process.env?.MAP_TILE_URL) ||
+      import.meta.env.VITE_MAP_TILE_URL?.trim() ||
       'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     this.attribution =
       customAttribution ||
-      (typeof process !== 'undefined' && process.env?.MAP_ATTRIBUTION) ||
+      import.meta.env.VITE_MAP_ATTRIBUTION?.trim() ||
       '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors | NextGen Dev Bhoomi Foundation';
   }
 
@@ -63,44 +62,25 @@ export class OnlineMapProvider implements MapProvider {
   }
 }
 
-// 2. Offline Map Provider (Vector / Pre-cached boundary tiles for Deo Mela Area)
+// A provider placeholder that remains unavailable until a licensed local tile package is configured.
 export class OfflineMapProvider implements MapProvider {
-  name = 'Deo Offline Vector Package (PMTiles / Local Cache)';
+  name = 'ऑफ़लाइन मानचित्र डेटा उपलब्ध नहीं है';
   type = 'OFFLINE' as const;
 
-  private offlineUrl: string;
   private attribution: string;
 
-  constructor(customOfflineUrl?: string) {
-    this.offlineUrl =
-      customOfflineUrl ||
-      (typeof process !== 'undefined' && process.env?.OFFLINE_MAP_URL) ||
-      '/offline-maps/deo-region.pmtiles';
-
+  constructor() {
     this.attribution =
-      '&copy; OpenStreetMap contributors (Offline Cached for Deo Chhath Seva)';
+      '&copy; OpenStreetMap contributors';
   }
 
   isConfigured(): boolean {
-    // Check if offline package is installed locally
-    if (typeof localStorage !== 'undefined') {
-      const pkg = localStorage.getItem('deo_offline_map_package_v1');
-      if (pkg) {
-        try {
-          const parsed = JSON.parse(pkg);
-          return parsed.isDownloaded === true;
-        } catch {
-          return false;
-        }
-      }
-    }
     return false;
   }
 
   getTileConfig(): MapTileConfig {
-    // When offline, fallback to local storage cached tile data or offline SVG grid
     return {
-      tileUrl: this.offlineUrl,
+      tileUrl: '',
       attribution: this.attribution,
       maxZoom: 17,
       minZoom: 13,
@@ -108,22 +88,7 @@ export class OfflineMapProvider implements MapProvider {
   }
 
   getOfflineStatus() {
-    if (typeof localStorage !== 'undefined') {
-      const pkg = localStorage.getItem('deo_offline_map_package_v1');
-      if (pkg) {
-        try {
-          const parsed = JSON.parse(pkg);
-          return {
-            isOfflineReady: parsed.isDownloaded === true,
-            packageSizeMb: parsed.sizeMb || 4.8,
-            lastDownloaded: parsed.downloadedAt || 'उपलब्ध',
-          };
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return { isOfflineReady: false, packageSizeMb: 4.8 };
+    return { isOfflineReady: false };
   }
 }
 
