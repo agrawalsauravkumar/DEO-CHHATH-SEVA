@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS festival_config (
 );
 
 CREATE TABLE IF NOT EXISTS donations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     reference_code VARCHAR(32) UNIQUE NOT NULL,
     donor_name VARCHAR(120) NOT NULL,
     phone VARCHAR(20) NOT NULL,
@@ -283,7 +283,7 @@ CREATE INDEX IF NOT EXISTS idx_donations_status_created
     ON donations (status, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS pilgrim_feedback (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     reference_code VARCHAR(32) UNIQUE NOT NULL,
     name VARCHAR(120),
     phone VARCHAR(20),
