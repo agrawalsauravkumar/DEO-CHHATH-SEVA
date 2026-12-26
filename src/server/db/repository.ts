@@ -1392,7 +1392,7 @@ class DataRepository {
               latitude, longitude, identifying_features, contact_name, contact_phone,
               photo_url, status, is_flagged_misuse, created_at, updated_at
        FROM lost_found_reports
-       WHERE id = $1 OR report_id = $1
+       WHERE id::text = $1 OR report_id = $1
        LIMIT 1`,
       [trimmed]
     );
