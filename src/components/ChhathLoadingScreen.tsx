@@ -16,7 +16,7 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
   subText = 'भगवान भास्कर के पावन धाम में आपका स्वागत है',
 }) => {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#041E2F] via-[#073B5A] to-[#075985] text-white flex flex-col justify-between items-center select-none font-['Noto_Sans_Devanagari','Inter',sans-serif] relative overflow-hidden p-6 text-center">
+    <div className="min-h-screen bg-gradient-to-b from-[var(--chhath-royal-blue-dark)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue)] text-white flex flex-col justify-between items-center select-none font-['Noto_Sans_Devanagari','Inter',sans-serif] relative overflow-hidden p-6 text-center">
       {/* 1. Radiating Surya Glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-amber-500/25 rounded-full blur-3xl animate-pulse pointer-events-none" />
 
@@ -30,15 +30,18 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
         </p>
       </header>
 
-      {/* Center Motif: Logo with Diya & Wave Glow */}
+      {/* Center Motif: Transparent Emblem with Soft Sunrise Glow & Diya */}
       <main className="my-auto relative z-10 flex flex-col items-center space-y-5">
-        <div className="relative">
-          <div className="w-28 h-28 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 p-1 shadow-2xl animate-pulse">
-            <DeoChhathSevaLogo size={104} className="drop-shadow-xl" />
-          </div>
+        <div className="relative flex items-center justify-center">
+          <div className="w-32 h-32 rounded-full bg-amber-400/25 blur-2xl absolute animate-pulse pointer-events-none" />
+          <DeoChhathSevaLogo
+            size={120}
+            variant="emblem"
+            className="relative z-10 drop-shadow-[0_10px_28px_rgba(0,0,0,0.5)] animate-pulse"
+          />
 
           {/* Golden Diya Glow below logo */}
-          <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-2xl filter drop-shadow">
+          <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-2xl filter drop-shadow z-20">
             🪔
           </div>
         </div>

@@ -594,6 +594,8 @@ class DataRepository {
   private teamMembers: DbTeamMember[] = [];
   private demoTeamSeeded = false;
   private festivalConfigCache: import('../../config/festivalConfig').FestivalConfig | null = null;
+  private donations: DonationRecord[] = [];
+  private feedbackItems: PilgrimFeedbackRecord[] = [];
 
   // ================= USERS & AUTH =================
   public async findUserByPhoneOrUsername(identifier: string): Promise<DbUser | null> {
@@ -1841,6 +1843,252 @@ class DataRepository {
     if (parent) parent.routeAlert = alert;
     return alert;
   }
+
+  // ================= DONATIONS =================
+
+  public async createDonation(input: CreateDonationInput): Promise<DonationRecord> {
+    const id = randomUUID();
+    const year = new Date().getFullYear();
+    const suffix = String(Math.floor(100000 + Math.random() * 900000));
+    const referenceCode = `DON-${year}-${suffix}`;
+    const now = new Date().toISOString();
+
+    const rows = await executeQuery<DonationRecord>(
+      `INSERT INTO donations (
+         id, reference_code, donor_name, phone, email, city, pan,
+         amount_inr, purpose, payment_mode, utr_reference, message, status
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6, $7,
+         $8, $9, $10, $11, $12, 'PENDING_VERIFICATION'
+       )
+       RETURNING id, reference_code AS "referenceCode", donor_name AS "donorName",
+         phone, email, city, pan, amount_inr AS "amountInr", purpose,
+         payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+         verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"`,
+      [
+        id,
+        referenceCode,
+        input.donorName,
+        input.phone,
+        input.email || null,
+        input.city || null,
+        input.pan || null,
+        input.amountInr,
+        input.purpose,
+        input.paymentMode,
+        input.utrReference || null,
+        input.message || null,
+      ]
+    );
+    if (rows?.[0]) return rows[0];
+
+    const record: DonationRecord = {
+      id,
+      referenceCode,
+      donorName: input.donorName,
+      phone: input.phone,
+      email: input.email || null,
+      city: input.city || null,
+      pan: input.pan || null,
+      amountInr: input.amountInr,
+      purpose: input.purpose,
+      paymentMode: input.paymentMode,
+      utrReference: input.utrReference || null,
+      message: input.message || null,
+      status: 'PENDING_VERIFICATION',
+      adminNote: null,
+      verifiedBy: null,
+      verifiedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.donations.unshift(record);
+    return record;
+  }
+
+  public async getDonations(statusFilter?: DonationStatus): Promise<DonationRecord[]> {
+    const query = statusFilter
+      ? `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
+           phone, email, city, pan, amount_inr AS "amountInr", purpose,
+           payment_mode AS "paymentMode", utr_reference AS "utrReference",
+           message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+           verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+         FROM donations WHERE status = $1 ORDER BY created_at DESC LIMIT 500`
+      : `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
+           phone, email, city, pan, amount_inr AS "amountInr", purpose,
+           payment_mode AS "paymentMode", utr_reference AS "utrReference",
+           message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+           verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+         FROM donations ORDER BY created_at DESC LIMIT 500`;
+    const rows = await executeQuery<DonationRecord>(query, statusFilter ? [statusFilter] : []);
+    if (rows !== null) return rows;
+    return statusFilter
+      ? this.donations.filter((d) => d.status === statusFilter)
+      : [...this.donations];
+  }
+
+  public async getDonationByReference(referenceCode: string): Promise<DonationRecord | null> {
+    const rows = await executeQuery<DonationRecord>(
+      `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
+         phone, email, city, pan, amount_inr AS "amountInr", purpose,
+         payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+         verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM donations WHERE reference_code = $1 LIMIT 1`,
+      [referenceCode]
+    );
+    if (rows !== null) return rows[0] || null;
+    return this.donations.find((d) => d.referenceCode === referenceCode) || null;
+  }
+
+  public async updateDonationStatus(
+    idOrRef: string,
+    status: DonationStatus,
+    adminNote?: string,
+    verifiedBy?: string
+  ): Promise<DonationRecord | null> {
+    const isVerified = status === 'VERIFIED' || status === 'RECEIPT_SENT';
+    const rows = await executeQuery<DonationRecord>(
+      `UPDATE donations
+       SET status = $2,
+           admin_note = COALESCE($3, admin_note),
+           verified_by = CASE WHEN $4 THEN COALESCE($5, verified_by) ELSE verified_by END,
+           verified_at = CASE WHEN $4 THEN COALESCE(verified_at, NOW()) ELSE verified_at END,
+           updated_at = NOW()
+       WHERE id::text = $1 OR reference_code = $1
+       RETURNING id, reference_code AS "referenceCode", donor_name AS "donorName",
+         phone, email, city, pan, amount_inr AS "amountInr", purpose,
+         payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+         verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"`,
+      [idOrRef, status, adminNote ?? null, isVerified, verifiedBy || null]
+    );
+    if (rows !== null) return rows[0] || null;
+
+    const target = this.donations.find((d) => d.id === idOrRef || d.referenceCode === idOrRef);
+    if (!target) return null;
+    target.status = status;
+    if (adminNote !== undefined) target.adminNote = adminNote;
+    if (isVerified) {
+      target.verifiedBy = verifiedBy || target.verifiedBy || null;
+      target.verifiedAt = target.verifiedAt || new Date().toISOString();
+    }
+    target.updatedAt = new Date().toISOString();
+    return target;
+  }
+
+  // ================= PILGRIM FEEDBACK =================
+
+  public async createFeedback(input: CreateFeedbackInput): Promise<PilgrimFeedbackRecord> {
+    const id = randomUUID();
+    const year = new Date().getFullYear();
+    const referenceCode = `FB-${year}-${String(Math.floor(100000 + Math.random() * 900000))}`;
+    const now = new Date().toISOString();
+
+    const rows = await executeQuery<PilgrimFeedbackRecord>(
+      `INSERT INTO pilgrim_feedback (
+         id, reference_code, name, phone, city, category, rating, message, status
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'NEW')
+       RETURNING id, reference_code AS "referenceCode", name, phone, city,
+         category, rating, message, status, created_at AS "createdAt"`,
+      [
+        id,
+        referenceCode,
+        input.name || null,
+        input.phone || null,
+        input.city || null,
+        input.category,
+        input.rating,
+        input.message,
+      ]
+    );
+    if (rows?.[0]) return rows[0];
+
+    const record: PilgrimFeedbackRecord = {
+      id,
+      referenceCode,
+      name: input.name || null,
+      phone: input.phone || null,
+      city: input.city || null,
+      category: input.category,
+      rating: input.rating,
+      message: input.message,
+      status: 'NEW',
+      createdAt: now,
+    };
+    this.feedbackItems.unshift(record);
+    return record;
+  }
+
+  public async getFeedbackList(): Promise<PilgrimFeedbackRecord[]> {
+    const rows = await executeQuery<PilgrimFeedbackRecord>(
+      `SELECT id, reference_code AS "referenceCode", name, phone, city,
+         category, rating, message, status, created_at AS "createdAt"
+       FROM pilgrim_feedback ORDER BY created_at DESC LIMIT 500`
+    );
+    if (rows !== null) return rows;
+    return [...this.feedbackItems];
+  }
+}
+
+export interface PilgrimFeedbackRecord {
+  id: string;
+  referenceCode: string;
+  name: string | null;
+  phone: string | null;
+  city: string | null;
+  category: string;
+  rating: number;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CreateFeedbackInput {
+  name?: string;
+  phone?: string;
+  city?: string;
+  category: string;
+  rating: number;
+  message: string;
+}
+
+export type DonationStatus = 'PENDING_VERIFICATION' | 'VERIFIED' | 'RECEIPT_SENT' | 'REJECTED';
+export type DonationPaymentMode = 'RAZORPAY' | 'UPI' | 'BANK_TRANSFER' | 'CASH' | 'PLEDGE';
+
+export interface DonationRecord {
+  id: string;
+  referenceCode: string;
+  donorName: string;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  pan: string | null;
+  amountInr: number;
+  purpose: string;
+  paymentMode: DonationPaymentMode;
+  utrReference: string | null;
+  message: string | null;
+  status: DonationStatus;
+  adminNote: string | null;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDonationInput {
+  donorName: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  pan?: string;
+  amountInr: number;
+  purpose: string;
+  paymentMode: DonationPaymentMode;
+  utrReference?: string;
+  message?: string;
 }
 
 export const repository = new DataRepository();

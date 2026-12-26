@@ -97,7 +97,8 @@ export const QuickVoiceAssistant: React.FC = () => {
           ? 'Voice Assistant — Hindi, Bhojpuri, Magahi & English'
           : 'बोलकर पूछें — मगही, भोजपुरी व हिन्दी सहायक'
       }
-      className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400/80 shadow-md space-y-3"
+      style={{ background: 'var(--theme-voice-bg)', borderColor: 'var(--theme-border-accent)' }}
+      className="text-[#FFFDF9] rounded-3xl p-4 sm:p-5 border shadow-[0_12px_30px_rgba(18,97,101,0.25)] space-y-3"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
@@ -165,7 +166,7 @@ export const QuickVoiceAssistant: React.FC = () => {
             </p>
           )}
           {resultMsg && (
-            <p className="text-xs font-bold text-[#0B5E8E] flex items-start gap-1.5">
+            <p className="text-xs font-bold text-[var(--chhath-river-blue)] flex items-start gap-1.5">
               <Volume2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{resultMsg}</span>
             </p>
@@ -174,7 +175,7 @@ export const QuickVoiceAssistant: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(targetScreen)}
-              className="w-full py-2 px-3 rounded-xl bg-[#0B5E8E] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="w-full py-2 px-3 rounded-xl bg-[var(--chhath-river-blue)] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <span>{isEnglish ? 'Open matching service now' : 'संबंधित सेवा अभी खोलें'}</span>
               <ArrowRight className="w-3.5 h-3.5" />

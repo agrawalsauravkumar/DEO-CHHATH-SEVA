@@ -209,10 +209,10 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
   };
 
   return (
-    <section className="space-y-4 rounded-3xl border border-[#075985]/15 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="team-management-heading">
+    <section className="space-y-4 rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="team-management-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="team-management-heading" className="text-xl font-black text-[#063B5C]">हमारी टीम प्रबंधन</h2>
+          <h2 id="team-management-heading" className="text-xl font-black text-[var(--chhath-royal-blue)]">हमारी टीम प्रबंधन</h2>
           <p className="mt-1 text-sm text-stone-600">विवरण सहेजने के बाद फोटो जोड़ें और समीक्षा के पश्चात प्रकाशित करें।</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -232,10 +232,10 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             <span>डेमो रीसेट</span>
           </button>
-          <button type="button" onClick={() => void loadMembers()} disabled={loading} aria-label="टीम सूची पुनः लोड करें" className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[#075985]/20 text-[#075985] disabled:opacity-50">
+          <button type="button" onClick={() => void loadMembers()} disabled={loading} aria-label="टीम सूची पुनः लोड करें" className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--chhath-royal-blue)]/20 text-[var(--chhath-royal-blue)] disabled:opacity-50">
             <RefreshCw className="h-4 w-4" aria-hidden />
           </button>
-          <button type="button" onClick={openNewForm} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#075985] px-4 font-bold text-white">
+          <button type="button" onClick={openNewForm} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--chhath-royal-blue)] px-4 font-bold text-white">
             <Plus className="h-4 w-4" aria-hidden /> सदस्य जोड़ें
           </button>
         </div>
@@ -255,7 +255,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
       {!loading && members.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-stone-200">
           <table className="w-full min-w-[620px] border-collapse text-left text-sm">
-            <thead className="bg-[#FFF7E5] text-[#063B5C]">
+            <thead className="bg-[#FFF7E5] text-[var(--chhath-royal-blue)]">
               <tr>
                 <th className="p-3 font-black">सदस्य</th>
                 <th className="p-3 font-black">स्थिति</th>
@@ -273,7 +273,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                         className="h-12 w-10 rounded-lg object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="break-words font-bold text-[#063B5C]">{member.fullName}</p>
+                        <p className="break-words font-bold text-[var(--chhath-royal-blue)]">{member.fullName}</p>
                         <p className="break-words text-xs text-stone-600">{member.designation}</p>
                         {member.biography && (
                           <p className="mt-0.5 max-w-xs truncate text-[11px] italic text-stone-500">{member.biography}</p>
@@ -293,10 +293,10 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1.5">
-                      <button type="button" onClick={() => openEditForm(member)} disabled={busyId === member.id} title="सदस्य संपादित करें" aria-label={`${member.fullName} संपादित करें`} className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-stone-200 text-[#075985] disabled:opacity-50">
+                      <button type="button" onClick={() => openEditForm(member)} disabled={busyId === member.id} title="सदस्य संपादित करें" aria-label={`${member.fullName} संपादित करें`} className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-stone-200 text-[var(--chhath-royal-blue)] disabled:opacity-50">
                         <Pencil className="h-4 w-4" aria-hidden />
                       </button>
-                      <button type="button" onClick={() => void handlePublish(member)} disabled={busyId === member.id || (!member.isPublished && (!member.hasPhoto || (!member.isDemo && !member.photoPermissionConfirmed)))} title={member.isPublished ? 'Unpublish' : 'Publish'} aria-label={member.isPublished ? `${member.fullName} अप्रकाशित करें` : `${member.fullName} प्रकाशित करें`} className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-stone-200 text-[#075985] disabled:opacity-40">
+                      <button type="button" onClick={() => void handlePublish(member)} disabled={busyId === member.id || (!member.isPublished && (!member.hasPhoto || (!member.isDemo && !member.photoPermissionConfirmed)))} title={member.isPublished ? 'Unpublish' : 'Publish'} aria-label={member.isPublished ? `${member.fullName} अप्रकाशित करें` : `${member.fullName} प्रकाशित करें`} className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-stone-200 text-[var(--chhath-royal-blue)] disabled:opacity-40">
                         {member.isPublished ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
                       </button>
                       <button type="button" onClick={() => void handleDelete(member)} disabled={busyId === member.id} title="हटाएँ" aria-label={`${member.fullName} हटाएँ`} className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-rose-200 text-rose-700 disabled:opacity-50">
@@ -316,7 +316,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
           <form onSubmit={(event) => void handleSave(event)} className="my-auto w-full max-w-lg space-y-4 rounded-3xl bg-white p-5 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="team-member-form-heading">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 id="team-member-form-heading" className="text-lg font-black text-[#063B5C]">{editingMember ? 'टीम सदस्य संपादित करें' : 'नया टीम सदस्य'}</h3>
+                <h3 id="team-member-form-heading" className="text-lg font-black text-[var(--chhath-royal-blue)]">{editingMember ? 'टीम सदस्य संपादित करें' : 'नया टीम सदस्य'}</h3>
                 <p className="text-xs text-stone-600">प्रकाशन से पहले विवरण और फोटो की स्वीकृति सुनिश्चित करें।</p>
               </div>
               <button type="button" onClick={resetForm} aria-label="फ़ॉर्म बंद करें" className="grid min-h-10 min-w-10 place-items-center rounded-lg text-stone-600">
@@ -342,19 +342,19 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                 value={biography}
                 onChange={(event) => setBiography(event.currentTarget.value)}
                 placeholder="संस्था में भूमिका, कार्यक्षेत्र या संक्षिप्त परिचय..."
-                className="w-full rounded-xl border border-stone-300 p-3 text-sm focus:border-[#075985] focus:outline-hidden"
+                className="w-full rounded-xl border border-stone-300 p-3 text-sm focus:border-[var(--chhath-royal-blue)] focus:outline-hidden"
               />
             </label>
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm font-semibold text-stone-700">
-              <input type="checkbox" checked={isDemo} onChange={(event) => setIsDemo(event.currentTarget.checked)} className="h-5 w-5 accent-[#075985]" />
+              <input type="checkbox" checked={isDemo} onChange={(event) => setIsDemo(event.currentTarget.checked)} className="h-5 w-5 accent-[var(--chhath-royal-blue)]" />
               यह केवल डेमो प्रोफ़ाइल है
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#075985]/20 bg-[#FFF7E5] p-3 text-sm font-semibold leading-relaxed text-stone-700">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--chhath-royal-blue)]/20 bg-[#FFF7E5] p-3 text-sm font-semibold leading-relaxed text-stone-700">
               <input
                 type="checkbox"
                 checked={photoPermissionConfirmed}
                 onChange={(event) => setPhotoPermissionConfirmed(event.currentTarget.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-[#075985]"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--chhath-royal-blue)]"
               />
               संबंधित सदस्य/संस्था से इस फोटो के उपयोग और सार्वजनिक प्रकाशन की अनुमति प्राप्त है।
             </label>
@@ -365,7 +365,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                 alt="फोटो का पूर्वावलोकन"
                 className="aspect-[4/5] w-20 rounded-xl border border-stone-200 object-cover"
               />
-              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#075985]/40 bg-[#FFF7E5] px-3 text-sm font-bold text-[#075985]">
+              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--chhath-royal-blue)]/40 bg-[#FFF7E5] px-3 text-sm font-bold text-[var(--chhath-royal-blue)]">
                 <ImagePlus className="h-4 w-4" aria-hidden />
                 {photo ? photo.name : 'फोटो चुनें (JPG, PNG, WebP; अधिकतम 5 MB)'}
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} className="sr-only" />
@@ -373,7 +373,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-stone-100 pt-4">
               <button type="button" onClick={resetForm} className="min-h-11 rounded-xl border border-stone-300 px-4 font-bold text-stone-700">रद्द करें</button>
-              <button type="submit" disabled={busyId !== null} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#075985] px-5 font-bold text-white disabled:opacity-50">
+              <button type="submit" disabled={busyId !== null} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--chhath-royal-blue)] px-5 font-bold text-white disabled:opacity-50">
                 <Check className="h-4 w-4" aria-hidden />
                 {busyId !== null ? 'सहेजा जा रहा है…' : 'सहेजें'}
               </button>

@@ -81,7 +81,9 @@ export const NavigationPreviewScreen: React.FC = () => {
     isOnline,
     navigate,
     goBack,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const destination = activeNavigationTarget || selectedMapItem;
 
@@ -97,7 +99,9 @@ export const NavigationPreviewScreen: React.FC = () => {
     if (useGpsAsStart && deviceLocation) {
       return {
         id: 'gps-device',
-        name: `आपका वर्तमान GPS स्थान (±${Math.round(deviceLocation.accuracy)}m)`,
+        name: isEnglish
+          ? `Your current GPS location (±${Math.round(deviceLocation.accuracy)}m)`
+          : `आपका वर्तमान GPS स्थान (±${Math.round(deviceLocation.accuracy)}m)`,
         latitude: deviceLocation.latitude,
         longitude: deviceLocation.longitude,
         isGps: true,
@@ -109,7 +113,9 @@ export const NavigationPreviewScreen: React.FC = () => {
     if (deviceLocation) {
       return {
         id: 'gps-device',
-        name: `आपका वर्तमान GPS स्थान (±${Math.round(deviceLocation.accuracy)}m)`,
+        name: isEnglish
+          ? `Your current GPS location (±${Math.round(deviceLocation.accuracy)}m)`
+          : `आपका वर्तमान GPS स्थान (±${Math.round(deviceLocation.accuracy)}m)`,
         latitude: deviceLocation.latitude,
         longitude: deviceLocation.longitude,
         isGps: true,
@@ -227,7 +233,7 @@ export const NavigationPreviewScreen: React.FC = () => {
           <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-center space-y-3 shadow-sm">
             <MapPin className="w-8 h-8 text-amber-700 mx-auto" />
             <h4 className="text-base font-black text-stone-900">सत्यापित गंतव्य नहीं चुना गया है।</h4>
-            <button onClick={() => navigate('search')} className="min-h-[44px] rounded-xl bg-[#075985] px-4 font-bold text-white">
+            <button onClick={() => navigate('search')} className="min-h-[44px] rounded-xl bg-[var(--chhath-royal-blue)] px-4 font-bold text-white">
               स्थान खोजें
             </button>
           </div>
@@ -254,7 +260,7 @@ export const NavigationPreviewScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowStartSelector(!showStartSelector)}
-                  className="shrink-0 px-2.5 py-1 text-xs font-bold text-[#075985] bg-sky-50 rounded-lg border border-sky-200 hover:bg-sky-100"
+                  className="shrink-0 px-2.5 py-1 text-xs font-bold text-[var(--chhath-royal-blue)] bg-sky-50 rounded-lg border border-sky-200 hover:bg-sky-100"
                 >
                   बदलें
                 </button>
@@ -277,7 +283,7 @@ export const NavigationPreviewScreen: React.FC = () => {
                       onClick={handleUseGps}
                       className={`p-2 rounded-lg text-left font-bold flex items-center gap-2 ${
                         useGpsAsStart && deviceLocation
-                          ? 'bg-[#075985] text-white'
+                          ? 'bg-[var(--chhath-royal-blue)] text-white'
                           : 'bg-white text-stone-800 border border-stone-200'
                       }`}
                     >
@@ -290,7 +296,7 @@ export const NavigationPreviewScreen: React.FC = () => {
                         onClick={() => handleSelectStartHub(hub)}
                         className={`p-2 rounded-lg text-left font-bold flex items-center gap-2 ${
                           !useGpsAsStart && selectedStartHub?.id === hub.id
-                            ? 'bg-[#075985] text-white'
+                            ? 'bg-[var(--chhath-royal-blue)] text-white'
                             : 'bg-white text-stone-800 border border-stone-200'
                         }`}
                       >
@@ -436,7 +442,7 @@ export const NavigationPreviewScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowStepsList(!showStepsList)}
-                className="font-bold text-[#075985] hover:underline flex items-center gap-1"
+                className="font-bold text-[var(--chhath-royal-blue)] hover:underline flex items-center gap-1"
               >
                 <span>मोड़ (Maneuvers): {activeRoute.steps.length} निर्देश</span>
                 {showStepsList ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}

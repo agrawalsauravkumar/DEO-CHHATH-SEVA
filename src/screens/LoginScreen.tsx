@@ -209,9 +209,13 @@ export const LoginScreen: React.FC = () => {
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Brand & Organization Title Card */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-[#FFB52E]/70 shadow-xl space-y-2 text-center">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-[#FFB52E]/70 shadow-xl space-y-2 text-center">
           <div aria-hidden="true" className="absolute -top-12 -right-10 h-36 w-36 rounded-full border border-[#FFB52E]/25 bg-[radial-gradient(circle,#FFB52E55,transparent_68%)]" />
-          <DeoChhathSevaLogo size={68} className="mx-auto drop-shadow-lg" />
+          <DeoChhathSevaLogo
+            size={84}
+            variant="emblem"
+            className="mx-auto drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
+          />
           <h2 className="text-xl font-black tracking-tight text-white">DEO CHHATH SEVA</h2>
           <p className="text-xs font-black text-[#FFB52E]">
             {isEnglish
@@ -242,13 +246,13 @@ export const LoginScreen: React.FC = () => {
 
         {/* STEP 1: PHONE NUMBER INPUT */}
         {step === 'PHONE' && (
-          <div className="bg-white border-2 border-[#075985]/20 rounded-3xl p-5 shadow-lg shadow-[#075985]/10 space-y-4">
+          <div className="bg-white border-2 border-[var(--chhath-royal-blue)]/20 rounded-3xl p-5 shadow-lg shadow-[var(--chhath-royal-blue)]/10 space-y-4">
             <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#075985] text-[#FFB52E]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--chhath-royal-blue)] text-[#FFB52E]">
                 <Smartphone className="h-5 w-5" />
               </span>
               <div className="space-y-1">
-                <label className={`block font-black text-[#063B5C] ${seniorMode ? 'text-lg' : 'text-base'}`}>
+                <label className={`block font-black text-[var(--chhath-royal-blue)] ${seniorMode ? 'text-lg' : 'text-base'}`}>
                   {isEnglish ? 'Log in with your mobile number' : 'मोबाइल नंबर से लॉगिन करें'}
                 </label>
                 <p className="text-xs text-stone-600">
@@ -271,7 +275,7 @@ export const LoginScreen: React.FC = () => {
                   onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ''))}
                   placeholder="98XXXXXXXX"
                   aria-label={isEnglish ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
-                  className={`w-full pl-13 pr-4 py-3.5 rounded-2xl border-2 border-[#075985]/30 focus:border-[#075985] focus:ring-4 focus:ring-[#FFB52E]/40 outline-none font-bold text-stone-900 tracking-wider ${
+                  className={`w-full pl-13 pr-4 py-3.5 rounded-2xl border-2 border-[var(--chhath-royal-blue)]/30 focus:border-[var(--chhath-royal-blue)] focus:ring-4 focus:ring-[#FFB52E]/40 outline-none font-bold text-stone-900 tracking-wider ${
                     seniorMode ? 'text-2xl min-h-[56px]' : 'text-xl'
                   }`}
                   autoFocus
@@ -282,7 +286,7 @@ export const LoginScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading || mobileNumber.length !== 10}
-                className={`w-full border-2 border-[#FFB52E] bg-gradient-to-r from-[#075985] to-[#063B5C] hover:from-[#084B72] hover:to-[#042E46] active:scale-[0.99] disabled:opacity-50 text-white font-black rounded-2xl shadow-lg shadow-[#075985]/25 transition-all flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20] ${
+                className={`w-full border-2 border-[#FFB52E] bg-gradient-to-r from-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue)] hover:from-[#084B72] hover:to-[#042E46] active:scale-[0.99] disabled:opacity-50 text-white font-black rounded-2xl shadow-lg shadow-[var(--chhath-royal-blue)]/25 transition-all flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20] ${
                   seniorMode ? 'min-h-[56px] text-lg' : 'min-h-[48px] text-base'
                 }`}
               >
@@ -301,7 +305,7 @@ export const LoginScreen: React.FC = () => {
               type="button"
               onClick={handleLocalGuestLogin}
               disabled={isLoading || mobileNumber.replace(/\D/g, '').length !== 10}
-              className="w-full rounded-2xl border-2 border-[#075985]/30 bg-white px-4 py-3 text-sm font-black text-[#075985] transition-colors hover:bg-[#075985]/5 disabled:opacity-50"
+              className="w-full rounded-2xl border-2 border-[var(--chhath-royal-blue)]/30 bg-white px-4 py-3 text-sm font-black text-[var(--chhath-royal-blue)] transition-colors hover:bg-[var(--chhath-royal-blue)]/5 disabled:opacity-50"
             >
               {isEnglish ? 'Continue as local guest (no OTP)' : 'बिना OTP स्थानीय अतिथि के रूप में आगे बढ़ें'}
             </button>
@@ -322,10 +326,10 @@ export const LoginScreen: React.FC = () => {
 
         {/* STEP 2: OTP VERIFICATION */}
         {step === 'OTP' && (
-          <div className="bg-white border-2 border-[#075985]/20 rounded-3xl p-5 shadow-lg shadow-[#075985]/10 space-y-4">
+          <div className="bg-white border-2 border-[var(--chhath-royal-blue)]/20 rounded-3xl p-5 shadow-lg shadow-[var(--chhath-royal-blue)]/10 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <label className={`block font-black text-[#063B5C] ${seniorMode ? 'text-lg' : 'text-base'}`}>
+                <label className={`block font-black text-[var(--chhath-royal-blue)] ${seniorMode ? 'text-lg' : 'text-base'}`}>
                   {isEnglish ? 'Enter OTP' : 'OTP दर्ज करें'}
                 </label>
                 <p className="text-xs text-stone-500">
@@ -385,7 +389,7 @@ export const LoginScreen: React.FC = () => {
                 value={otpValue}
                 onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))}
                 placeholder="• • • • • •"
-                className={`w-full py-3.5 px-4 rounded-2xl border-2 border-[#075985]/30 focus:border-[#075985] focus:ring-4 focus:ring-[#FFB52E]/40 outline-none font-bold text-center text-stone-900 tracking-widest font-mono ${
+                className={`w-full py-3.5 px-4 rounded-2xl border-2 border-[var(--chhath-royal-blue)]/30 focus:border-[var(--chhath-royal-blue)] focus:ring-4 focus:ring-[#FFB52E]/40 outline-none font-bold text-center text-stone-900 tracking-widest font-mono ${
                   seniorMode ? 'text-3xl min-h-[56px]' : 'text-2xl'
                 }`}
                 autoFocus
@@ -442,7 +446,7 @@ export const LoginScreen: React.FC = () => {
                 <WifiOff className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="font-black text-[#063B5C]">
+                <h2 className="font-black text-[var(--chhath-royal-blue)]">
                   {isEnglish ? 'Offline login is available' : 'ऑफ़लाइन लॉगिन उपलब्ध है'}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-stone-700">
@@ -462,7 +466,7 @@ export const LoginScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleOfflineAccess}
-              className="mt-3 min-h-[48px] w-full rounded-xl border-2 border-[#FFB52E] bg-[#075985] px-4 font-black text-white shadow-sm transition-colors hover:bg-[#063B5C] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20]"
+              className="mt-3 min-h-[48px] w-full rounded-xl border-2 border-[#FFB52E] bg-[var(--chhath-royal-blue)] px-4 font-black text-white shadow-sm transition-colors hover:bg-[var(--chhath-royal-blue)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20]"
             >
               {isEnglish ? 'Continue with previously verified account' : 'पहले से सत्यापित खाते से आगे बढ़ें'}
             </button>
@@ -475,8 +479,8 @@ export const LoginScreen: React.FC = () => {
         )}
 
         {/* Security & Privacy Commitment */}
-        <div className="bg-[#075985]/[0.06] rounded-2xl p-4 border border-[#075985]/15 text-xs text-stone-700 space-y-1">
-          <div className="flex items-center gap-1.5 font-bold text-[#063B5C]">
+        <div className="bg-[var(--chhath-royal-blue)]/[0.06] rounded-2xl p-4 border border-[var(--chhath-royal-blue)]/15 text-xs text-stone-700 space-y-1">
+          <div className="flex items-center gap-1.5 font-bold text-[var(--chhath-royal-blue)]">
             <Lock className="w-3.5 h-3.5 text-[#2E7D32]" />
             <span>{isEnglish ? 'Your privacy and security' : 'आपकी गोपनीयता और सुरक्षा'}</span>
           </div>
@@ -492,9 +496,9 @@ export const LoginScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('admin-login')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-[#075985] text-xs font-black border border-amber-400/50 transition-all active:scale-95 shadow-2xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-[var(--chhath-royal-blue)] text-xs font-black border border-amber-400/50 transition-all active:scale-95 shadow-2xs"
           >
-            <Shield className="w-4 h-4 text-[#075985]" />
+            <Shield className="w-4 h-4 text-[var(--chhath-royal-blue)]" />
             <span>
               {isEnglish
                 ? 'Authorized Organizer? Administrator Login'

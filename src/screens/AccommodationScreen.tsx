@@ -124,8 +124,34 @@ const ACCOMMODATIONS: AccommodationItem[] = [
 ];
 
 export const AccommodationScreen: React.FC = () => {
-  const { startNavigation, navigate } = useApp();
+  const { startNavigation, navigate, language } = useApp();
+  const isEnglish = language === 'en';
   const [filter, setFilter] = useState<'ALL' | 'FREE' | 'DHARAMSHALA'>('ALL');
+
+  const typeLabelEn: Record<AccommodationItem['type'], string> = {
+    TENT_CITY: 'Tent City',
+    DHARAMSHALA: 'Dharamshala',
+    RAIN_BASERA: 'Night Shelter',
+  };
+  const statusLabelEn: Record<AccommodationItem['status'], string> = {
+    AMPLE: 'Space likely available',
+    FILLING: 'Limited space',
+    FULL: 'Full',
+  };
+  const nameEn: Record<string, string> = {
+    'gandhi-maidan-tent': 'Gandhi Maidan Tent City (District Admin)',
+    'raja-bagicha-camp': 'Raja Bagicha Free Shelter Camp',
+    'deo-high-school-camp': 'Deo High School Night Shelter',
+    'surya-mandir-dharamshala': 'Deo Surya Mandir Trust Dharamshala',
+    'shanti-kunj-niwas': 'Shanti Kunj Pilgrim Guest House',
+  };
+  const locEn: Record<string, string> = {
+    'gandhi-maidan-tent': 'Gandhi Maidan, Deo Entry Road (~800 m from Temple)',
+    'raja-bagicha-camp': 'Raja Bagicha Campus (~500 m from Surya Kund)',
+    'deo-high-school-camp': 'Deo–Amba Main Road, Deo',
+    'surya-mandir-dharamshala': 'Near North Gate of Surya Mandir, Deo',
+    'shanti-kunj-niwas': 'Hospital Road, Deo',
+  };
 
   const filteredItems = ACCOMMODATIONS.filter((item) => {
     if (filter === 'FREE') return item.fee.includes('निःशुल्क');
@@ -152,83 +178,87 @@ export const AccommodationScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="रैन बसेरा, टेंट सिटी व धर्मशाला" showBack />
+    <div className="min-h-screen bg-[var(--chhath-cream)] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col">
+      <TopBar title={isEnglish ? 'Dharamshala & Shelters' : 'रैन बसेरा, टेंट सिटी व धर्मशाला'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
         <div role="status" className="rounded-2xl border border-amber-500 bg-amber-50 p-4 text-sm font-bold text-amber-950">
-          इन स्थलों की क्षमता, उपलब्धता, शुल्क और संपर्क विवरण अभी आधिकारिक स्रोत से सत्यापित नहीं हैं। यात्रा से पहले स्थानीय प्रशासन से पुष्टि करें।
+          {isEnglish
+            ? 'Capacity, availability, fees, and contact details are not yet officially verified. Confirm with local administration before traveling.'
+            : 'इन स्थलों की क्षमता, उपलब्धता, शुल्क और संपर्क विवरण अभी आधिकारिक स्रोत से सत्यापित नहीं हैं। यात्रा से पहले स्थानीय प्रशासन से पुष्टि करें।'}
         </div>
-        {/* Banner */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-5 shadow-lg border-2 border-amber-400 relative overflow-hidden">
+        <div
+          style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+          className="text-white rounded-3xl p-5 shadow-lg border relative overflow-hidden"
+        >
           <div className="space-y-1 relative z-10">
-            <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/20 border border-amber-300 text-amber-300 px-2.5 py-0.5 rounded-full inline-block">
-              छठ व्रतियों हेतु रात्रि विश्राम व्यवस्था
+            <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 border border-amber-300 text-amber-300 px-2.5 py-0.5 rounded-full inline-block">
+              {isEnglish ? 'Pilgrim Night Stay Options' : 'छठ व्रतियों हेतु रात्रि विश्राम व्यवस्था'}
             </span>
-            <h2 className="text-xl font-black text-white">
-              निःशुल्क टेंट सिटी, रैन बसेरा व धर्मशालाएं
+            <h2 className="text-xl font-bold text-white">
+              {isEnglish ? 'Free Tent City, Shelters & Dharamshalas' : 'निःशुल्क टेंट सिटी, रैन बसेरा व धर्मशालाएं'}
             </h2>
             <p className="text-xs text-amber-100">
-              जिला प्रशासन एवं देव सूर्य मंदिर न्यास द्वारा 1,00,000+ श्रद्धालुओं हेतु सुरक्षित विश्राम स्थल
+              {isEnglish
+                ? 'Listed resting spaces managed by district administration and temple trust (confirm on site).'
+                : 'जिला प्रशासन एवं देव सूर्य मंदिर न्यास द्वारा संचालित प्रमुख विश्राम स्थल (पुष्टि स्थल पर करें)।'}
             </p>
           </div>
         </div>
 
-        {/* Filter Pills */}
         <div className="flex gap-2">
           <button
             onClick={() => setFilter('ALL')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black border transition-all ${
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
               filter === 'ALL'
-                ? 'bg-[#0B5E8E] text-white border-[#0B5E8E] shadow-sm'
+                ? 'bg-[#171D38] text-white border-[#171D38] shadow-sm'
                 : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
             }`}
           >
-            सभी विश्राम स्थल ({ACCOMMODATIONS.length})
+            {isEnglish ? `All (${ACCOMMODATIONS.length})` : `सभी (${ACCOMMODATIONS.length})`}
           </button>
           <button
             onClick={() => setFilter('FREE')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black border transition-all ${
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
               filter === 'FREE'
                 ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
                 : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
             }`}
           >
-            💚 केवल निःशुल्क (Free)
+            {isEnglish ? 'Free Only' : 'केवल निःशुल्क'}
           </button>
           <button
             onClick={() => setFilter('DHARAMSHALA')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-black border transition-all ${
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
               filter === 'DHARAMSHALA'
-                ? 'bg-[#0B5E8E] text-white border-[#0B5E8E] shadow-sm'
+                ? 'bg-[#171D38] text-white border-[#171D38] shadow-sm'
                 : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
             }`}
           >
-            🏛️ धर्मशाला / अतिथि गृह
+            {isEnglish ? 'Dharamshala' : 'धर्मशाला'}
           </button>
         </div>
 
-        {/* List of Accommodation Cards */}
         <div className="space-y-3.5">
           {filteredItems.map((item) => (
             <div
               key={item.id}
-              className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-300 shadow-xs space-y-3"
+              className="bg-white rounded-3xl p-4 sm:p-5 border border-[#C99A2E]/40 shadow-xs space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#0B5E8E]/10 text-[#0B5E8E]">
-                      {item.typeLabel}
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-[#171D38]">
+                      {isEnglish ? typeLabelEn[item.type] : item.typeLabel}
                     </span>
                     <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         item.fee.includes('निःशुल्क')
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                           : 'bg-amber-100 text-amber-900 border border-amber-300'
                       }`}
                     >
-                      {item.fee}
+                      {isEnglish ? (item.fee.includes('निःशुल्क') ? 'Free' : 'Nominal Fee') : item.fee}
                     </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -239,33 +269,32 @@ export const AccommodationScreen: React.FC = () => {
                           : 'bg-red-50 text-red-800'
                       }`}
                     >
-                      ● {item.statusLabel}
+                      ● {isEnglish ? statusLabelEn[item.status] : item.statusLabel}
                     </span>
                   </div>
 
-                  <h3 className="text-base font-black text-[#0B5E8E] leading-snug">
-                    {item.name}
+                  <h3 className="text-base font-bold text-[#171D38] leading-snug">
+                    {isEnglish ? nameEn[item.id] || item.name : item.name}
                   </h3>
 
                   <p className="text-xs text-stone-600 flex items-center gap-1 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                    {item.locationDesc}
+                    {isEnglish ? locEn[item.id] || item.locationDesc : item.locationDesc}
                   </p>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="text-xs font-black text-stone-800 bg-stone-100 px-2 py-1 rounded-xl block">
-                    {item.capacity}
+                  <span className="text-xs font-bold text-stone-800 bg-stone-100 px-2 py-1 rounded-xl block">
+                    {isEnglish ? item.capacity.replace('श्रद्धालु', 'devotees') : item.capacity}
                   </span>
                 </div>
               </div>
 
-              {/* Facilities tags */}
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {item.facilities.map((fac, i) => (
                   <span
                     key={i}
-                    className="text-[10px] bg-[#FFF8E1] text-stone-800 px-2 py-0.5 rounded-md border border-amber-200 font-semibold"
+                    className="text-[10px] bg-[#FAF4EA] text-stone-800 px-2 py-0.5 rounded-md border border-[#E7C266]/60 font-semibold"
                   >
                     ✓ {fac}
                   </span>
@@ -276,22 +305,22 @@ export const AccommodationScreen: React.FC = () => {
                 <span className="font-bold">{item.inCharge}</span>
               </div>
 
-              {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <a
                   href={`tel:${item.phone}`}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                  className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
-                  <span>सीधे कॉल करें</span>
+                  <span>{isEnglish ? 'Call Desk' : 'सीधे कॉल करें'}</span>
                 </a>
 
                 <button
-                  onClick={() => handleNavigate(item.name, item.lat, item.lng)}
-                  className="py-2.5 px-3 rounded-xl bg-[#0B5E8E] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                  onClick={() => handleNavigate(isEnglish ? nameEn[item.id] || item.name : item.name, item.lat, item.lng)}
+                  style={{ background: 'var(--theme-hero-bg)' }}
+                  className="py-2.5 px-3 rounded-xl hover:brightness-110 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>रास्ता (GPS)</span>
+                  <span>{isEnglish ? 'Route (GPS)' : 'रास्ता (जीपीएस)'}</span>
                 </button>
               </div>
             </div>

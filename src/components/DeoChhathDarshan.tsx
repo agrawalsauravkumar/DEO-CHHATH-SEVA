@@ -113,7 +113,7 @@ export const DeoChhathDarshan: React.FC = () => {
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0B5E8E] to-[#073B78] text-[#FFD54F] flex items-center justify-center text-xl shadow-xs shrink-0 font-bold border border-[#FFD54F]/40">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[var(--chhath-river-blue)] to-[var(--chhath-royal-blue)] text-[#FFD54F] flex items-center justify-center text-xl shadow-xs shrink-0 font-bold border border-[#FFD54F]/40">
             🌅
           </div>
           <div>
@@ -135,7 +135,7 @@ export const DeoChhathDarshan: React.FC = () => {
             onClick={() => setActiveTab('PHOTOS')}
             className={`px-3 py-1.5 rounded-xl transition-all ${
               activeTab === 'PHOTOS'
-                ? 'bg-[#073B78] text-[#FFD54F] shadow-xs'
+                ? 'bg-[var(--chhath-royal-blue)] text-[#FFD54F] shadow-xs'
                 : 'text-stone-700 hover:text-stone-950'
             }`}
           >
@@ -146,7 +146,7 @@ export const DeoChhathDarshan: React.FC = () => {
             onClick={() => setActiveTab('HISTORY')}
             className={`px-3 py-1.5 rounded-xl transition-all ${
               activeTab === 'HISTORY'
-                ? 'bg-[#073B78] text-[#FFD54F] shadow-xs'
+                ? 'bg-[var(--chhath-royal-blue)] text-[#FFD54F] shadow-xs'
                 : 'text-stone-700 hover:text-stone-950'
             }`}
           >
@@ -157,7 +157,7 @@ export const DeoChhathDarshan: React.FC = () => {
             onClick={() => setActiveTab('ROUTES')}
             className={`px-3 py-1.5 rounded-xl transition-all ${
               activeTab === 'ROUTES'
-                ? 'bg-[#073B78] text-[#FFD54F] shadow-xs'
+                ? 'bg-[var(--chhath-royal-blue)] text-[#FFD54F] shadow-xs'
                 : 'text-stone-700 hover:text-stone-950'
             }`}
           >
@@ -188,7 +188,7 @@ export const DeoChhathDarshan: React.FC = () => {
 
                   {/* Top Floating Badge */}
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                    <span className="px-3 py-1 rounded-xl bg-[#073B78]/95 text-[#FFD54F] border border-[#FFD54F]/50 text-[11px] font-black shadow-md backdrop-blur-xs">
+                    <span className="px-3 py-1 rounded-xl bg-[var(--chhath-royal-blue)]/95 text-[#FFD54F] border border-[#FFD54F]/50 text-[11px] font-black shadow-md backdrop-blur-xs">
                       {item.badge}
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-black/60 text-white/90 text-[10px] font-bold border border-white/20 backdrop-blur-xs">
@@ -200,7 +200,7 @@ export const DeoChhathDarshan: React.FC = () => {
                 {/* Card Content */}
                 <div className="p-4 flex flex-col justify-between flex-1 gap-3">
                   <div className="space-y-2">
-                    <h4 className="text-base sm:text-lg font-black text-stone-900 group-hover:text-[#0B5E8E] transition-colors leading-snug">
+                    <h4 className="text-base sm:text-lg font-black text-stone-900 group-hover:text-[var(--chhath-river-blue)] transition-colors leading-snug">
                       {item.title}
                     </h4>
 
@@ -225,7 +225,7 @@ export const DeoChhathDarshan: React.FC = () => {
                   <button
                     type="button"
                     onClick={item.onAction}
-                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#073B78] to-[#0B5E8E] hover:from-[#052A56] hover:to-[#08486D] text-[#FFD54F] font-black text-xs flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-98 transition-all border border-[#FFD54F]/50 mt-1"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-[var(--chhath-royal-blue)] to-[var(--chhath-river-blue)] hover:from-[#052A56] hover:to-[#08486D] text-[#FFD54F] font-black text-xs flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-98 transition-all border border-[#FFD54F]/50 mt-1"
                   >
                     <ActionIcon className="w-4 h-4 shrink-0 text-[#FFD54F]" />
                     <span>{item.actionLabel}</span>
@@ -241,7 +241,7 @@ export const DeoChhathDarshan: React.FC = () => {
       {activeTab === 'HISTORY' && (
         <div className="bg-[#FFFDF8] rounded-3xl p-4 sm:p-5 border-2 border-amber-300/80 shadow-md space-y-4">
           <div className="flex items-center gap-3 border-b border-amber-200/80 pb-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#073B78] to-[#0B5E8E] text-[#FFD54F] flex items-center justify-center text-2xl font-black shadow-xs shrink-0 border border-[#FFD54F]/40">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[var(--chhath-royal-blue)] to-[var(--chhath-river-blue)] text-[#FFD54F] flex items-center justify-center text-2xl font-black shadow-xs shrink-0 border border-[#FFD54F]/40">
               ☀️
             </div>
             <div>
@@ -311,7 +311,7 @@ export const DeoChhathDarshan: React.FC = () => {
             <button
               type="button"
               onClick={() => handleNavigateToLocation('deo-surya-mandir')}
-              className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#073B78] to-[#0B5E8E] text-[#FFD54F] font-black text-xs flex items-center justify-center gap-2 border border-[#FFD54F]/50 shadow-sm active:scale-98 transition-all"
+              className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-[var(--chhath-royal-blue)] to-[var(--chhath-river-blue)] text-[#FFD54F] font-black text-xs flex items-center justify-center gap-2 border border-[#FFD54F]/50 shadow-sm active:scale-98 transition-all"
             >
               <Navigation className="w-4 h-4" />
               <span>{isEnglish ? 'View Temple Route on Map' : 'नक्शे पर मंदिर का मार्ग देखें'}</span>
@@ -331,7 +331,7 @@ export const DeoChhathDarshan: React.FC = () => {
       {activeTab === 'ROUTES' && (
         <div className="bg-[#FFFDF8] rounded-3xl p-4 sm:p-5 border-2 border-amber-300/80 shadow-md space-y-3.5">
           <div className="flex items-center gap-2.5 border-b border-amber-200/80 pb-2.5">
-            <Compass className="w-5 h-5 text-[#073B78]" />
+            <Compass className="w-5 h-5 text-[var(--chhath-royal-blue)]" />
             <h4 className="text-base font-black text-stone-900">
               {isEnglish ? 'How to Reach Deo Dham' : 'देव धाम पहुँचने के आधिकारिक मार्ग'}
             </h4>
@@ -340,7 +340,7 @@ export const DeoChhathDarshan: React.FC = () => {
           <div className="space-y-3 text-xs">
             {/* Train Route */}
             <div className="p-3.5 rounded-2xl bg-white border border-stone-200 flex items-start gap-3 shadow-xs">
-              <div className="w-9 h-9 rounded-xl bg-[#073B78] text-white flex items-center justify-center font-bold shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-[var(--chhath-royal-blue)] text-white flex items-center justify-center font-bold shrink-0 mt-0.5">
                 <Train className="w-4 h-4" />
               </div>
               <div className="flex-1">
@@ -409,7 +409,7 @@ export const DeoChhathDarshan: React.FC = () => {
                   <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
                     {isEnglish ? 'Buses & heavy vehicles • 950 m' : 'बस व भारी वाहन • 950 मी'}
                   </span>
-                  <span className="text-[10px] text-[#073B78] font-bold mt-1.5 flex items-center gap-1">
+                  <span className="text-[10px] text-[var(--chhath-royal-blue)] font-bold mt-1.5 flex items-center gap-1">
                     <Navigation className="w-3 h-3" />
                     <span>{isEnglish ? 'View Route' : 'मार्ग देखें'}</span>
                   </span>
@@ -426,7 +426,7 @@ export const DeoChhathDarshan: React.FC = () => {
                   <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
                     {isEnglish ? 'Cars & four-wheelers • 800 m' : 'चार पहिया / कार • 800 मी'}
                   </span>
-                  <span className="text-[10px] text-[#073B78] font-bold mt-1.5 flex items-center gap-1">
+                  <span className="text-[10px] text-[var(--chhath-royal-blue)] font-bold mt-1.5 flex items-center gap-1">
                     <Navigation className="w-3 h-3" />
                     <span>{isEnglish ? 'View Route' : 'मार्ग देखें'}</span>
                   </span>
@@ -443,7 +443,7 @@ export const DeoChhathDarshan: React.FC = () => {
                   <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
                     {isEnglish ? 'Verified spots & capacity' : 'सत्यापित स्थान व क्षमता'}
                   </span>
-                  <span className="text-[10px] text-[#073B78] font-bold mt-1.5 flex items-center gap-1">
+                  <span className="text-[10px] text-[var(--chhath-royal-blue)] font-bold mt-1.5 flex items-center gap-1">
                     <Navigation className="w-3 h-3" />
                     <span>{isEnglish ? 'Parking List' : 'पार्किंग सूची'}</span>
                   </span>

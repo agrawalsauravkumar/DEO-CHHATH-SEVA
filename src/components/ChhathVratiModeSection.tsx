@@ -68,7 +68,10 @@ export const ChhathVratiModeSection: React.FC = () => {
       className="space-y-2.5"
     >
       {/* Devotee Banner Strip */}
-      <div className="bg-gradient-to-r from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-4 sm:p-5 border border-[#FFB52E]/60 shadow-md">
+      <div
+        style={{ background: 'var(--theme-vrati-bg)', borderColor: 'var(--theme-border-accent)' }}
+        className="text-[#FFFDF9] rounded-3xl p-4 sm:p-5 border shadow-[0_10px_28px_rgba(23,29,56,0.22)]"
+      >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-300 flex items-center justify-center text-2xl shrink-0">

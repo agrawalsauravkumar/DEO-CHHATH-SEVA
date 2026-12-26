@@ -16,7 +16,13 @@ import { ChhathDevotionalPlayer } from '../components/ChhathDevotionalPlayer';
 import { ChhathSafetyBadgeModal } from '../components/ChhathSafetyBadgeModal';
 import { ChhathSolarCompassModal } from '../components/ChhathSolarCompassModal';
 import { ChhathSafetySection } from '../components/ChhathSafetySection';
+import { ChhathCrowdStatusWidget, ChhathSevaImpactWidget } from '../components/ChhathCrowdImpactWidgets';
 import { QuickVoiceAssistant } from '../components/QuickVoiceAssistant';
+import {
+  FESTIVAL_CONFIG_UPDATED_EVENT,
+  FestivalConfigService,
+} from '../services/FestivalConfigService';
+import type { FestivalConfig } from '../config/festivalConfig';
 import {
   ArrowRight,
   Bell,
@@ -50,6 +56,16 @@ export const HomeScreen: React.FC = () => {
   const [showDevotionalModal, setShowDevotionalModal] = useState<boolean>(false);
   const [showSafetyBadgeModal, setShowSafetyBadgeModal] = useState<boolean>(false);
   const [showSolarCompassModal, setShowSolarCompassModal] = useState<boolean>(false);
+  const [siteConfig, setSiteConfig] = useState<FestivalConfig>(() => FestivalConfigService.getConfig());
+
+  useEffect(() => {
+    const onConfigUpdate = (event: Event) => {
+      const cfg = (event as CustomEvent<FestivalConfig>).detail;
+      if (cfg) setSiteConfig(cfg);
+    };
+    window.addEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, onConfigUpdate);
+    return () => window.removeEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, onConfigUpdate);
+  }, []);
 
   useEffect(() => {
     if (!isOnline) {
@@ -95,9 +111,11 @@ export const HomeScreen: React.FC = () => {
             aria-label={isEnglish ? 'About DEO CHHATH SEVA' : 'DEO CHHATH SEVA के बारे में'}
             className="home-brand-header__logo-button"
           >
-            <div className="w-12 h-12 rounded-2xl bg-white/10 p-1 border border-[#FFD54F]/50 shadow-xs flex items-center justify-center backdrop-blur-xs">
-              <DeoChhathSevaLogo size={40} className="home-brand-header__logo rounded-xl" />
-            </div>
+            <DeoChhathSevaLogo
+              size={48}
+              variant="emblem"
+              className="home-brand-header__logo drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
+            />
           </button>
           <div className="home-brand-header__identity">
             <h1>DEO CHHATH SEVA</h1>
@@ -154,8 +172,28 @@ export const HomeScreen: React.FC = () => {
       </header>
 
       <main className="home-content">
-        {/* GRAND CHHATH DEVOTIONAL HERO BANNER (दिल को छू लेने वाला मुख्य दर्शन) */}
-        <section aria-label="देव छठ सेवा मुख्य दर्शन" className="relative overflow-hidden rounded-3xl border-2 border-amber-400 shadow-xl bg-gradient-to-b from-[#0B2545] to-[#07172B]">
+        {/* Admin-controlled optional urgent festival notice ticker */}
+        {((isEnglish ? siteConfig.noticeTickerEn : siteConfig.noticeTickerHi) || siteConfig.noticeTickerHi) && (
+          <div
+            role="status"
+            style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+            className="rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-bold text-[#F3DC9B] shadow-md flex items-center gap-2.5"
+          >
+            <Bell className="w-4 h-4 shrink-0 text-[#E7C266]" aria-hidden />
+            <span className="leading-snug">
+              {isEnglish
+                ? siteConfig.noticeTickerEn || siteConfig.noticeTickerHi
+                : siteConfig.noticeTickerHi}
+            </span>
+          </div>
+        )}
+
+        {/* GRAND CHHATH DEVOTIONAL HERO BANNER */}
+        <section
+          aria-label={isEnglish ? 'Deo Chhath Seva Welcome' : 'देव छठ सेवा मुख्य दर्शन'}
+          style={{ borderColor: 'var(--theme-border-accent)' }}
+          className="relative overflow-hidden rounded-3xl border shadow-[0_16px_42px_rgba(23,29,56,0.24)] bg-[#171D38]"
+        >
           {/* Official High-Resolution Chhath Puja Heritage Photo Banner */}
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900">
             <img
@@ -169,7 +207,7 @@ export const HomeScreen: React.FC = () => {
 
             {/* Top Floating Badges */}
             <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-              <span className="px-3 py-1 rounded-full bg-[#073B78]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-full bg-[var(--chhath-royal-blue)]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5">
                 <span>🚩</span>
                 <span>{isEnglish ? 'Deoark Dham • Aurangabad (Bihar)' : 'देवार्क धाम • औरंगाबाद (बिहार)'}</span>
               </span>
@@ -192,7 +230,10 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Devotional Welcome & Quick Action Bar */}
-          <div className="p-3.5 bg-gradient-to-b from-[#07172B] to-[#0B2545] border-t border-amber-400/40 space-y-3">
+          <div
+            style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+            className="p-4 border-t space-y-3"
+          >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="text-amber-300 font-extrabold flex items-center gap-1.5">
                 <span>☀️</span>
@@ -205,8 +246,10 @@ export const HomeScreen: React.FC = () => {
 
             <p className="text-xs text-amber-100/90 leading-relaxed font-semibold">
               {isEnglish
-                ? 'Welcome to the sacred land of Deo. Dedicated public service for all Chhath Vratis and pilgrims. May your pilgrimage be peaceful and blessed.'
-                : 'देव की पावन धरती पर आपका हार्दिक स्वागत है। छठ व्रतियों एवं श्रद्धालुओं की सेवा में समर्पित। आपकी यात्रा सुरक्षित और मंगलमय हो।'}
+                ? siteConfig.heroWelcomeEn ||
+                  'Welcome to the sacred land of Deo. Dedicated public service for all Chhath Vratis and pilgrims. May your pilgrimage be peaceful and blessed.'
+                : siteConfig.heroWelcomeHi ||
+                  'देव की पावन धरती पर आपका हार्दिक स्वागत है। छठ व्रतियों एवं श्रद्धालुओं की सेवा में समर्पित। आपकी यात्रा सुरक्षित और मंगलमय हो।'}
             </p>
 
             {/* 3 Pilgrimage Quick Navigation Chips */}
@@ -268,7 +311,8 @@ export const HomeScreen: React.FC = () => {
           <span className="home-emergency-action__arrow" aria-hidden="true">›</span>
         </button>
 
-        {/* Divine Live Darshan & Aarti Direct Access Banner */}
+        {/* Divine Live Darshan & Aarti Direct Access Banner (Admin Toggleable) */}
+        {siteConfig.showLiveDarshanBanner !== false && (
         <div
           role="button"
           tabIndex={0}
@@ -279,7 +323,8 @@ export const HomeScreen: React.FC = () => {
               navigate('live-darshan');
             }
           }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#041E2F] via-[#07476F] to-[#0B5E8E] p-4 sm:p-5 text-white shadow-lg border border-amber-300/70 cursor-pointer active:scale-[0.99] transition-all"
+          style={{ background: 'var(--theme-live-bg)', borderColor: 'var(--theme-border-accent)' }}
+          className="relative overflow-hidden rounded-3xl p-4 sm:p-5 text-[#FFFDF9] shadow-[0_12px_32px_rgba(23,29,56,0.24)] border cursor-pointer active:scale-[0.99] transition-all"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -312,6 +357,7 @@ export const HomeScreen: React.FC = () => {
             </span>
           </div>
         </div>
+        )}
 
         {/* Chhath Arghya Timings & Live Sun Countdown */}
         <ChhathArghyaMuhurat
@@ -326,7 +372,7 @@ export const HomeScreen: React.FC = () => {
               <p className="text-[10px] font-black uppercase tracking-widest text-[#FF8C00]">
                 {isEnglish ? 'Devotion & Pilgrim Tools' : 'भक्ति व तीर्थयात्री सुविधाएँ'}
               </p>
-              <h3 className="text-base sm:text-lg font-black text-[#073B78] leading-tight">
+              <h3 className="text-base sm:text-lg font-black text-[var(--chhath-royal-blue)] leading-tight">
                 {isEnglish ? 'Chhath Special Services' : 'छठ महापर्व विशेष सेवाएँ'}
               </h3>
             </div>
@@ -528,6 +574,57 @@ export const HomeScreen: React.FC = () => {
 
         <ChhathSafetySection />
 
+        <ChhathCrowdStatusWidget config={siteConfig} isEnglish={isEnglish} />
+
+        <ChhathSevaImpactWidget
+          config={siteConfig}
+          isEnglish={isEnglish}
+          onDonateClick={siteConfig.donation?.enabled !== false ? () => navigate('donation') : undefined}
+        />
+
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" aria-label={isEnglish ? 'Pilgrim tools' : 'श्रद्धालु सुविधाएँ'}>
+          <button
+            type="button"
+            onClick={() => navigate('yatra-card')}
+            className="rounded-2xl border border-[#E7C266]/60 bg-white p-3 text-left shadow-xs hover:border-[var(--theme-secondary)] transition-all"
+          >
+            <span className="text-lg block" aria-hidden="true">🪪</span>
+            <span className="text-xs font-bold text-stone-900 block mt-1">
+              {isEnglish ? 'Yatra Card & Tag' : 'यात्रा कार्ड व टैग'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('how-to-reach')}
+            className="rounded-2xl border border-[#E7C266]/60 bg-white p-3 text-left shadow-xs hover:border-[var(--theme-secondary)] transition-all"
+          >
+            <span className="text-lg block" aria-hidden="true">🚂</span>
+            <span className="text-xs font-bold text-stone-900 block mt-1">
+              {isEnglish ? 'How to Reach' : 'देव कैसे पहुँचें'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('gallery')}
+            className="rounded-2xl border border-[#E7C266]/60 bg-white p-3 text-left shadow-xs hover:border-[var(--theme-secondary)] transition-all"
+          >
+            <span className="text-lg block" aria-hidden="true">📸</span>
+            <span className="text-xs font-bold text-stone-900 block mt-1">
+              {isEnglish ? 'Photo Gallery' : 'दर्शन गैलरी'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('feedback')}
+            className="rounded-2xl border border-[#E7C266]/60 bg-white p-3 text-left shadow-xs hover:border-[var(--theme-secondary)] transition-all"
+          >
+            <span className="text-lg block" aria-hidden="true">📝</span>
+            <span className="text-xs font-bold text-stone-900 block mt-1">
+              {isEnglish ? 'Feedback' : 'सुझाव बॉक्स'}
+            </span>
+          </button>
+        </section>
+
         <section className="home-secondary-actions" aria-label={isEnglish ? 'More options' : 'अन्य विकल्प'}>
           <button type="button" onClick={openMyLocation}>
             <MapPin className="h-5 w-5" aria-hidden />
@@ -546,6 +643,30 @@ export const HomeScreen: React.FC = () => {
             <span>{isEnglish ? 'Our team' : 'हमारी टीम'}</span>
           </button>
         </section>
+
+        {siteConfig.donation?.enabled !== false && (
+          <button
+            type="button"
+            onClick={() => navigate('donation')}
+            style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+            className="w-full flex items-center gap-3 rounded-2xl border p-4 text-left text-[#FFFDF9] shadow-md hover:brightness-105 transition-all"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E7C266]/20 border border-[#E7C266]/40 text-[#F3DC9B]">
+              <HeartHandshake className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-sm font-bold text-white">
+                {isEnglish ? 'Seva Sahyog & Donation' : 'सेवा सहयोग एवं दान'}
+              </strong>
+              <small className="block text-[11px] text-[#FAF4EA]/85 leading-snug">
+                {isEnglish
+                  ? 'Support free prasad, water & medical camps (Voluntary)'
+                  : 'निःशुल्क प्रसाद, पेयजल व चिकित्सा शिविर हेतु स्वैच्छिक सहयोग'}
+              </small>
+            </span>
+            <ArrowRight className="h-5 w-5 shrink-0 text-[#F3DC9B]" aria-hidden />
+          </button>
+        )}
 
         <button
           type="button"

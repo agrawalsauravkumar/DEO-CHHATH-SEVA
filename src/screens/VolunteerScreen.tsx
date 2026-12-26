@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 
 export const VolunteerScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, language } = useApp();
+  const isEnglish = language === 'en';
   const [profile, setProfile] = useState<Volunteer | undefined>();
   const [adminNotice, setAdminNotice] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export const VolunteerScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-50 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="NextGen सेवा दल (स्वयंसेवक)" showBack />
+      <TopBar title={isEnglish ? 'NextGen Seva Team (Volunteer)' : 'NextGen सेवा दल (स्वयंसेवक)'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-5">
         {/* Admin Toast */}
@@ -57,7 +58,7 @@ export const VolunteerScreen: React.FC = () => {
         )}
 
         {/* Hero Header */}
-        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
+        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-amber-500/40 shadow-xl space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center font-bold text-2xl shrink-0">
               🙋
@@ -67,12 +68,14 @@ export const VolunteerScreen: React.FC = () => {
                 NEXTGEN DEVBHOOMI FOUNDATION सेवा
               </span>
               <h2 className="text-lg font-black text-white leading-tight">
-                स्वयंसेवक सेवा पोर्टल
+                {isEnglish ? 'Volunteer Seva Portal' : 'स्वयंसेवक सेवा पोर्टल'}
               </h2>
             </div>
           </div>
           <p className="text-xs text-amber-100/90 leading-relaxed">
-            छठ महापर्व में आने वाले लाखों श्रद्धालुओं, बुजुर्गों एवं व्रतियों की सेवा हेतु समर्पित युवा स्वयंसेवक दल।
+            {isEnglish
+              ? 'Dedicated youth volunteer team serving pilgrims, seniors, and Chhath Vratis.'
+              : 'छठ महापर्व में आने वाले लाखों श्रद्धालुओं, बुजुर्गों एवं व्रतियों की सेवा हेतु समर्पित युवा स्वयंसेवक दल।'}
           </p>
         </div>
 
@@ -91,10 +94,10 @@ export const VolunteerScreen: React.FC = () => {
               </div>
               <div>
                 <span className="text-base font-black text-stone-900 block leading-tight">
-                  स्वयंसेवक के रूप में जुड़ें
+                  {isEnglish ? 'Join as Volunteer' : 'स्वयंसेवक के रूप में जुड़ें'}
                 </span>
                 <span className="text-xs text-stone-500 font-medium">
-                  नया पंजीकरण फॉर्म भरें व सेवा का संकल्प लें
+                  {isEnglish ? 'Complete the volunteer registration form' : 'नया पंजीकरण फॉर्म भरें व सेवा का संकल्प लें'}
                 </span>
               </div>
             </div>

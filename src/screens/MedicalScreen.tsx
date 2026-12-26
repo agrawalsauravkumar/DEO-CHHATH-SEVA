@@ -29,7 +29,9 @@ export const MedicalScreen: React.FC = () => {
     setSelectedMapItem,
     isOnline,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [activeTab, setActiveTab] = useState<'LIST' | 'MAP'>('LIST');
   const [filterType, setFilterType] = useState<'ALL' | 'HOSPITAL' | 'FIRST_AID' | 'AMBULANCE_POINT'>('ALL');
@@ -51,7 +53,9 @@ export const MedicalScreen: React.FC = () => {
         );
         const meters = Math.round(distKm * 1000);
         const display =
-          meters < 1000 ? `${meters} मीटर` : `${(meters / 1000).toFixed(1)} किमी`;
+          meters < 1000
+            ? `${meters} ${isEnglish ? 'm' : 'मीटर'}`
+            : `${(meters / 1000).toFixed(1)} ${isEnglish ? 'km' : 'किमी'}`;
         return {
           ...f,
           distanceMeters: meters,
@@ -65,14 +69,14 @@ export const MedicalScreen: React.FC = () => {
       return withDistance;
     }
 
-    return list.map((f) => ({ ...f, distanceMeters: 0, distanceDisplay: 'GPS उपलब्ध नहीं' }));
-  }, [filterType, sortByNearest, deviceLocation]);
+    return list.map((f) => ({ ...f, distanceMeters: 0, distanceDisplay: isEnglish ? 'GPS unavailable' : 'GPS उपलब्ध नहीं' }));
+  }, [filterType, sortByNearest, deviceLocation, isEnglish]);
 
   const handleNearestClick = async () => {
     if (!deviceLocation) {
       const success = await requestDeviceLocation();
       if (!success) {
-        setGpsErrorNotice('आपकी location उपलब्ध नहीं है।');
+        setGpsErrorNotice(isEnglish ? 'Your location is unavailable.' : 'आपकी location उपलब्ध नहीं है।');
         setTimeout(() => setGpsErrorNotice(null), 4000);
         return;
       }
@@ -121,21 +125,21 @@ export const MedicalScreen: React.FC = () => {
   const getSubtypeLabel = (subType?: string) => {
     switch (subType) {
       case 'HOSPITAL':
-        return 'सरकारी अस्पताल';
+        return isEnglish ? 'Government Hospital' : 'सरकारी अस्पताल';
       case 'FIRST_AID':
-        return 'प्राथमिक उपचार';
+        return isEnglish ? 'First Aid' : 'प्राथमिक उपचार';
       case 'AMBULANCE_POINT':
-        return 'एम्बुलेंस स्टेशन';
+        return isEnglish ? 'Ambulance Point' : 'एम्बुलेंस स्टेशन';
       case 'MEDICAL_CAMP':
-        return 'चिकित्सा शिविर';
+        return isEnglish ? 'Medical Camp' : 'चिकित्सा शिविर';
       default:
-        return 'चिकित्सा सुविधा';
+        return isEnglish ? 'Medical Facility' : 'चिकित्सा सुविधा';
     }
   };
 
   return (
     <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="चिकित्सा व प्राथमिक उपचार" showBack />
+      <TopBar title={isEnglish ? 'Medical & First Aid' : 'चिकित्सा व प्राथमिक उपचार'} showBack />
       <DataFreshnessNotice />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
@@ -147,10 +151,10 @@ export const MedicalScreen: React.FC = () => {
             </div>
             <div className="min-w-0">
               <span className="text-base font-black block leading-tight">
-                आपातकालीन एम्बुलेंस
+                {isEnglish ? 'Emergency Ambulance' : 'आपातकालीन एम्बुलेंस'}
               </span>
               <p className="text-xs text-rose-100 truncate">
-                सड़क या घाट पर त्वरित चिकित्सा सहायता
+                {isEnglish ? 'Rapid medical aid on roads or ghats' : 'सड़क या घाट पर त्वरित चिकित्सा सहायता'}
               </p>
             </div>
           </div>
@@ -159,7 +163,7 @@ export const MedicalScreen: React.FC = () => {
             className="shrink-0 min-h-[46px] px-4 bg-white text-rose-700 hover:bg-rose-50 font-black text-sm rounded-xl flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
           >
             <PhoneCall className="w-4 h-4 fill-rose-600 text-rose-600" />
-            <span>108 कॉल</span>
+            <span>{isEnglish ? 'Call 108' : '108 कॉल'}</span>
           </a>
         </div>
 
@@ -167,7 +171,11 @@ export const MedicalScreen: React.FC = () => {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-950 flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>स्वास्थ्य सलाह:</strong> चक्कर, डिहाइड्रेशन या कमजोरी होने पर सुरक्षित स्थान पर जाएँ और जरूरत पर 108 पर कॉल करें। सूचीबद्ध प्राथमिक उपचार केंद्रों की उपलब्धता की पुष्टि नहीं है।
+            {isEnglish ? (
+              <><strong>Health Advice:</strong> If feeling dizzy, dehydrated, or weak, rest safely and call 108 when needed. Live camp availability should be confirmed locally.</>
+            ) : (
+              <><strong>स्वास्थ्य सलाह:</strong> चक्कर, डिहाइड्रेशन या कमजोरी होने पर सुरक्षित स्थान पर जाएँ और जरूरत पर 108 पर कॉल करें। सूचीबद्ध प्राथमिक उपचार केंद्रों की उपलब्धता की पुष्टि नहीं है।</>
+            )}
           </p>
         </div>
 
@@ -182,7 +190,7 @@ export const MedicalScreen: React.FC = () => {
             }`}
           >
             <Compass className={`w-4 h-4 ${sortByNearest ? 'text-white' : 'text-rose-600'}`} />
-            <span>📍 सबसे नजदीक चिकित्सा शिविर</span>
+            <span>{isEnglish ? '📍 Nearest Medical Camp' : '📍 सबसे नजदीक चिकित्सा शिविर'}</span>
           </button>
 
           {/* View Mode Toggle */}
@@ -196,7 +204,7 @@ export const MedicalScreen: React.FC = () => {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              <span>सूची</span>
+              <span>{isEnglish ? 'List' : 'सूची'}</span>
             </button>
             <button
               onClick={() => setActiveTab('MAP')}
@@ -207,7 +215,7 @@ export const MedicalScreen: React.FC = () => {
               }`}
             >
               <MapIcon className="w-3.5 h-3.5" />
-              <span>नक्शा</span>
+              <span>{isEnglish ? 'Map' : 'नक्शा'}</span>
             </button>
           </div>
         </div>
@@ -231,41 +239,41 @@ export const MedicalScreen: React.FC = () => {
                 onClick={() => setFilterType('ALL')}
                 className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                   filterType === 'ALL'
-                    ? 'bg-[#075985] text-white shadow-xs'
+                    ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                     : 'bg-stone-200 text-stone-700'
                 }`}
               >
-                सभी ({medicalList.length})
+                {isEnglish ? `All (${medicalList.length})` : `सभी (${medicalList.length})`}
               </button>
               <button
                 onClick={() => setFilterType('HOSPITAL')}
                 className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                   filterType === 'HOSPITAL'
-                    ? 'bg-[#075985] text-white shadow-xs'
+                    ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                     : 'bg-stone-200 text-stone-700'
                 }`}
               >
-                अस्पताल (CHC)
+                {isEnglish ? 'Hospital (CHC)' : 'अस्पताल (CHC)'}
               </button>
               <button
                 onClick={() => setFilterType('FIRST_AID')}
                 className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                   filterType === 'FIRST_AID'
-                    ? 'bg-[#075985] text-white shadow-xs'
+                    ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                     : 'bg-stone-200 text-stone-700'
                 }`}
               >
-                फर्स्ट एड कैंप
+                {isEnglish ? 'First Aid Camp' : 'फर्स्ट एड कैंप'}
               </button>
               <button
                 onClick={() => setFilterType('AMBULANCE_POINT')}
                 className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                   filterType === 'AMBULANCE_POINT'
-                    ? 'bg-[#075985] text-white shadow-xs'
+                    ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                     : 'bg-stone-200 text-stone-700'
                 }`}
               >
-                एम्बुलेंस प्वाइंट
+                {isEnglish ? 'Ambulance Point' : 'एम्बुलेंस प्वाइंट'}
               </button>
             </div>
 
@@ -296,7 +304,9 @@ export const MedicalScreen: React.FC = () => {
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full inline-block ${
                         med.verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                       }`}>
-                        {med.verified ? 'अधिकृत' : 'सूची सत्यापित नहीं'}
+                        {med.verified
+                          ? isEnglish ? 'Verified' : 'अधिकृत'
+                          : isEnglish ? 'Unverified' : 'सूची सत्यापित नहीं'}
                       </span>
                     </div>
                   </div>
@@ -308,37 +318,43 @@ export const MedicalScreen: React.FC = () => {
                   {/* Distance & Details Strip */}
                   <div className="bg-stone-50 rounded-2xl p-2.5 border border-stone-200 flex items-center justify-between text-xs text-stone-700">
                     <div>
-                      <span className="text-[10px] text-stone-400 block font-bold uppercase">GPS दूरी</span>
+                      <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                        {isEnglish ? 'GPS Distance' : 'GPS दूरी'}
+                      </span>
                       <span className="font-black text-stone-900">
                         {med.distanceDisplay}
                       </span>
                     </div>
 
                     <div>
-                      <span className="text-[10px] text-stone-400 block font-bold uppercase">श्रेणी</span>
+                      <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                        {isEnglish ? 'Category' : 'श्रेणी'}
+                      </span>
                       <span className="font-bold text-rose-700">
                         {getSubtypeLabel(med.medicalSubType)}
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] text-stone-400 block font-bold uppercase">सेवा समय</span>
-                      <span className="font-bold text-amber-800">समय की पुष्टि नहीं</span>
+                      <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                        {isEnglish ? 'Hours' : 'सेवा समय'}
+                      </span>
+                      <span className="font-bold text-amber-800">
+                        {isEnglish ? 'Confirm locally' : 'समय की पुष्टि नहीं'}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Action Buttons: 📍 रास्ता दिखाएँ & 📞 कॉल करें (Strictly per rules) */}
+                  {/* Action Buttons */}
                   <div className="grid grid-cols-2 gap-2 pt-1 border-t border-stone-100">
-                    {/* 📍 रास्ता दिखाएँ */}
                     <button
                       onClick={() => handleNavigateToMedical(med)}
                       className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all"
                     >
                       <Navigation className="w-4 h-4 fill-white" />
-                      <span>📍 रास्ता दिखाएँ</span>
+                      <span>{isEnglish ? 'Get Route' : '📍 रास्ता दिखाएँ'}</span>
                     </button>
 
-                    {/* 📞 कॉल करें (Only if verified number exists, else “फोन नंबर उपलब्ध नहीं है।”) */}
                     {med.verified && med.phone ? (
                       <a
                         href={`tel:${med.phone}`}
@@ -349,7 +365,7 @@ export const MedicalScreen: React.FC = () => {
                       </a>
                     ) : (
                       <div className="min-h-[46px] bg-stone-100 text-stone-500 font-bold text-xs rounded-xl flex items-center justify-center px-2 text-center border border-stone-200">
-                        <span>फोन नंबर उपलब्ध नहीं है।</span>
+                        <span>{isEnglish ? 'Phone unavailable' : 'फोन नंबर उपलब्ध नहीं है।'}</span>
                       </div>
                     )}
                   </div>
@@ -359,16 +375,16 @@ export const MedicalScreen: React.FC = () => {
           </div>
         )}
 
-        {/* ======================================================== */}
-        {/* MAP VIEW                                                 */}
-        {/* ======================================================== */}
+        {/* MAP VIEW */}
         {activeTab === 'MAP' && (
           <div className="space-y-3 animate-fade-in">
             <div className="h-[420px] rounded-3xl overflow-hidden shadow-md border border-stone-300">
               <DeoMap heightClass="h-full" showRouteLine={false} />
             </div>
             <p className="text-[11px] text-stone-500 text-center">
-              नक्शे पर किसी भी 🚑 चिकित्सा मार्कर पर टैप करके तुरंत रास्ता देखें।
+              {isEnglish
+                ? 'Tap any 🚑 medical marker on the map to get directions.'
+                : 'नक्शे पर किसी भी 🚑 चिकित्सा मार्कर पर टैप करके तुरंत रास्ता देखें।'}
             </p>
           </div>
         )}

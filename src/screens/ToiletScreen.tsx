@@ -26,7 +26,9 @@ export const ToiletScreen: React.FC = () => {
     setSelectedMapItem,
     isOnline,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [activeTab, setActiveTab] = useState<'LIST' | 'MAP'>('LIST');
   const [filterGender, setFilterGender] = useState<'ALL' | 'FEMALE' | 'ACCESSIBLE'>('ALL');
@@ -50,7 +52,9 @@ export const ToiletScreen: React.FC = () => {
         );
         const meters = Math.round(distKm * 1000);
         const display =
-          meters < 1000 ? `${meters} मीटर` : `${(meters / 1000).toFixed(1)} किमी`;
+          meters < 1000
+            ? `${meters} ${isEnglish ? 'm' : 'मीटर'}`
+            : `${(meters / 1000).toFixed(1)} ${isEnglish ? 'km' : 'किमी'}`;
         return {
           ...t,
           distanceMeters: meters,
@@ -64,14 +68,14 @@ export const ToiletScreen: React.FC = () => {
       return withDistance;
     }
 
-    return list.map((t) => ({ ...t, distanceMeters: 0, distanceDisplay: 'GPS उपलब्ध नहीं' }));
-  }, [filterGender, sortByNearest, deviceLocation]);
+    return list.map((t) => ({ ...t, distanceMeters: 0, distanceDisplay: isEnglish ? 'GPS unavailable' : 'GPS उपलब्ध नहीं' }));
+  }, [filterGender, sortByNearest, deviceLocation, isEnglish]);
 
   const handleNearestClick = async () => {
     if (!deviceLocation) {
       const success = await requestDeviceLocation();
       if (!success) {
-        setGpsErrorNotice('आपकी location उपलब्ध नहीं है।');
+        setGpsErrorNotice(isEnglish ? 'Your location is unavailable.' : 'आपकी location उपलब्ध नहीं है।');
         setTimeout(() => setGpsErrorNotice(null), 4000);
         return;
       }
@@ -119,29 +123,33 @@ export const ToiletScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="🚻 पास के शौचालय" showBack />
+      <TopBar title={isEnglish ? '🚻 Nearby Toilets' : '🚻 पास के शौचालय'} showBack />
       <DataFreshnessNotice />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Header Summary Banner */}
-        <div className="bg-gradient-to-br from-[#075985] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-5 border-2 border-emerald-500/40 shadow-xl space-y-3">
+        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-emerald-500/40 shadow-xl space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center font-bold text-2xl shrink-0">
               🚻
             </div>
             <div>
               <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider block">
-                स्वच्छता एवं जन-सुविधा
+                {isEnglish ? 'Sanitation & Public Utility' : 'स्वच्छता एवं जन-सुविधा'}
               </span>
               <h2 className="text-lg font-black text-white leading-tight">
-                शौचालय सुविधा
+                {isEnglish ? 'Toilet Facilities' : 'शौचालय सुविधा'}
               </h2>
             </div>
           </div>
           <p className="text-xs text-stone-200 leading-relaxed">
             {toiletsList.length
-              ? 'दिखाए गए स्थल सत्यापित सूची से हैं; स्वच्छता और वर्तमान उपलब्धता की स्थानीय पुष्टि करें।'
-              : 'सत्यापित शौचालय और चेंजिंग सुविधाओं की सूची अभी उपलब्ध नहीं है। यहाँ कोई अनुमानित स्थान नहीं दिखाया जाएगा।'}
+              ? isEnglish
+                ? 'Listed locations are from verified sources; please confirm cleanliness and availability locally.'
+                : 'दिखाए गए स्थल सत्यापित सूची से हैं; स्वच्छता और वर्तमान उपलब्धता की स्थानीय पुष्टि करें।'
+              : isEnglish
+                ? 'Verified toilet and changing room listings are currently unavailable.'
+                : 'सत्यापित शौचालय और चेंजिंग सुविधाओं की सूची अभी उपलब्ध नहीं है। यहाँ कोई अनुमानित स्थान नहीं दिखाया जाएगा।'}
           </p>
 
           <div className="pt-1 flex items-center gap-2">
@@ -150,7 +158,7 @@ export const ToiletScreen: React.FC = () => {
               className="flex-1 min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-all"
             >
               <Compass className="w-4 h-4" />
-              <span>📍 सबसे नजदीक शौचालय</span>
+              <span>{isEnglish ? '📍 Nearest Toilet' : '📍 सबसे नजदीक शौचालय'}</span>
             </button>
           </div>
         </div>
@@ -170,31 +178,31 @@ export const ToiletScreen: React.FC = () => {
               onClick={() => setFilterGender('ALL')}
               className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                 filterGender === 'ALL'
-                  ? 'bg-[#075985] text-white shadow-xs'
+                  ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                   : 'bg-stone-200 text-stone-700'
               }`}
             >
-              सभी ({toiletsList.length})
+              {isEnglish ? `All (${toiletsList.length})` : `सभी (${toiletsList.length})`}
             </button>
             <button
               onClick={() => setFilterGender('FEMALE')}
               className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                 filterGender === 'FEMALE'
-                  ? 'bg-[#075985] text-white shadow-xs'
+                  ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                   : 'bg-stone-200 text-stone-700'
               }`}
             >
-              महिला विशेष
+              {isEnglish ? 'Women Only' : 'महिला विशेष'}
             </button>
             <button
               onClick={() => setFilterGender('ACCESSIBLE')}
               className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-colors ${
                 filterGender === 'ACCESSIBLE'
-                  ? 'bg-[#075985] text-white shadow-xs'
+                  ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                   : 'bg-stone-200 text-stone-700'
               }`}
             >
-              ♿ दिव्यांग सुलभ
+              {isEnglish ? '♿ Accessible' : '♿ दिव्यांग सुलभ'}
             </button>
           </div>
 
@@ -206,7 +214,7 @@ export const ToiletScreen: React.FC = () => {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              <span>सूची</span>
+              <span>{isEnglish ? 'List' : 'सूची'}</span>
             </button>
             <button
               onClick={() => setActiveTab('MAP')}
@@ -215,7 +223,7 @@ export const ToiletScreen: React.FC = () => {
               }`}
             >
               <MapIcon className="w-3.5 h-3.5" />
-              <span>नक्शा</span>
+              <span>{isEnglish ? 'Map' : 'नक्शा'}</span>
             </button>
           </div>
         </div>
@@ -246,7 +254,9 @@ export const ToiletScreen: React.FC = () => {
 
                   <div className="text-right shrink-0">
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 inline-block">
-                      {toilet.verified ? 'अधिकृत परिसर' : 'सूची सत्यापित नहीं'}
+                      {toilet.verified
+                        ? isEnglish ? 'Verified Site' : 'अधिकृत परिसर'
+                        : isEnglish ? 'Unverified' : 'सूची सत्यापित नहीं'}
                     </span>
                   </div>
                 </div>
@@ -258,23 +268,33 @@ export const ToiletScreen: React.FC = () => {
                 {/* Verified Attributes Strip */}
                 <div className="bg-stone-50 rounded-2xl p-2.5 border border-stone-200 flex items-center justify-between text-xs text-stone-700">
                   <div>
-                    <span className="text-[10px] text-stone-400 block font-bold uppercase">GPS दूरी</span>
+                    <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                      {isEnglish ? 'GPS Distance' : 'GPS दूरी'}
+                    </span>
                     <span className="font-black text-stone-900">
                       {toilet.distanceDisplay}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[10px] text-stone-400 block font-bold uppercase">सुविधा प्रकार</span>
+                    <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                      {isEnglish ? 'Facility Type' : 'सुविधा प्रकार'}
+                    </span>
                     <span className="font-bold text-stone-800">
-                      {toilet.toiletGender === 'FEMALE' ? 'महिला आरक्षित' : 'महिला एवं पुरुष'}
+                      {toilet.toiletGender === 'FEMALE'
+                        ? isEnglish ? 'Women Only' : 'महिला आरक्षित'
+                        : isEnglish ? 'Men & Women' : 'महिला एवं पुरुष'}
                     </span>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] text-stone-400 block font-bold uppercase">दिव्यांग रैंप</span>
+                    <span className="text-[10px] text-stone-400 block font-bold uppercase">
+                      {isEnglish ? 'Ramp Access' : 'दिव्यांग रैंप'}
+                    </span>
                     <span className="font-bold text-emerald-700">
-                      {toilet.accessibility ? 'सूची में दर्शाया गया' : 'विवरण उपलब्ध नहीं'}
+                      {toilet.accessibility
+                        ? isEnglish ? 'Listed' : 'सूची में दर्शाया गया'
+                        : isEnglish ? 'Not listed' : 'विवरण उपलब्ध नहीं'}
                     </span>
                   </div>
                 </div>
@@ -285,7 +305,7 @@ export const ToiletScreen: React.FC = () => {
                   className="w-full min-h-[46px] bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all"
                 >
                   <Navigation className="w-4 h-4 fill-white" />
-                  <span>📍 रास्ता दिखाएँ (Get Walking Route)</span>
+                  <span>{isEnglish ? 'Get Walking Route' : '📍 रास्ता दिखाएँ'}</span>
                 </button>
               </div>
             ))}
@@ -299,7 +319,9 @@ export const ToiletScreen: React.FC = () => {
               <DeoMap heightClass="h-full" showRouteLine={false} />
             </div>
             <p className="text-[11px] text-stone-500 text-center">
-              नक्शे पर किसी भी 🚻 शौचालय मार्कर पर टैप करके तुरंत रास्ता देखें।
+              {isEnglish
+                ? 'Tap any 🚻 toilet marker on the map to get directions.'
+                : 'नक्शे पर किसी भी 🚻 शौचालय मार्कर पर टैप करके तुरंत रास्ता देखें।'}
             </p>
           </div>
         )}

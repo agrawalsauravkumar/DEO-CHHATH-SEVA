@@ -7,6 +7,12 @@ import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { BottomNav } from './components/BottomNav';
 import { ChhathFloatingSOS } from './components/ChhathFloatingSOS';
+import {
+  applyAppTheme,
+  FESTIVAL_CONFIG_UPDATED_EVENT,
+  FestivalConfigService,
+} from './services/FestivalConfigService';
+import type { FestivalConfig } from './config/festivalConfig';
 
 const SplashScreen = React.lazy(() =>
   import('./screens/SplashScreen').then(({ SplashScreen }) => ({ default: SplashScreen }))
@@ -140,6 +146,21 @@ const AccommodationScreen = React.lazy(() =>
 const PujaSamagriScreen = React.lazy(() =>
   import('./screens/PujaSamagriScreen').then(({ PujaSamagriScreen }) => ({ default: PujaSamagriScreen }))
 );
+const DonationScreen = React.lazy(() =>
+  import('./screens/DonationScreen').then(({ DonationScreen }) => ({ default: DonationScreen }))
+);
+const HowToReachScreen = React.lazy(() =>
+  import('./screens/HowToReachScreen').then(({ HowToReachScreen }) => ({ default: HowToReachScreen }))
+);
+const GalleryScreen = React.lazy(() =>
+  import('./screens/GalleryScreen').then(({ GalleryScreen }) => ({ default: GalleryScreen }))
+);
+const YatraCardScreen = React.lazy(() =>
+  import('./screens/YatraCardScreen').then(({ YatraCardScreen }) => ({ default: YatraCardScreen }))
+);
+const FeedbackScreen = React.lazy(() =>
+  import('./screens/FeedbackScreen').then(({ FeedbackScreen }) => ({ default: FeedbackScreen }))
+);
 
 const ScreenLoadingFallback = () => (
   <div
@@ -165,6 +186,21 @@ const MainRouter: React.FC = () => {
     retrySync,
   } = useApp();
   const isEnglish = language === 'en';
+
+  React.useEffect(() => {
+    applyAppTheme(FestivalConfigService.getConfig().activeTheme);
+    void FestivalConfigService.fetchPublicConfig().then((cfg) => {
+      applyAppTheme(cfg.activeTheme);
+    });
+    const handleConfigUpdate = (event: Event) => {
+      const cfg = (event as CustomEvent<FestivalConfig>).detail;
+      if (cfg) applyAppTheme(cfg.activeTheme);
+    };
+    window.addEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, handleConfigUpdate);
+    return () => {
+      window.removeEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, handleConfigUpdate);
+    };
+  }, []);
 
   // Desktop-First / Full-Width Admin Dashboard (Step 17 Requirement 31)
   if (currentScreen === 'admin-login') {
@@ -294,6 +330,16 @@ const MainRouter: React.FC = () => {
         return <AccommodationScreen />;
       case 'puja-samagri':
         return <PujaSamagriScreen />;
+      case 'donation':
+        return <DonationScreen />;
+      case 'how-to-reach':
+        return <HowToReachScreen />;
+      case 'gallery':
+        return <GalleryScreen />;
+      case 'yatra-card':
+        return <YatraCardScreen />;
+      case 'feedback':
+        return <FeedbackScreen />;
       default:
         return <HomeScreen />;
     }

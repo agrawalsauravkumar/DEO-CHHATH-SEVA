@@ -111,17 +111,16 @@ export const SplashScreen: React.FC = () => {
       {/* 3. DIVINE SACRED EMBLEM MEDALLION & SLOGAN               */}
       {/* ======================================================== */}
       <main className="my-auto flex flex-col items-center text-center space-y-3.5 py-2 px-4 sm:px-6 relative z-10 w-full max-w-sm mx-auto">
-        {/* Sacred Medallion with Golden Halo */}
-        <div className="relative flex items-center justify-center group">
-          {/* Pulsing Sacred Amber Glow */}
-          <div className="w-56 h-56 rounded-full bg-gradient-to-r from-[#FFA726]/40 via-[#FF7043]/30 to-[#FFD54F]/40 blur-2xl absolute animate-pulse" />
+        {/* Sacred Logo Floating Directly with Soft Golden Sunrise Aura (No Box/Card Background) */}
+        <div className="relative flex items-center justify-center group py-1">
+          {/* Soft Pulsing Ambient Amber Glow */}
+          <div className="w-64 h-64 rounded-full bg-gradient-to-b from-[#FFA726]/30 via-[#FF7043]/15 to-transparent blur-3xl absolute pointer-events-none animate-pulse" />
 
-          {/* Golden Medallion Frame */}
-          <div className="relative p-1.5 rounded-[2.8rem] bg-gradient-to-tr from-[#FFE082] via-[#FFA000] via-[#FFD54F] to-[#E65100] shadow-[0_12px_45px_rgba(245,158,11,0.45)] ring-4 ring-[#FFD54F]/30">
-            <div className="overflow-hidden rounded-[2.4rem] bg-gradient-to-b from-white via-[#FFFDF7] to-[#FFF8E7] p-3 shadow-inner flex items-center justify-center border border-amber-100">
-              <DeoChhathSevaLogo size={210} className="drop-shadow-none transition-transform group-hover:scale-102" />
-            </div>
-          </div>
+          <DeoChhathSevaLogo
+            size={280}
+            variant="dark"
+            className="relative z-10 w-[250px] h-[250px] sm:w-[285px] sm:h-[285px] drop-shadow-[0_14px_32px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.03]"
+          />
         </div>
 
         {/* Location Badge */}

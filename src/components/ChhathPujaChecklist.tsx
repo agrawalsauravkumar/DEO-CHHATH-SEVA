@@ -97,7 +97,7 @@ export const ChhathPujaChecklist: React.FC<{ isOpen: boolean; onClose: () => voi
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs font-['Noto_Sans_Devanagari','Inter',sans-serif] animate-fade-in">
       <div className="w-full max-w-lg max-h-[90vh] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden border-2 border-amber-400">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-[#075985] via-[#073B5A] to-[#041E2F] text-white p-4 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300 text-amber-300 flex items-center justify-center text-xl shrink-0">
               🧺
@@ -157,7 +157,7 @@ export const ChhathPujaChecklist: React.FC<{ isOpen: boolean; onClose: () => voi
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-all ${
                 activeTab === tab.id
-                  ? 'bg-[#075985] text-white shadow-xs'
+                  ? 'bg-[var(--chhath-royal-blue)] text-white shadow-xs'
                   : 'bg-white text-stone-700 hover:bg-stone-200'
               }`}
             >
@@ -221,7 +221,7 @@ export const ChhathPujaChecklist: React.FC<{ isOpen: boolean; onClose: () => voi
           </span>
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-[#075985] hover:bg-[#06486c] text-white text-xs font-black rounded-xl shadow-xs"
+            className="px-5 py-2 bg-[var(--chhath-royal-blue)] hover:bg-[#06486c] text-white text-xs font-black rounded-xl shadow-xs"
           >
             पूर्ण हुआ
           </button>

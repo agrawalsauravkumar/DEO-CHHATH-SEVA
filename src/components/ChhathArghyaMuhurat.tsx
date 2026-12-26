@@ -7,7 +7,10 @@ import React, { useState, useEffect } from 'react';
 import { Compass, Clock, Sparkles, ChevronRight, BookOpen, Calendar, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { FestivalConfig, DEFAULT_FESTIVAL_CONFIG } from '../config/festivalConfig';
-import { FestivalConfigService } from '../services/FestivalConfigService';
+import {
+  FESTIVAL_CONFIG_UPDATED_EVENT,
+  FestivalConfigService,
+} from '../services/FestivalConfigService';
 
 export const ChhathArghyaMuhurat: React.FC<{
   language?: string;
@@ -29,8 +32,14 @@ export const ChhathArghyaMuhurat: React.FC<{
       .catch(() => {
         // Keep cached/default 2027 config
       });
+    const onUpdate = (event: Event) => {
+      const cfg = (event as CustomEvent<FestivalConfig>).detail;
+      if (active && cfg) setFestivalConfig(cfg);
+    };
+    window.addEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, onUpdate);
     return () => {
       active = false;
+      window.removeEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, onUpdate);
     };
   }, []);
 
@@ -91,7 +100,10 @@ export const ChhathArghyaMuhurat: React.FC<{
       aria-label={isEnglish ? 'Chhath Arghya Timings' : 'छठ अर्घ्य मुहूर्त व समय'}
       className="relative"
     >
-      <div className="bg-gradient-to-br from-[#0B5E8E] via-[#084265] to-[#041E2F] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#FFD54F]/60 shadow-xl relative overflow-hidden">
+      <div
+        style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+        className="text-[#FFFDF9] rounded-3xl p-4 sm:p-5 border shadow-[0_14px_38px_rgba(23,29,56,0.28)] relative overflow-hidden"
+      >
         {/* Divine Sunrise Aura Backdrop */}
         <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#FF8C42]/25 blur-3xl" />
         <div className="pointer-events-none absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-[#FFD54F]/20 blur-2xl" />

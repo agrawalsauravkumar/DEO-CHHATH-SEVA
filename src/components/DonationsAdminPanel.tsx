@@ -1,0 +1,379 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Clock,
+  Download,
+  HeartHandshake,
+  MailCheck,
+  RefreshCw,
+  Search,
+  XCircle,
+} from 'lucide-react';
+import { apiRequest } from '../services/apiClient';
+import { apiUrl } from '../services/apiUrl';
+import { AdminService } from '../services/AdminService';
+
+type DonationStatus = 'PENDING_VERIFICATION' | 'VERIFIED' | 'RECEIPT_SENT' | 'REJECTED';
+
+interface AdminDonation {
+  id: string;
+  referenceCode: string;
+  donorName: string;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  pan: string | null;
+  amountInr: number;
+  purpose: string;
+  paymentMode: string;
+  utrReference: string | null;
+  message: string | null;
+  status: DonationStatus;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+interface DonationSummary {
+  totalCount: number;
+  verifiedCount: number;
+  pendingCount: number;
+  receiptSentCount: number;
+  totalVerifiedAmount: number;
+  totalPendingAmount: number;
+}
+
+const PURPOSE_LABELS: Record<string, string> = {
+  general: 'सामान्य जनसेवा',
+  prasad: 'प्रसाद व सूप',
+  water: 'पेयजल व स्वच्छता',
+  medical: 'चिकित्सा शिविर',
+  shelter: 'विश्राम व सहायता',
+};
+
+const STATUS_META: Record<DonationStatus, { label: string; className: string }> = {
+  PENDING_VERIFICATION: { label: 'सत्यापन लंबित', className: 'bg-amber-100 text-amber-900 border-amber-300' },
+  VERIFIED: { label: 'सत्यापित', className: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  RECEIPT_SENT: { label: 'रसीद भेजी गई', className: 'bg-sky-100 text-sky-900 border-sky-300' },
+  REJECTED: { label: 'अस्वीकृत', className: 'bg-rose-100 text-rose-900 border-rose-300' },
+};
+
+interface Props {
+  notify: (msg: string) => void;
+}
+
+export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
+  const [donations, setDonations] = useState<AdminDonation[]>([]);
+  const [razorpayMode, setRazorpayMode] = useState<'LIVE' | 'TEST' | 'NOT_CONFIGURED'>('NOT_CONFIGURED');
+  const [summary, setSummary] = useState<DonationSummary>({
+    totalCount: 0,
+    verifiedCount: 0,
+    pendingCount: 0,
+    receiptSentCount: 0,
+    totalVerifiedAmount: 0,
+    totalPendingAmount: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const loadDonations = async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest<{
+        summary: DonationSummary;
+        donations: AdminDonation[];
+        razorpayMode?: 'LIVE' | 'TEST' | 'NOT_CONFIGURED';
+      }>('/api/admin/donations', {}, true);
+      setDonations(res.donations || []);
+      if (res.summary) setSummary(res.summary);
+      if (res.razorpayMode) setRazorpayMode(res.razorpayMode);
+    } catch (error) {
+      notify(`दान डेटा लोड नहीं हुआ: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDonations();
+  }, []);
+
+  const handleUpdateStatus = async (id: string, nextStatus: DonationStatus) => {
+    setUpdatingId(id);
+    try {
+      await apiRequest(
+        `/api/admin/donations/${encodeURIComponent(id)}/status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status: nextStatus }),
+        },
+        true
+      );
+      notify(`दान स्थिति अपडेट हुई: ${STATUS_META[nextStatus].label}`);
+      await loadDonations();
+    } catch (error) {
+      notify(`अपडेट असफल: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const token = AdminService.getCurrentAdmin()?.token || '';
+      const response = await fetch(apiUrl('/api/admin/donations/export.csv'), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error('CSV डाउनलोड असफल');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `deo-chhath-donations-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      notify('दाता सूची (CSV/Excel) डाउनलोड हो गई।');
+    } catch (error) {
+      notify(`CSV त्रुटि: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    }
+  };
+
+  const filteredDonations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return donations.filter((d) => {
+      if (statusFilter !== 'ALL' && d.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        d.donorName.toLowerCase().includes(q) ||
+        d.phone.includes(q) ||
+        d.referenceCode.toLowerCase().includes(q) ||
+        (d.utrReference || '').toLowerCase().includes(q) ||
+        (d.city || '').toLowerCase().includes(q)
+      );
+    });
+  }, [donations, searchQuery, statusFilter]);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
+          <div>
+            <h3 className="text-base font-black text-stone-900 flex items-center gap-2">
+              <HeartHandshake className="w-5 h-5 text-[#C85518]" />
+              <span>दान व दाता प्रबंधन (Donations & Donor Records)</span>
+            </h3>
+            <p className="text-xs text-stone-500 mt-0.5">
+              श्रद्धालुओं द्वारा जमा किए गए सभी दान विवरण, संकल्प और UTR संदर्भ यहाँ से सत्यापित करें एवं Excel/CSV में डाउनलोड करें।
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                razorpayMode === 'LIVE'
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                  : razorpayMode === 'TEST'
+                    ? 'bg-sky-100 text-sky-900 border-sky-300'
+                    : 'bg-amber-100 text-amber-900 border-amber-300'
+              }`}
+            >
+              {razorpayMode === 'LIVE'
+                ? '● Razorpay LIVE'
+                : razorpayMode === 'TEST'
+                  ? '● Razorpay TEST'
+                  : 'Razorpay Keys लंबित'}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleExportCsv()}
+              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            >
+              <Download className="w-4 h-4" />
+              <span>Excel / CSV डाउनलोड</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadDonations()}
+              disabled={loading}
+              className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700"
+              title="रीलोड करें"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Summary KPIs */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">
+            <p className="font-bold text-emerald-800">सत्यापित कुल राशि</p>
+            <p className="text-lg font-black text-emerald-950 mt-0.5">
+              ₹{summary.totalVerifiedAmount.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-emerald-700">{summary.verifiedCount} सत्यापित दाता</p>
+          </div>
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5">
+            <p className="font-bold text-amber-800">सत्यापन लंबित</p>
+            <p className="text-lg font-black text-amber-950 mt-0.5">
+              ₹{summary.totalPendingAmount.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[11px] text-amber-700">{summary.pendingCount} लंबित अनुरोध</p>
+          </div>
+          <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5">
+            <p className="font-bold text-sky-800">रसीद भेजी गई</p>
+            <p className="text-lg font-black text-sky-950 mt-0.5">{summary.receiptSentCount}</p>
+            <p className="text-[11px] text-sky-700">पूर्ण प्रक्रिया</p>
+          </div>
+          <div className="rounded-2xl bg-stone-50 border border-stone-200 p-3.5">
+            <p className="font-bold text-stone-700">कुल दाता प्रविष्टियाँ</p>
+            <p className="text-lg font-black text-stone-900 mt-0.5">{summary.totalCount}</p>
+            <p className="text-[11px] text-stone-500">सुरक्षित डेटाबेस रिकॉर्ड</p>
+          </div>
+        </div>
+
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="नाम, मोबाइल, संदर्भ ID, UTR या शहर खोजें..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs font-medium"
+            />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs font-bold"
+          >
+            <option value="ALL">सभी स्थिति</option>
+            <option value="PENDING_VERIFICATION">सत्यापन लंबित</option>
+            <option value="VERIFIED">सत्यापित</option>
+            <option value="RECEIPT_SENT">रसीद भेजी गई</option>
+            <option value="REJECTED">अस्वीकृत</option>
+          </select>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto rounded-2xl border border-stone-200">
+          {loading ? (
+            <div className="p-8 text-center text-xs font-bold text-stone-500">
+              दाता रिकॉर्ड लोड हो रहे हैं…
+            </div>
+          ) : filteredDonations.length === 0 ? (
+            <div className="p-8 text-center text-xs font-bold text-stone-500">
+              अभी कोई दान प्रविष्टि उपलब्ध नहीं है।
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs min-w-[780px]">
+              <thead className="bg-stone-100 text-stone-700 font-bold border-b border-stone-200">
+                <tr>
+                  <th className="p-3">संदर्भ / तिथि</th>
+                  <th className="p-3">दाता विवरण</th>
+                  <th className="p-3">राशि / उद्देश्य</th>
+                  <th className="p-3">माध्यम / UTR</th>
+                  <th className="p-3">स्थिति</th>
+                  <th className="p-3 text-right">कार्रवाई</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {filteredDonations.map((d) => {
+                  const meta = STATUS_META[d.status] || STATUS_META.PENDING_VERIFICATION;
+                  const busy = updatingId === d.id;
+                  return (
+                    <tr key={d.id} className="hover:bg-stone-50/80 align-top">
+                      <td className="p-3 font-mono text-[11px]">
+                        <div className="font-bold text-stone-900">{d.referenceCode}</div>
+                        <div className="text-stone-500 mt-0.5">
+                          {new Date(d.createdAt).toLocaleString('hi-IN')}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <div className="font-bold text-stone-900">{d.donorName}</div>
+                        <div className="text-stone-600 font-mono">{d.phone}</div>
+                        {d.city && <div className="text-stone-500">{d.city}</div>}
+                        {d.email && <div className="text-stone-500 break-all">{d.email}</div>}
+                        {d.pan && <div className="text-[10px] font-mono text-stone-500">PAN: {d.pan}</div>}
+                      </td>
+                      <td className="p-3">
+                        <div className="font-black text-stone-900">
+                          ₹{Number(d.amountInr).toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-stone-600">{PURPOSE_LABELS[d.purpose] || d.purpose}</div>
+                        {d.message && (
+                          <div className="text-[11px] text-stone-500 italic mt-0.5 max-w-[180px]">
+                            “{d.message}”
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <span className="inline-block px-2 py-0.5 rounded bg-stone-100 border border-stone-200 font-bold text-[10px]">
+                          {d.paymentMode}
+                        </span>
+                        {d.utrReference && (
+                          <div className="font-mono text-[11px] text-stone-700 mt-1 break-all">
+                            {d.utrReference}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${meta.className}`}>
+                          {d.status === 'PENDING_VERIFICATION' && <Clock className="w-3 h-3" />}
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          {d.status !== 'VERIFIED' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleUpdateStatus(d.id, 'VERIFIED')}
+                              className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3 h-3" /> सत्यापित
+                            </button>
+                          )}
+                          {d.status !== 'RECEIPT_SENT' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleUpdateStatus(d.id, 'RECEIPT_SENT')}
+                              className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
+                            >
+                              <MailCheck className="w-3 h-3" /> रसीद भेजी
+                            </button>
+                          )}
+                          {d.status !== 'REJECTED' && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleUpdateStatus(d.id, 'REJECTED')}
+                              className="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
+                            >
+                              <XCircle className="w-3 h-3" /> अस्वीकृत
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

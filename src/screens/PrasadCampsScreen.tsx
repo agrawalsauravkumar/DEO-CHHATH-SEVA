@@ -135,7 +135,8 @@ const PRASAD_CAMPS: PrasadCamp[] = [
 ];
 
 export const PrasadCampsScreen: React.FC = () => {
-  const { navigate, setSelectedMapItem } = useApp();
+  const { navigate, setSelectedMapItem, language } = useApp();
+  const isEnglish = language === 'en';
   const [filter, setFilter] = useState<string>('ALL');
 
   const handleNavigateToCamp = (camp: PrasadCamp) => {
@@ -161,41 +162,44 @@ export const PrasadCampsScreen: React.FC = () => {
       : PRASAD_CAMPS.filter((c) => c.badge.includes(filter));
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="निःशुल्क सामग्री व प्रसाद शिविर" showBack />
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col">
+      <TopBar title={isEnglish ? 'Free Prasad & Seva Camps' : 'निःशुल्क सामग्री व प्रसाद शिविर'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-5">
-        {/* Hero Card */}
-        <div className="bg-gradient-to-br from-[#075985] via-[#063B5C] to-[#041E2F] text-white rounded-3xl p-5 shadow-lg border border-[#FFB52E]/50 relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-6 -bottom-6 w-32 h-32 bg-[#F47B20]/25 rounded-full blur-2xl" />
+        <div
+          style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+          className="text-white rounded-3xl p-5 shadow-lg border relative overflow-hidden"
+        >
+          <div className="pointer-events-none absolute -right-6 -bottom-6 w-32 h-32 bg-[#C85518]/25 rounded-full blur-2xl" />
           <div className="relative z-10 space-y-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#FFB52E] bg-[#FFB52E]/20 border border-[#FFB52E]/40 px-2 py-0.5 rounded-full inline-block">
-              सेवा ही संकल्प • देव छठ मेला
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#E7C266] bg-[#E7C266]/20 border border-[#E7C266]/40 px-2 py-0.5 rounded-full inline-block">
+              {isEnglish ? 'Service First • Deo Chhath Mela' : 'सेवा ही संकल्प • देव छठ मेला'}
             </span>
-            <h2 className="text-xl font-black text-white leading-tight">
-              निःशुल्क छठ सामग्री व प्रसाद वितरण
+            <h2 className="text-xl font-bold text-white leading-tight">
+              {isEnglish ? 'Free Chhath Materials & Prasad Camps' : 'निःशुल्क छठ सामग्री व प्रसाद वितरण'}
             </h2>
             <p className="text-xs text-[#FFF7E5]/90 leading-relaxed">
-              देव मेला क्षेत्र में प्रशासन एवं समाजसेवी संस्थाओं द्वारा संचालित अधिकृत सेवा शिविर
+              {isEnglish
+                ? 'Community and foundation service camps providing free sugarcane, soop, milk, and thekua.'
+                : 'देव मेला क्षेत्र में प्रशासन एवं समाजसेवी संस्थाओं द्वारा संचालित अधिकृत सेवा शिविर'}
             </p>
           </div>
         </div>
 
-        {/* Quick Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-black no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold no-scrollbar">
           {[
-            { label: 'सभी शिविर', key: 'ALL' },
-            { label: '🎋 सामग्री', key: 'सामग्री' },
-            { label: '🥛 अर्घ्य दूध', key: 'अर्घ्य' },
-            { label: '🍪 महाप्रसाद', key: 'महाप्रसाद' },
-            { label: '🏨 विश्राम', key: 'विश्राम' },
+            { label: isEnglish ? 'All Camps' : 'सभी शिविर', key: 'ALL' },
+            { label: isEnglish ? '🎋 Materials' : '🎋 सामग्री', key: 'सामग्री' },
+            { label: isEnglish ? '🥛 Raw Milk' : '🥛 अर्घ्य दूध', key: 'अर्घ्य' },
+            { label: isEnglish ? '🍪 Prasad' : '🍪 महाप्रसाद', key: 'महाप्रसाद' },
+            { label: isEnglish ? '🏨 Rest' : '🏨 विश्राम', key: 'विश्राम' },
           ].map((item) => (
             <button
               key={item.key}
               onClick={() => setFilter(item.key)}
               className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-all ${
                 filter === item.key
-                  ? 'bg-[#075985] text-white shadow-xs'
+                  ? 'bg-[#171D38] text-white shadow-xs'
                   : 'bg-white text-stone-700 border border-stone-200'
               }`}
             >
@@ -277,7 +281,7 @@ export const PrasadCampsScreen: React.FC = () => {
 
                 <button
                   onClick={() => handleNavigateToCamp(camp)}
-                  className="px-3.5 py-2 bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all"
+                  className="px-3.5 py-2 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all"
                 >
                   <Compass className="w-3.5 h-3.5 text-[#FFB52E]" />
                   <span>शिविर तक पैदल रास्ता</span>

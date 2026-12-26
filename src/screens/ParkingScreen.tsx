@@ -33,7 +33,9 @@ export const ParkingScreen: React.FC = () => {
     isOnline,
     offlineMapDownloaded,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
@@ -86,7 +88,9 @@ export const ParkingScreen: React.FC = () => {
         );
         const meters = Math.round(distKm * 1000);
         const display =
-          meters < 1000 ? `${meters} मीटर` : `${(meters / 1000).toFixed(1)} किमी`;
+          meters < 1000
+            ? `${meters} ${isEnglish ? 'm' : 'मीटर'}`
+            : `${(meters / 1000).toFixed(1)} ${isEnglish ? 'km' : 'किमी'}`;
         return {
           ...p,
           distanceMeters: meters,
@@ -107,7 +111,7 @@ export const ParkingScreen: React.FC = () => {
     if (!deviceLocation) {
       const success = await requestDeviceLocation();
       if (!success) {
-        setGpsErrorNotice('आपका वर्तमान स्थान उपलब्ध नहीं है।');
+        setGpsErrorNotice(isEnglish ? 'Your current location is unavailable.' : 'आपका वर्तमान स्थान उपलब्ध नहीं है।');
         setTimeout(() => setGpsErrorNotice(null), 4000);
         return;
       }
@@ -377,7 +381,7 @@ export const ParkingScreen: React.FC = () => {
                           error instanceof Error ? error.message : 'पार्किंग डेटा लोड नहीं हुआ।'
                         ));
                     }}
-                    className="mt-2 min-h-11 rounded-xl bg-[#075985] px-4 text-xs font-bold text-white"
+                    className="mt-2 min-h-11 rounded-xl bg-[var(--chhath-royal-blue)] px-4 text-xs font-bold text-white"
                   >
                     फिर से प्रयास करें
                   </button>

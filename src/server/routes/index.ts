@@ -25,6 +25,8 @@ import { adminRouter } from './admin';
 import { auditRouter } from './audit';
 import { teamRouter } from './team';
 import { routesRouter } from './routes';
+import { donationsRouter } from './donations';
+import { feedbackRouter } from './feedback';
 import { getDatabaseStatus } from '../db/connection';
 import { requirePersistentDatabase } from '../middleware/requirePersistentDatabase';
 import { repository } from '../db/repository';
@@ -34,7 +36,7 @@ export const apiRouter = Router();
 
 apiRouter.use((req, res, next) => {
   const databaseIndependentRequest =
-    (req.method === 'GET' && ['/health', '/database/status', '/routes/config', '/festival-config'].includes(req.path)) ||
+    (req.method === 'GET' && ['/health', '/database/status', '/routes/config', '/festival-config', '/donations/payment-config'].includes(req.path)) ||
     (req.method === 'POST' && req.path === '/routes/calculate');
   if (databaseIndependentRequest) return next();
 
@@ -119,6 +121,8 @@ apiRouter.use('/admin', adminRouter);
 apiRouter.use('/audit', auditRouter);
 apiRouter.use('/team', teamRouter);
 apiRouter.use('/routes', routesRouter);
+apiRouter.use('/donations', donationsRouter);
+apiRouter.use('/feedback', feedbackRouter);
 apiRouter.use('/', rolesRouter); // mounts /roles and /permissions
 
 // 404 handler for undefined API endpoints (prevents falling through to HTML index)

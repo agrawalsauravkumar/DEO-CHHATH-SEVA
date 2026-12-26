@@ -32,7 +32,8 @@ import {
 } from 'lucide-react';
 
 export const SeniorModeScreen: React.FC = () => {
-  const { navigate, startNavigation, deviceLocation, isOnline } = useApp();
+  const { navigate, startNavigation, deviceLocation, isOnline, language } = useApp();
+  const isEnglish = language === 'en';
 
   // Accessibility Preferences
   const [prefs, setPrefs] = useState<AccessibilityPreferences>(() =>
@@ -150,10 +151,10 @@ export const SeniorModeScreen: React.FC = () => {
         <div className="max-w-3xl sm:max-w-4xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-amber-400">
-              👴 वरिष्ठ नागरिक मोड
+              {isEnglish ? '👴 Senior Citizen Mode' : '👴 वरिष्ठ नागरिक मोड'}
             </h1>
             <p className="text-xs text-stone-300 font-bold">
-              बड़े अक्षर • सरल विकल्प • आवाज़ सहायता
+              {isEnglish ? 'Large Text • Simple Buttons • Voice Help' : 'बड़े अक्षर • सरल विकल्प • आवाज़ सहायता'}
             </p>
           </div>
 
@@ -161,7 +162,7 @@ export const SeniorModeScreen: React.FC = () => {
             <button
               onClick={() => setShowSettingsModal(true)}
               className="p-2.5 bg-stone-800 hover:bg-stone-700 text-amber-300 rounded-xl border border-stone-600 active:scale-95"
-              title="सेटिंग्स"
+              title={isEnglish ? 'Settings' : 'सेटिंग्स'}
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -170,7 +171,7 @@ export const SeniorModeScreen: React.FC = () => {
               onClick={() => setShowExitConfirm(true)}
               className="min-h-[42px] px-3 bg-stone-800 hover:bg-stone-700 text-rose-300 font-black border border-stone-600 rounded-xl text-xs active:scale-95"
             >
-              मोड बंद करें
+              {isEnglish ? 'Exit Mode' : 'मोड बंद करें'}
             </button>
           </div>
         </div>
@@ -190,10 +191,12 @@ export const SeniorModeScreen: React.FC = () => {
         >
           <div className="min-w-0">
             <span className="text-xs font-black uppercase tracking-wider text-amber-800 block">
-              🔊 आवाज़ से खोजें
+              {isEnglish ? '🔊 Search by Voice' : '🔊 आवाज़ से खोजें'}
             </span>
             <p className="text-sm font-bold text-stone-800">
-              {isListening ? 'बोलिए... हम सुन रहे हैं...' : 'माइक दबाकर बोलें'}
+              {isListening
+                ? isEnglish ? 'Listening... please speak...' : 'बोलिए... हम सुन रहे हैं...'
+                : isEnglish ? 'Tap mic and speak' : 'माइक दबाकर बोलें'}
             </p>
           </div>
 
@@ -266,7 +269,7 @@ export const SeniorModeScreen: React.FC = () => {
               handleSpeak('रास्ता और गंतव्य खोज स्क्रीन खोली जा रही है।');
               navigate('search');
             }}
-            className="w-full min-h-[82px] p-4 bg-gradient-to-r from-[#041E2F] via-[#075985] to-[#041E2F] active:scale-98 text-white rounded-3xl shadow-md border-2 border-amber-400 flex items-center justify-between text-left transition-all"
+            className="w-full min-h-[82px] p-4 bg-gradient-to-r from-[var(--chhath-royal-blue-dark)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] active:scale-98 text-white rounded-3xl shadow-md border-2 border-amber-400 flex items-center justify-between text-left transition-all"
           >
             <div className="flex items-center gap-3.5">
               <div className="w-13 h-13 rounded-2xl bg-amber-400 text-stone-950 flex items-center justify-center font-black text-3xl shrink-0 shadow-xs">

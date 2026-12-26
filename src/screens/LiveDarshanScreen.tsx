@@ -513,7 +513,7 @@ export const LiveDarshanScreen: React.FC = () => {
           </button>
           <button
             onClick={() => navigate('sankalp')}
-            className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-[#075985] text-white font-black text-xs text-left shadow-md flex items-center justify-between active:scale-95 transition-all"
+            className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-[var(--chhath-royal-blue)] text-white font-black text-xs text-left shadow-md flex items-center justify-between active:scale-95 transition-all"
           >
             <span>🙏 देवार्क दूरस्थ ई-संकल्प</span>
             <span>➔</span>

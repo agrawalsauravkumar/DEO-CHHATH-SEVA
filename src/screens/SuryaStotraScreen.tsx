@@ -180,7 +180,7 @@ export const SuryaStotraScreen: React.FC = () => {
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
         {/* Divine Header Banner */}
-        <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-5 shadow-lg border-2 border-amber-400 relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[var(--chhath-river-blue)] via-[#07476F] to-[#04283F] text-white rounded-3xl p-5 shadow-lg border-2 border-amber-400 relative overflow-hidden">
           <div className="relative z-10 flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/20 border border-amber-300 text-amber-300 px-2.5 py-0.5 rounded-full inline-block">
@@ -211,13 +211,13 @@ export const SuryaStotraScreen: React.FC = () => {
         </div>
 
         {/* Tab Buttons */}
-        <div className="grid grid-cols-4 gap-1.5 bg-[#0B5E8E]/10 p-1.5 rounded-2xl text-xs font-black border border-[#0B5E8E]/20">
+        <div className="grid grid-cols-4 gap-1.5 bg-[var(--chhath-river-blue)]/10 p-1.5 rounded-2xl text-xs font-black border border-[var(--chhath-river-blue)]/20">
           <button
             onClick={() => setActiveTab('STOTRA')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'STOTRA'
-                ? 'bg-[#0B5E8E] text-white shadow-md'
-                : 'text-[#0B5E8E] hover:bg-white/50'
+                ? 'bg-[var(--chhath-river-blue)] text-white shadow-md'
+                : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
             📜 स्तोत्रम्
@@ -226,8 +226,8 @@ export const SuryaStotraScreen: React.FC = () => {
             onClick={() => setActiveTab('CHALISA')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'CHALISA'
-                ? 'bg-[#0B5E8E] text-white shadow-md'
-                : 'text-[#0B5E8E] hover:bg-white/50'
+                ? 'bg-[var(--chhath-river-blue)] text-white shadow-md'
+                : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
             ☀️ चालीसा
@@ -236,8 +236,8 @@ export const SuryaStotraScreen: React.FC = () => {
             onClick={() => setActiveTab('NAMASKAR')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'NAMASKAR'
-                ? 'bg-[#0B5E8E] text-white shadow-md'
-                : 'text-[#0B5E8E] hover:bg-white/50'
+                ? 'bg-[var(--chhath-river-blue)] text-white shadow-md'
+                : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
             🧘 १२ मंत्र
@@ -246,8 +246,8 @@ export const SuryaStotraScreen: React.FC = () => {
             onClick={() => setActiveTab('ARGHYA_MANTRA')}
             className={`py-2 px-1 rounded-xl transition-all ${
               activeTab === 'ARGHYA_MANTRA'
-                ? 'bg-[#0B5E8E] text-white shadow-md'
-                : 'text-[#0B5E8E] hover:bg-white/50'
+                ? 'bg-[var(--chhath-river-blue)] text-white shadow-md'
+                : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
             🌊 अर्घ्य विधान
@@ -267,12 +267,12 @@ export const SuryaStotraScreen: React.FC = () => {
                 className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-300/80 shadow-xs space-y-2.5"
               >
                 <div className="flex items-center justify-between border-b border-stone-100 pb-2">
-                  <span className="text-[11px] font-black bg-amber-400/20 text-[#0B5E8E] px-2.5 py-0.5 rounded-full">
+                  <span className="text-[11px] font-black bg-amber-400/20 text-[var(--chhath-river-blue)] px-2.5 py-0.5 rounded-full">
                     श्लोक {v.verse}
                   </span>
                   <button
                     onClick={() => handleCopy(`${v.sanskrit}\n\nअर्थ: ${v.hindi}`, idx)}
-                    className="text-xs text-stone-500 hover:text-[#0B5E8E] flex items-center gap-1 font-bold"
+                    className="text-xs text-stone-500 hover:text-[var(--chhath-river-blue)] flex items-center gap-1 font-bold"
                   >
                     {copiedIndex === idx ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedIndex === idx ? 'कॉपी हुआ' : 'श्लोक कॉपी'}</span>
@@ -295,7 +295,7 @@ export const SuryaStotraScreen: React.FC = () => {
         {activeTab === 'CHALISA' && (
           <div className="bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-xs space-y-4">
             <div className="border-b border-amber-200 pb-2 text-center">
-              <h3 className="text-lg font-black text-[#0B5E8E]">॥ श्री सूर्य देव चालीसा ॥</h3>
+              <h3 className="text-lg font-black text-[var(--chhath-river-blue)]">॥ श्री सूर्य देव चालीसा ॥</h3>
               <p className="text-xs text-stone-500 font-medium">
                 आरोग्य, यश एवं समस्त कष्ट निवारण हेतु नित्य पाठ
               </p>
@@ -307,7 +307,7 @@ export const SuryaStotraScreen: React.FC = () => {
                   key={i}
                   className={
                     line.startsWith('॥')
-                      ? 'font-black text-[#0B5E8E] text-base pt-2'
+                      ? 'font-black text-[var(--chhath-river-blue)] text-base pt-2'
                       : 'hover:text-[#F47B20] transition-colors'
                   }
                 >
@@ -332,7 +332,7 @@ export const SuryaStotraScreen: React.FC = () => {
                   className="bg-white p-3.5 rounded-2xl border border-amber-300 shadow-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-[#0B5E8E] bg-[#FFF8E1] px-2 py-0.5 rounded-lg border border-amber-200">
+                    <span className="text-xs font-black text-[var(--chhath-river-blue)] bg-[#FFF8E1] px-2 py-0.5 rounded-lg border border-amber-200">
                       चरण {item.step}
                     </span>
                     <span className="text-[11px] font-bold text-stone-600">
@@ -355,7 +355,7 @@ export const SuryaStotraScreen: React.FC = () => {
         {activeTab === 'ARGHYA_MANTRA' && (
           <div className="bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-xs space-y-4">
             <div className="border-b border-stone-200 pb-2">
-              <h3 className="text-base font-black text-[#0B5E8E]">
+              <h3 className="text-base font-black text-[var(--chhath-river-blue)]">
                 छठ महापर्व पावन अर्घ्य मंत्र व विधि
               </h3>
               <p className="text-xs text-stone-500 font-medium">
@@ -380,7 +380,7 @@ export const SuryaStotraScreen: React.FC = () => {
               <span className="text-[10px] font-black uppercase text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
                 सूर्य बीज मन्त्र (तांत्रिक जप)
               </span>
-              <p className="text-base font-black text-[#075985] font-serif">
+              <p className="text-base font-black text-[var(--chhath-royal-blue)] font-serif">
                 ॐ ह्रां ह्रीं ह्रौं सः सूर्याय नमः॥
               </p>
               <p className="text-xs text-stone-600">

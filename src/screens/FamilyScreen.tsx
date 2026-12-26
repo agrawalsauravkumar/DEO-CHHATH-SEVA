@@ -258,11 +258,11 @@ export const FamilyScreen: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#FFF7E5] px-4 py-8 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
         <TopBar title="मेरा परिवार" showBack />
-        <main className="mx-auto mt-6 max-w-lg rounded-3xl border border-[#075985]/15 bg-white p-6 text-center shadow-lg">
+        <main className="mx-auto mt-6 max-w-lg rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-6 text-center shadow-lg">
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#FFF7E5] text-3xl">
             👨‍👩‍👧
           </div>
-          <h1 className="text-xl font-black text-[#063B5C]">
+          <h1 className="text-xl font-black text-[var(--chhath-royal-blue)]">
             परिवार सुरक्षा अभी उपलब्ध नहीं है
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-stone-700">
@@ -274,7 +274,7 @@ export const FamilyScreen: React.FC = () => {
           </p>
           <button
             onClick={() => navigate('more')}
-            className="mt-5 min-h-12 w-full rounded-xl bg-[#075985] px-4 text-sm font-black text-white"
+            className="mt-5 min-h-12 w-full rounded-xl bg-[var(--chhath-royal-blue)] px-4 text-sm font-black text-white"
           >
             अन्य सेवाएँ देखें
           </button>
@@ -299,7 +299,7 @@ export const FamilyScreen: React.FC = () => {
         {/* ======================================================== */}
         {/* HEADER HERO RIBBON                                       */}
         {/* ======================================================== */}
-        <div className="bg-gradient-to-br from-[#041E2F] via-[#073B5A] to-[#041E2F] text-white rounded-3xl p-4 shadow-md space-y-2 border-2 border-[#FFD54F]">
+        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue-dark)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-4 shadow-md space-y-2 border-2 border-[#FFD54F]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">👨👩👧</span>
@@ -326,7 +326,7 @@ export const FamilyScreen: React.FC = () => {
 
           {/* Offline Sync Banner if offline */}
           {!isOnline && (
-            <div className="bg-[#041E2F]/90 border border-[#FFD54F]/40 p-2.5 rounded-2xl text-[11px] text-[#FFD54F] flex items-center gap-2">
+            <div className="bg-[var(--chhath-royal-blue-dark)]/90 border border-[#FFD54F]/40 p-2.5 rounded-2xl text-[11px] text-[#FFD54F] flex items-center gap-2">
               <WifiOff className="w-4 h-4 text-[#FFD54F] shrink-0" />
               <span>Offline Mode: Location update इंटरनेट कनेक्शन उपलब्ध होने पर sync होगी।</span>
             </div>
@@ -338,7 +338,7 @@ export const FamilyScreen: React.FC = () => {
         {/* ======================================================== */}
         {!group ? (
           <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-4 text-center">
-            <div className="w-14 h-14 bg-[#FFF7E5] text-[#075985] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[#075985]/15">
+            <div className="w-14 h-14 bg-[#FFF7E5] text-[var(--chhath-royal-blue)] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[var(--chhath-royal-blue)]/15">
               👨👩👧
             </div>
             <div className="space-y-1">
@@ -353,7 +353,7 @@ export const FamilyScreen: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="min-h-[48px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition-all border border-[#075985]"
+                className="min-h-[48px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition-all border border-[var(--chhath-royal-blue)]"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>+ समूह बनाएँ</span>
@@ -361,7 +361,7 @@ export const FamilyScreen: React.FC = () => {
 
               <button
                 onClick={() => setShowJoinModal(true)}
-                className="min-h-[48px] bg-white hover:bg-[#FFF7E5]/50 active:scale-95 text-[#075985] border-2 border-[#075985]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                className="min-h-[48px] bg-white hover:bg-[#FFF7E5]/50 active:scale-95 text-[var(--chhath-royal-blue)] border-2 border-[var(--chhath-royal-blue)]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
               >
                 <span>🔑 कोड से जुड़ें</span>
               </button>
@@ -371,10 +371,10 @@ export const FamilyScreen: React.FC = () => {
           /* ======================================================== */
           /* ACTIVE GROUP CONTROLS BAR                                */
           /* ======================================================== */
-          <div className="bg-white rounded-3xl p-3.5 border border-[#075985]/20 shadow-xs space-y-3">
+          <div className="bg-white rounded-3xl p-3.5 border border-[var(--chhath-royal-blue)]/20 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#075985] block">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--chhath-royal-blue)] block">
                   Family Invite Code
                 </span>
                 <span className="text-lg font-black text-stone-900 font-mono tracking-wider">
@@ -385,7 +385,7 @@ export const FamilyScreen: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={handleCopyCode}
-                  className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[#075985] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[#075985]/20"
+                  className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[var(--chhath-royal-blue)]/20"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'कॉपी हुआ' : 'कोड कॉपी'}</span>
@@ -393,7 +393,7 @@ export const FamilyScreen: React.FC = () => {
 
                 <button
                   onClick={handleShareCode}
-                  className="min-h-[38px] px-3 bg-[#075985] hover:bg-[#063B5C] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="min-h-[38px] px-3 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-xs"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Share करें</span>
@@ -456,7 +456,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('MEMBERS')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MEMBERS' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
+                activeTab === 'MEMBERS' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
               }`}
             >
               👥 सदस्य ({members.length})
@@ -464,7 +464,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('SHARING')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'SHARING' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
+                activeTab === 'SHARING' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
               }`}
             >
               📍 Sharing
@@ -472,7 +472,7 @@ export const FamilyScreen: React.FC = () => {
             <button
               onClick={() => setActiveTab('MAP')}
               className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MAP' ? 'bg-white text-[#075985] shadow-xs' : 'text-stone-600'
+                activeTab === 'MAP' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
               }`}
             >
               🗺️ Map
@@ -509,7 +509,7 @@ export const FamilyScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddMemberModal(true)}
-                  className="min-h-[32px] px-2.5 py-1 bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs cursor-pointer"
+                  className="min-h-[32px] px-2.5 py-1 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>+ सदस्य जोड़ें</span>
@@ -517,7 +517,7 @@ export const FamilyScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowJoinModal(true)}
-                  className="min-h-[32px] px-2 py-1 text-xs font-bold text-[#075985] hover:bg-stone-100 rounded-xl flex items-center gap-1 cursor-pointer"
+                  className="min-h-[32px] px-2 py-1 text-xs font-bold text-[var(--chhath-royal-blue)] hover:bg-stone-100 rounded-xl flex items-center gap-1 cursor-pointer"
                 >
                   <span>🔑 कोड से</span>
                 </button>
@@ -539,7 +539,7 @@ export const FamilyScreen: React.FC = () => {
                         <h4 className="text-base font-black text-stone-900">
                           {mem.name} {isMe && '(आप)'}
                         </h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF7E5] text-[#075985] border border-[#075985]/20">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF7E5] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20">
                           {mem.role === 'OWNER' ? 'समूह संचालक' : 'सदस्य'}
                         </span>
                       </div>
@@ -580,9 +580,9 @@ export const FamilyScreen: React.FC = () => {
                     {mem.locationSharingEnabled && mem.lastLatitude ? (
                       <button
                         onClick={() => handleNavigateToMember(mem)}
-                        className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[#075985] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[#075985]/20 active:scale-95"
+                        className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[var(--chhath-royal-blue)]/20 active:scale-95"
                       >
-                        <Navigation className="w-3.5 h-3.5 text-[#075985]" />
+                        <Navigation className="w-3.5 h-3.5 text-[var(--chhath-royal-blue)]" />
                         <span>इस सदस्य तक रास्ता</span>
                       </button>
                     ) : (
@@ -624,7 +624,7 @@ export const FamilyScreen: React.FC = () => {
         {group && activeTab === 'SHARING' && (
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[#FFF7E5] text-[#075985] flex items-center justify-center text-xl shrink-0 border border-[#075985]/15">
+              <div className="w-10 h-10 rounded-2xl bg-[#FFF7E5] text-[var(--chhath-royal-blue)] flex items-center justify-center text-xl shrink-0 border border-[var(--chhath-royal-blue)]/15">
                 📍
               </div>
               <div>
@@ -660,7 +660,7 @@ export const FamilyScreen: React.FC = () => {
                     onClick={() => setSelectedDuration(item.val)}
                     className={`min-h-[46px] p-2.5 rounded-xl border text-xs font-black text-center transition-all ${
                       selectedDuration === item.val
-                        ? 'bg-[#075985] text-white border-[#075985] shadow-xs'
+                        ? 'bg-[var(--chhath-royal-blue)] text-white border-[var(--chhath-royal-blue)] shadow-xs'
                         : 'bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100'
                     }`}
                   >
@@ -726,7 +726,7 @@ export const FamilyScreen: React.FC = () => {
                   .map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF7E5]/70 border border-[#075985]/20 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF7E5]/70 border border-[var(--chhath-royal-blue)]/20 text-xs"
                     >
                       <div>
                         <span className="font-black text-stone-900 block">{m.name}</span>
@@ -736,7 +736,7 @@ export const FamilyScreen: React.FC = () => {
                       </div>
                       <button
                         onClick={() => handleNavigateToMember(m)}
-                        className="px-3 py-1.5 bg-[#075985] hover:bg-[#063B5C] text-white font-bold rounded-lg shadow-xs active:scale-95"
+                        className="px-3 py-1.5 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-bold rounded-lg shadow-xs active:scale-95"
                       >
                         रास्ता देखें
                       </button>
@@ -814,7 +814,7 @@ export const FamilyScreen: React.FC = () => {
 
                       <button
                         onClick={() => handleNavigateToMember(selectedLostMember)}
-                        className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
+                        className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
                       >
                         <Compass className="w-4 h-4" />
                         <span>📍 वहाँ जाने का रास्ता</span>
@@ -945,7 +945,7 @@ export const FamilyScreen: React.FC = () => {
               <button
                 type="submit"
                 onClick={handleCreateGroup}
-                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
+                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
               >
                 समूह बनाएं
               </button>
@@ -1009,7 +1009,7 @@ export const FamilyScreen: React.FC = () => {
               <button
                 type="submit"
                 onClick={handleJoinGroup}
-                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
+                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
               >
                 जुड़ें
               </button>
@@ -1065,7 +1065,7 @@ export const FamilyScreen: React.FC = () => {
               <button
                 type="submit"
                 onClick={handleAddDirectMember}
-                className="min-h-[46px] bg-[#075985] hover:bg-[#063B5C] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
+                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
               >
                 सदस्य जोड़ें
               </button>
@@ -1080,7 +1080,7 @@ export const FamilyScreen: React.FC = () => {
       {showConsentModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-[#FFF7E5] text-[#075985] border border-[#075985]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
+            <div className="w-12 h-12 bg-[#FFF7E5] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
               🔒
             </div>
 
@@ -1091,7 +1091,7 @@ export const FamilyScreen: React.FC = () => {
               <p className="text-xs text-stone-600 leading-relaxed">
                 “आपकी location केवल इस family group के approved members को दिखाई जाएगी।”
               </p>
-              <p className="text-[11px] text-[#075985] font-bold bg-[#FFF7E5] border border-[#075985]/20 p-2 rounded-xl">
+              <p className="text-[11px] text-[var(--chhath-royal-blue)] font-bold bg-[#FFF7E5] border border-[var(--chhath-royal-blue)]/20 p-2 rounded-xl">
                 अवधि: {selectedDuration === 15 ? '15 मिनट' : selectedDuration === 60 ? '1 घंटा' : selectedDuration === 240 ? '4 घंटे' : 'आज तक'}
               </p>
             </div>
@@ -1210,7 +1210,7 @@ export const FamilyScreen: React.FC = () => {
                 type="checkbox"
                 checked={attachLocationToAlert}
                 onChange={(e) => setAttachLocationToAlert(e.target.checked)}
-                className="accent-[#075985] rounded"
+                className="accent-[var(--chhath-royal-blue)] rounded"
               />
               <span>वर्तमान GPS लोकेशन भी संदेश के साथ भेजें</span>
             </label>
