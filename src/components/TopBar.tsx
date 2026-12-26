@@ -25,16 +25,16 @@ const SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   toilet: 'शौचालय सुविधाएं',
   water: 'पेयजल केंद्र',
   help: 'सहायता केंद्र',
-  emergency: 'आपातकालीन सहायता (SOS)',
+  emergency: 'आपातकालीन सहायता',
   family: 'मेरा परिवार सुरक्षा समूह',
   'lost-found': 'खोया-पाया केंद्र',
   volunteer: 'NextGen सेवा दल (स्वयंसेवक)',
   'volunteer-register': 'स्वयंसेवक पंजीकरण',
-  'volunteer-mode': 'Volunteer Mode Dashboard',
+  'volunteer-mode': 'स्वयंसेवक डैशबोर्ड',
   'volunteer-request': 'सहायता का अनुरोध',
   'senior-mode': 'वरिष्ठ नागरिक एवं दिव्यांग मोड',
   announcements: 'आधिकारिक सूचनाएं व अर्घ्य समय',
-  about: 'NextGen Devbhoomi Foundation',
+  about: 'हमारे बारे में',
   team: 'हमारी टीम',
   settings: 'ऐप सेटिंग्स',
   more: 'सभी सेवाएँ',
@@ -172,7 +172,7 @@ export const TopBar: React.FC<Props> = ({ title, subtitle, showBack, onBack }) =
               className="min-h-[38px] rounded-xl bg-amber-400 px-2 text-stone-950 flex items-center gap-1 font-black text-[10px] shadow-xs active:scale-95"
             >
               <DownloadCloud className="w-3.5 h-3.5" />
-              <span>Offline</span>
+              <span>{isEnglish ? 'Offline' : 'ऑफ़लाइन'}</span>
             </button>
           )}
 
@@ -222,7 +222,7 @@ export const TopBar: React.FC<Props> = ({ title, subtitle, showBack, onBack }) =
               className="min-h-[38px] px-2.5 sm:px-3 bg-gradient-to-r from-[#DC2626] to-[#B91C1C] hover:from-[#B91C1C] hover:to-[#991B1B] active:scale-95 text-white font-black rounded-xl text-xs flex items-center gap-1 shadow-md transition-all border border-[#EF4444]"
             >
               <PhoneCall className="w-3.5 h-3.5 fill-white" />
-              <span>SOS</span>
+              <span>{isEnglish ? 'SOS' : 'आपात'}</span>
             </button>
           )}
         </div>

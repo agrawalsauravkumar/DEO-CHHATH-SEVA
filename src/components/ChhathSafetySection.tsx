@@ -8,20 +8,26 @@ import { useApp } from '../context/AppContext';
 import { Shield, PhoneCall, AlertTriangle, Users, HeartHandshake, ArrowRight } from 'lucide-react';
 
 export const ChhathSafetySection: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, language } = useApp();
+  const isEnglish = language === 'en';
 
   return (
-    <section aria-label="छठ सुरक्षा एवं सहायता" className="space-y-3.5 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <section
+      aria-label={isEnglish ? 'Chhath Safety & Care' : 'छठ सुरक्षा एवं सहायता'}
+      className="space-y-3.5"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
           <span className="text-2xl">🛡️</span>
           <div>
             <h3 className="text-base sm:text-lg font-black text-stone-900 leading-tight">
-              छठ सुरक्षा एवं सहायता (Chhath Safety & Care)
+              {isEnglish ? 'Chhath Safety & Care' : 'छठ सुरक्षा एवं सहायता'}
             </h3>
             <p className="text-[11px] text-stone-500 font-bold">
-              24x7 आपातकालीन सहायता, महिला व वरिष्ठ नागरिक सुरक्षा एवं स्वयंसेवक
+              {isEnglish
+                ? '24x7 emergency help, women & senior safety, and volunteers'
+                : '24x7 आपातकालीन सहायता, महिला व वरिष्ठ नागरिक सुरक्षा एवं स्वयंसेवक'}
             </p>
           </div>
         </div>
@@ -37,10 +43,12 @@ export const ChhathSafetySection: React.FC = () => {
             </div>
             <div>
               <span className="block text-sm font-black text-white leading-tight">
-                आपातकालीन सहायता (SOS)
+                {isEnglish ? 'Emergency Assistance (SOS)' : 'आपातकालीन सहायता'}
               </span>
               <span className="block text-[11px] text-rose-100 font-medium">
-                एम्बुलेंस (108) • पुलिस (112) • मेला कंट्रोल: 06186-224200
+                {isEnglish
+                  ? 'Ambulance (108) • Police (112) • Control Room: 06186-224200'
+                  : 'एम्बुलेंस (108) • पुलिस (112) • मेला कंट्रोल: 06186-224200'}
               </span>
             </div>
           </div>
@@ -48,7 +56,7 @@ export const ChhathSafetySection: React.FC = () => {
             onClick={() => navigate('emergency')}
             className="px-3.5 py-1.5 bg-white text-red-700 hover:bg-rose-50 text-xs font-black rounded-xl shrink-0 shadow-xs active:scale-95 transition-all"
           >
-            SOS कॉल
+            {isEnglish ? 'Call SOS' : 'आपात कॉल'}
           </button>
         </div>
 
@@ -61,10 +69,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-pink-900 font-black mb-0.5">
               <span>🌸</span>
-              <span className="truncate">महिला सहायता</span>
+              <span className="truncate">{isEnglish ? 'Women Help' : 'महिला सहायता'}</span>
             </div>
             <p className="text-[10px] text-pink-800 line-clamp-2">
-              महिला चेंजिंग रूम, सुरक्षित स्नान घाट व महिला पुलिस डेस्क।
+              {isEnglish
+                ? 'Changing rooms, safe bathing ghats & women police desk.'
+                : 'महिला चेंजिंग रूम, सुरक्षित स्नान घाट व महिला पुलिस डेस्क।'}
             </p>
           </button>
 
@@ -75,10 +85,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-amber-950 font-black mb-0.5">
               <span>👴</span>
-              <span className="truncate">वरिष्ठ नागरिक</span>
+              <span className="truncate">{isEnglish ? 'Senior Citizens' : 'वरिष्ठ नागरिक'}</span>
             </div>
             <p className="text-[10px] text-amber-800 line-clamp-2">
-              निःशुल्क ई-रिक्शा, व्हीलचेयर सहायता एवं बड़े अक्षर मोड।
+              {isEnglish
+                ? 'Free e-rickshaw, wheelchair help & large-text mode.'
+                : 'निःशुल्क ई-रिक्शा, व्हीलचेयर सहायता एवं बड़े अक्षर मोड।'}
             </p>
           </button>
 
@@ -89,10 +101,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-blue-900 font-black mb-0.5">
               <span>♿</span>
-              <span className="truncate">दिव्यांगजन सेवा</span>
+              <span className="truncate">{isEnglish ? 'Accessibility' : 'दिव्यांगजन सेवा'}</span>
             </div>
             <p className="text-[10px] text-blue-800 line-clamp-2">
-              घाट रैंप, सुलभ शौचालय एवं सीधी ई-रिक्शा कनेक्टिविटी।
+              {isEnglish
+                ? 'Ghat ramps, accessible toilets & direct e-rickshaw link.'
+                : 'घाट रैंप, सुलभ शौचालय एवं सीधी ई-रिक्शा कनेक्टिविटी।'}
             </p>
           </button>
 
@@ -103,10 +117,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-purple-900 font-black mb-0.5">
               <span>👨‍👩‍👧</span>
-              <span className="truncate">परिवार सुरक्षा</span>
+              <span className="truncate">{isEnglish ? 'Family Safety' : 'परिवार सुरक्षा'}</span>
             </div>
             <p className="text-[10px] text-purple-800 line-clamp-2">
-              पारिवारिक ग्रुप ट्रैकिंग व तय मिलन स्थल (Meeting Point)।
+              {isEnglish
+                ? 'Group tracking and a shared family meeting point.'
+                : 'पारिवारिक ग्रुप ट्रैकिंग व तय मिलन स्थल।'}
             </p>
           </button>
 
@@ -117,10 +133,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-stone-900 font-black mb-0.5">
               <span>🔎</span>
-              <span className="truncate">खोया-पाया डेस्क</span>
+              <span className="truncate">{isEnglish ? 'Lost & Found' : 'खोया-पाया डेस्क'}</span>
             </div>
             <p className="text-[10px] text-stone-600 line-clamp-2">
-              लाउडस्पीकर घोषणा व बिछड़े बच्चों की त्वरित पहचान।
+              {isEnglish
+                ? 'Loudspeaker announcements & quick identification.'
+                : 'लाउडस्पीकर घोषणा व बिछड़े बच्चों की त्वरित पहचान।'}
             </p>
           </button>
 
@@ -131,10 +149,12 @@ export const ChhathSafetySection: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-emerald-900 font-black mb-0.5">
               <span>🙋</span>
-              <span className="truncate">स्वयंसेवक दल</span>
+              <span className="truncate">{isEnglish ? 'Volunteers' : 'स्वयंसेवक दल'}</span>
             </div>
             <p className="text-[10px] text-emerald-800 line-clamp-2">
-              घाटों पर तैनात अधिकृत स्वयंसेवक सहायता।
+              {isEnglish
+                ? 'Verified volunteers deployed across all main ghats.'
+                : 'घाटों पर तैनात अधिकृत स्वयंसेवक सहायता।'}
             </p>
           </button>
         </div>
