@@ -97,18 +97,18 @@ const FREE_CAMPS: FreeCamp[] = [
     itemsOffered: ['शुद्ध गाय का कच्चा दूध', 'पवित्र गंगाजल', 'पूजा दातुन'],
     locationDesc: 'सूर्य कुंड पूर्वी द्वार (अर्घ्य सरोवर के ठीक सामने)',
     timings: 'संध्या अर्घ्य दोपहर 01:00 PM से एवं उषा अर्घ्य भोर 03:00 AM से',
-    lat: 24.6585,
-    lng: 84.4345,
+    lat: 24.6538,
+    lng: 84.4375,
   },
   {
     id: 'camp-sup',
     name: 'निःशुल्क बांस का सूप एवं दउरा सहायता केंद्र',
     organizer: 'जिला प्रशासन एवं देव सेवा संघ',
     itemsOffered: ['निःशुल्क बांस का सूप', 'प्रसाद थैला', 'माचिस व अगरबत्ती'],
-    locationDesc: 'गांधी मैदान नियंत्रण कक्ष के पास',
+    locationDesc: 'गांधी मैदान / डिग्री कॉलेज नियंत्रण कक्ष के पास',
     timings: 'प्रातः 08:00 AM से सायं 06:00 PM तक',
     lat: 24.6565,
-    lng: 84.4362,
+    lng: 84.4285,
   },
   {
     id: 'camp-water',
@@ -117,8 +117,8 @@ const FREE_CAMPS: FreeCamp[] = [
     itemsOffered: ['RO शीतल शुद्ध जल', 'नींबू-पानी शिकंजी', 'ओआरएस घोल'],
     locationDesc: 'देव सूर्य मंदिर मुख्य प्रवेश चौराहा',
     timings: '24×7 निरंतर मेला अवधि में',
-    lat: 24.6595,
-    lng: 84.4335,
+    lat: 24.6542,
+    lng: 84.4371,
   },
 ];
 
@@ -127,26 +127,25 @@ export const PujaSamagriScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'RATES' | 'FREE_CAMPS'>('RATES');
 
   const handleNavigate = (title: string, lat: number, lng: number) => {
-    const matched = DEO_LOCATIONS.find((l) => l.latitude && Math.abs(l.latitude - lat) < 0.005) || {
-      id: `camp-${Date.now()}`,
+    startNavigation({
+      id: `camp-${lat.toFixed(4)}-${lng.toFixed(4)}`,
       name: title,
       nameEn: title,
       category: 'help' as const,
-      distance: '300 मी',
-      walkingTime: '4 मिनट',
+      distance: 'मार्ग गणना जारी',
+      walkingTime: '—',
       description: title,
-      landmark: 'सूर्य कुंड परिसर',
+      landmark: 'देव मेला परिसर',
       latitude: lat,
       longitude: lng,
       x: 50,
       y: 50,
-    };
-    startNavigation(matched);
-    navigate('map');
+    });
+    navigate('navigation-preview');
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-28 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="पूजा सामग्री दर व निःशुल्क शिविर" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
@@ -203,7 +202,7 @@ export const PujaSamagriScreen: React.FC = () => {
                   ⚠️ अनुमंडल दंडाधिकारी (SDM) का सख्त निर्देश:
                 </p>
                 <p className="leading-relaxed mt-0.5">
-                  मेला क्षेत्र में किसी भी दुकानदार द्वारा निर्धारित दर से अधिक वसूली करना दंडनीय अपराध है। अधिक दर मांगने पर तुरंत अनुमंडल नियंत्रण कक्ष (06186-223126) पर शिकायत करें।
+                  मेला क्षेत्र में किसी भी दुकानदार द्वारा निर्धारित दर से अधिक वसूली करना दंडनीय अपराध है। अधिक दर मांगने पर तुरंत नियंत्रण कक्ष (112 / 06186-224200) पर शिकायत करें।
                 </p>
               </div>
             </div>

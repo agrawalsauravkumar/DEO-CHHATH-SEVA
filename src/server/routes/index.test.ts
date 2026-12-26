@@ -10,14 +10,26 @@ import express from 'express';
 const previousEnvironment = {
   nodeEnv: process.env.NODE_ENV,
   databaseUrl: process.env.DATABASE_URL,
+  pooledDatabaseUrl: process.env.DATABASE_URL_POOLED,
 };
 
 process.env.NODE_ENV = 'production';
 delete process.env.DATABASE_URL;
+delete process.env.DATABASE_URL_POOLED;
 
 const { apiRouter } = await import('./index');
+const { repository } = await import('../db/repository');
 
 test('production API fails closed when the database is unavailable', async (context) => {
+  await assert.rejects(
+    repository.findUserByPhoneOrUsername('admin'),
+    (error: unknown) =>
+      error instanceof Error &&
+      error.message === 'Persistent database is unavailable.' &&
+      'status' in error &&
+      error.status === 503
+  );
+
   const app = express();
   app.use('/api', apiRouter);
   const server = app.listen(0, '127.0.0.1');
@@ -72,4 +84,6 @@ test.after(() => {
   else process.env.NODE_ENV = previousEnvironment.nodeEnv;
   if (previousEnvironment.databaseUrl === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = previousEnvironment.databaseUrl;
+  if (previousEnvironment.pooledDatabaseUrl === undefined) delete process.env.DATABASE_URL_POOLED;
+  else process.env.DATABASE_URL_POOLED = previousEnvironment.pooledDatabaseUrl;
 });

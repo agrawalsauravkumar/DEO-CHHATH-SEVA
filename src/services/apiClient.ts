@@ -11,7 +11,9 @@ function getStoredToken(sessionType: ApiSession): string | undefined {
   if (typeof window === 'undefined') return undefined;
   const key = sessionType === 'admin' ? AUTH_SESSION_KEYS[0] : AUTH_SESSION_KEYS[1];
   try {
-    const stored = localStorage.getItem(key) || sessionStorage.getItem(key);
+    const stored = sessionType === 'admin'
+      ? sessionStorage.getItem(key)
+      : localStorage.getItem(key) || sessionStorage.getItem(key);
     if (!stored) return undefined;
     const session: unknown = JSON.parse(stored);
     if (

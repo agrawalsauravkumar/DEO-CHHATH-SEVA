@@ -53,7 +53,7 @@ const PRASAD_CAMPS: PrasadCamp[] = [
     walkingTime: '4 मिनट',
     latitude: 24.6548,
     longitude: 84.4346,
-    contact: '06186-222100',
+    contact: '06186-224200',
     badge: 'सामग्री वितरण',
   },
   {
@@ -161,7 +161,7 @@ export const PrasadCampsScreen: React.FC = () => {
       : PRASAD_CAMPS.filter((c) => c.badge.includes(filter));
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-24 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="निःशुल्क सामग्री व प्रसाद शिविर" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-5">

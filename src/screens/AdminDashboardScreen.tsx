@@ -16,6 +16,8 @@ import { DeoMap } from '../components/DeoMap';
 import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
 import { TeamManagementPanel } from '../components/TeamManagementPanel';
 import { MusicManagementPanel } from '../components/MusicManagementPanel';
+import { FestivalConfigPanel } from '../components/FestivalConfigPanel';
+import { apiUrl } from '../services/apiUrl';
 import {
   AdminRole,
   AdminDashboardStats,
@@ -88,27 +90,40 @@ type AdminTab =
   | 'team'
   | 'notifications'
   | 'analytics'
-  | 'music';
+  | 'music'
+  | 'festival-config';
 
 export const AdminDashboardScreen: React.FC = () => {
   const { navigate } = useApp();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
-  const [timeFilter, setTimeFilter] = useState<TimeFilterPeriod>('TODAY');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [showSearchModal, setShowSearchModal] = useState<boolean>(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+  const [timeFilter] = useState<TimeFilterPeriod>('TODAY');
   const [showNotificationsDrawer, setShowNotificationsDrawer] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const [isValidatingSession, setIsValidatingSession] = useState<boolean>(true);
   const [isAdminSessionValid, setIsAdminSessionValid] = useState<boolean>(false);
+  const [healthInfo, setHealthInfo] = useState<{
+    status: string;
+    version?: string;
+    environment?: string;
+    database?: { engine?: string; state?: string; connectionState?: string; hasPostGIS?: boolean };
+  } | null>(null);
 
   // Modals
   const [showAddFacilityModal, setShowAddFacilityModal] = useState<boolean>(false);
   const [showAddAnnouncementModal, setShowAddAnnouncementModal] = useState<boolean>(false);
   const [showAddRouteAlertModal, setShowAddRouteAlertModal] = useState<boolean>(false);
+
+  // New route alert form state
+  const [newAlertTitle, setNewAlertTitle] = useState<string>('');
+  const [newAlertType, setNewAlertType] = useState<RouteAlert['type']>('DIVERSION');
+  const [newAlertRoad, setNewAlertRoad] = useState<string>('');
+  const [newAlertReason, setNewAlertReason] = useState<string>('');
+  const [newAlertAltRoute, setNewAlertAltRoute] = useState<string>('');
 
   // New facility form state
   const [newFacName, setNewFacName] = useState<string>('');
@@ -128,20 +143,37 @@ export const AdminDashboardScreen: React.FC = () => {
   const currentAdmin = useMemo(() => AdminService.getCurrentAdmin(), []);
   const syncOperationalData = async () => {
     const role = currentAdmin?.role;
-    const syncs: Promise<unknown>[] = [
-      AdminService.syncDashboardData(),
-      FacilityService.syncFacilities(),
+    const tasks: Array<{ name: string; promise: Promise<unknown> }> = [
+      { name: 'admin', promise: AdminService.syncDashboardData() },
+      { name: 'facilities', promise: FacilityService.syncFacilities() },
+      {
+        name: 'health',
+        promise: fetch(apiUrl('/api/health'))
+          .then((res) => res.json())
+          .then((data) => {
+            if (data && typeof data === 'object') setHealthInfo(data);
+          }),
+      },
     ];
     if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'HELP_ADMIN') {
-      syncs.push(HelpService.syncHelpRequests());
+      tasks.push({ name: 'help', promise: HelpService.syncHelpRequests() });
+      tasks.push({ name: 'lostFound', promise: LostFoundService.syncAdminReports() });
     }
     if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CONTENT_ADMIN') {
-      syncs.push(AnnouncementService.syncAnnouncements(true));
+      tasks.push({ name: 'announcements', promise: AnnouncementService.syncAnnouncements(true) });
     }
     if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'FACILITY_ADMIN') {
-      syncs.push(VolunteerService.syncAdminVolunteers());
+      tasks.push({ name: 'volunteers', promise: VolunteerService.syncAdminVolunteers() });
     }
-    await Promise.all(syncs);
+    const results = await Promise.allSettled(tasks.map((t) => t.promise));
+    const failed = results
+      .map((r, i) => (r.status === 'rejected' ? tasks[i].name : null))
+      .filter((n): n is string => Boolean(n));
+    if (failed.length > 0 && failed.length < tasks.length) {
+      showToast(`कुछ मॉड्यूल लोड नहीं हो सके: ${failed.join(', ')}`);
+    } else if (failed.length === tasks.length) {
+      throw new Error('प्रशासन सर्वर से डेटा प्राप्त नहीं हो सका।');
+    }
   };
   const hasAdminAccess = Boolean(
     isAdminSessionValid &&
@@ -227,34 +259,49 @@ export const AdminDashboardScreen: React.FC = () => {
   const routeAlerts = useMemo(() => AnnouncementService.getAllRouteAlerts(), [refreshTrigger]);
   const helpRequests = useMemo(() => HelpService.getHelpRequests(), [refreshTrigger]);
   const volunteers = useMemo(() => VolunteerService.getAllVolunteers(), [refreshTrigger]);
-  const lostFoundReports = useMemo(() => LostFoundService.getAllPublicReports(), [refreshTrigger]);
+  const lostFoundReports = useMemo(() => LostFoundService.getAdminReports(), [refreshTrigger]);
 
-  // Sidebar item list
+  // Role-gated sidebar item list
+  const role = currentAdmin?.role;
+  const isSuperOrAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN';
+  const canContent = isSuperOrAdmin || role === 'CONTENT_ADMIN';
+  const canFacility = isSuperOrAdmin || role === 'FACILITY_ADMIN';
+  const canHelp = isSuperOrAdmin || role === 'HELP_ADMIN';
+
   const sidebarItems: { id: AdminTab; label: string; icon: any; count?: number; badge?: string }[] = [
     { id: 'dashboard', label: 'डैशबोर्ड ओवरव्यू', icon: LayoutDashboard },
-    { id: 'users', label: 'उपयोगकर्ता (Users)', icon: Users },
-    { id: 'volunteers', label: 'स्वयंसेवक (Volunteers)', icon: HeartHandshake },
-    { id: 'help', label: 'सहायता अनुरोध (Help Requests)', icon: LifeBuoy },
-    { id: 'lost-found', label: 'खोया-पाया (Lost & Found)', icon: Search },
-    { id: 'parking', label: 'पार्किंग प्रबंधन (Parking)', icon: Car },
-    { id: 'shuttle', label: 'शटल सेवा (Shuttle)', icon: Bus },
-    { id: 'medical', label: 'चिकित्सा शिविर (Medical)', icon: HeartPulse },
-    { id: 'toilets', label: 'शौचालय सुविधाएं (Toilets)', icon: Users2 },
-    { id: 'water', label: 'पेयजल केंद्र (Water)', icon: Droplet },
-    { id: 'facilities', label: 'समग्र सुविधाएं (All Facilities)', icon: MapPin },
-    { id: 'announcements', label: 'आधिकारिक सूचनाएं (Announcements)', icon: Megaphone },
-    { id: 'route-alerts', label: 'मार्ग प्रतिबंध (Route Alerts)', icon: AlertTriangle },
-    { id: 'family', label: 'परिवार / सुरक्षा रिपोर्ट', icon: Users },
-    ...(currentAdmin && ['SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'].includes(currentAdmin.role)
+    ...(isSuperOrAdmin ? [{ id: 'users' as const, label: 'उपयोगकर्ता (Users)', icon: Users }] : []),
+    ...(canFacility ? [{ id: 'volunteers' as const, label: 'स्वयंसेवक (Volunteers)', icon: HeartHandshake }] : []),
+    ...(canHelp
       ? [
+          { id: 'help' as const, label: 'सहायता अनुरोध (Help Requests)', icon: LifeBuoy },
+          { id: 'lost-found' as const, label: 'खोया-पाया (Lost & Found)', icon: Search, count: lostFoundReports.length },
+        ]
+      : []),
+    ...(canFacility
+      ? [
+          { id: 'parking' as const, label: 'पार्किंग प्रबंधन (Parking)', icon: Car },
+          { id: 'shuttle' as const, label: 'शटल सेवा (Shuttle)', icon: Bus },
+          { id: 'medical' as const, label: 'चिकित्सा शिविर (Medical)', icon: HeartPulse },
+          { id: 'toilets' as const, label: 'शौचालय सुविधाएं (Toilets)', icon: Users2 },
+          { id: 'water' as const, label: 'पेयजल केंद्र (Water)', icon: Droplet },
+          { id: 'facilities' as const, label: 'समग्र सुविधाएं (All Facilities)', icon: MapPin },
+        ]
+      : []),
+    ...(canContent
+      ? [
+          { id: 'festival-config' as const, label: 'महोत्सव 2027 सेटिंग्स', icon: Clock, badge: '2027' },
+          { id: 'announcements' as const, label: 'आधिकारिक सूचनाएं (Announcements)', icon: Megaphone },
+          { id: 'route-alerts' as const, label: 'मार्ग प्रतिबंध (Route Alerts)', icon: AlertTriangle },
           { id: 'team' as const, label: 'हमारी टीम प्रबंधन', icon: Users2 },
           { id: 'music' as const, label: 'छठ संगीत प्रबंधन', icon: Music },
         ]
       : []),
+    { id: 'family', label: 'परिवार / सुरक्षा रिपोर्ट', icon: Users },
     { id: 'notifications', label: 'सूचनाएँ (Notifications)', icon: Bell },
     { id: 'analytics', label: 'विश्लेषण (Analytics)', icon: LayoutDashboard },
     { id: 'map', label: 'एडमिन मैप पैनल (Admin Map)', icon: MapIcon },
-    { id: 'audit', label: 'ऑडिट लॉग्स (Audit Logs)', icon: ScrollText },
+    ...(isSuperOrAdmin ? [{ id: 'audit' as const, label: 'ऑडिट लॉग्स (Audit Logs)', icon: ScrollText }] : []),
     { id: 'settings', label: 'सिस्टम व PostGIS सेटिंग्स', icon: Settings },
   ];
 
@@ -328,6 +375,29 @@ export const AdminDashboardScreen: React.FC = () => {
     }
   };
 
+  const handleCreateRouteAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAlertTitle.trim() || !newAlertRoad.trim() || !newAlertReason.trim()) return;
+    try {
+      await AnnouncementService.createRouteAlert({
+        title: newAlertTitle.trim(),
+        type: newAlertType,
+        roadName: newAlertRoad.trim(),
+        reason: newAlertReason.trim(),
+        alternativeRouteAdvice: newAlertAltRoute.trim() || undefined,
+      });
+      setNewAlertTitle('');
+      setNewAlertRoad('');
+      setNewAlertReason('');
+      setNewAlertAltRoute('');
+      setShowAddRouteAlertModal(false);
+      setRefreshTrigger((prev) => prev + 1);
+      showToast('नया मार्ग प्रतिबंध अलर्ट सर्वर पर प्रकाशित हुआ।');
+    } catch (error) {
+      showToast(`मार्ग अलर्ट प्रकाशित नहीं हुआ: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    }
+  };
+
   if (isValidatingSession) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#FFF7E5] p-6 text-center">
@@ -343,7 +413,7 @@ export const AdminDashboardScreen: React.FC = () => {
           <DeoChhathSevaLogo size={72} className="mx-auto mb-4" />
           <h1 className="text-xl font-black text-[#063B5C]">व्यवस्थापक प्रवेश आवश्यक</h1>
           <p className="mt-2 text-sm text-stone-700">
-            यह व्यवस्थापक क्षेत्र केवल अधिकृत व्यवस्थापक खाते के लिए है।
+            यह व्यवस्थापक क्षेत्र केवल अधिकृत खाते के लिए है और हर बार सर्वर से सत्यापन आवश्यक है। इंटरनेट या सर्वर उपलब्ध न होने पर प्रशासनिक डेटा नहीं दिखाया जाएगा।
           </p>
           <button
             type="button"
@@ -367,13 +437,24 @@ export const AdminDashboardScreen: React.FC = () => {
         </div>
       )}
 
+      {/* Mobile Sidebar Backdrop */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* ============================================================ */}
-      {/* 1. ADMIN SIDEBAR (Responsive, Desktop-First, Tablet-Friendly) */}
+      {/* 1. ADMIN SIDEBAR (Responsive Drawer on Mobile, Rail Desktop) */}
       {/* ============================================================ */}
       <aside
         className={`${
           sidebarOpen ? 'w-64' : 'w-20'
-        } shrink-0 bg-[#063B5C] text-[#FFF7E5] flex flex-col justify-between border-r border-[#075985] transition-all duration-200 z-30 min-h-screen sticky top-0`}
+        } ${
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } fixed lg:sticky top-0 left-0 h-screen shrink-0 bg-[#063B5C] text-[#FFF7E5] flex flex-col justify-between border-r border-[#075985] transition-all duration-200 z-50 lg:z-30`}
       >
         <div className="flex flex-col h-full">
           {/* Brand Header */}
@@ -409,7 +490,10 @@ export const AdminDashboardScreen: React.FC = () => {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileSidebarOpen(false);
+                  }}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold transition-all text-left group ${
                     active
                       ? 'bg-amber-500 text-stone-950 shadow-sm'
@@ -506,6 +590,14 @@ export const AdminDashboardScreen: React.FC = () => {
         {/* Top Header Bar */}
         <header className="bg-gradient-to-r from-[#FFF7E5] via-white to-[#FFF7E5] border-b-2 border-[#FFB52E] px-4 sm:px-6 py-3 sticky top-0 z-20 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#063B5C] shrink-0"
+              aria-label="मेनू खोलें"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-black text-[#063B5C] tracking-tight truncate">
                 {sidebarItems.find((s) => s.id === activeTab)?.label || 'व्यवस्थापक डैशबोर्ड'}
@@ -515,20 +607,15 @@ export const AdminDashboardScreen: React.FC = () => {
               </p>
             </div>
 
-            {/* Time Filter Dropdown (Requirement 23) */}
-            <div className="hidden sm:flex items-center gap-1 text-xs">
-              <span className="text-stone-400">•</span>
-              <select
-                value={timeFilter}
-                onChange={(e) => setTimeFilter(e.target.value as any)}
-                className="bg-stone-50 border border-stone-200 text-stone-700 text-xs font-bold rounded-lg px-2 py-1 focus:outline-hidden"
-              >
-                <option value="TODAY">📅 आज (Today)</option>
-                <option value="LAST_7_DAYS">पिछला 7 दिन</option>
-                <option value="LAST_30_DAYS">पिछला 30 दिन</option>
-                <option value="FESTIVAL_PERIOD">छठ महापर्व अवधि</option>
-              </select>
-            </div>
+            <span
+              className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black border ${
+                stats.isDemoData
+                  ? 'bg-amber-100 text-amber-900 border-amber-300'
+                  : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+              }`}
+            >
+              {stats.isDemoData ? '⚠️ STANDBY / DEMO' : '🟢 LIVE DB'}
+            </span>
           </div>
 
           {/* Right Action Icons */}
@@ -568,38 +655,63 @@ export const AdminDashboardScreen: React.FC = () => {
         </header>
 
         {/* Main Body */}
-        <main className="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
           {/* TAB 1: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
             <div className="space-y-5">
-              {/* DEMO DATA Banner per Requirement 2 & 32 */}
-              <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-3.5 sm:p-4 text-xs shadow-xs flex items-start justify-between gap-3 animate-fade-in">
+              {/* Live DB vs Demo Data Banner */}
+              <div
+                className={`rounded-2xl border-2 p-3.5 sm:p-4 text-xs shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in ${
+                  stats.isDemoData
+                    ? 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300'
+                    : 'bg-gradient-to-r from-emerald-50 to-sky-50 border-emerald-300'
+                }`}
+              >
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-stone-950 font-black text-sm flex items-center justify-center shrink-0">
-                    ⚠️
+                  <div
+                    className={`w-8 h-8 rounded-xl font-black text-sm flex items-center justify-center shrink-0 ${
+                      stats.isDemoData ? 'bg-amber-500 text-stone-950' : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {stats.isDemoData ? '⚠️' : '✓'}
                   </div>
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-black text-amber-950 text-sm">
-                        डेवलपमेंट एवं परीक्षण मोड (DEMO DATA ACTIVE)
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`font-black text-sm ${stats.isDemoData ? 'text-amber-950' : 'text-emerald-950'}`}>
+                        {stats.isDemoData
+                          ? 'डेवलपमेंट एवं परीक्षण मोड (DEMO DATA ACTIVE)'
+                          : 'लाइव PostgreSQL डेटाबेस जुड़ा है (Live Totals)'}
                       </span>
-                      <span className="bg-amber-200 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">
-                        DEMO DATA
+                      <span
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                          stats.isDemoData
+                            ? 'bg-amber-200 text-amber-900 border-amber-300'
+                            : 'bg-emerald-200 text-emerald-900 border-emerald-300'
+                        }`}
+                      >
+                        {stats.isDemoData ? 'DEMO DATA' : 'LIVE DB'}
                       </span>
                     </div>
                     <p className="text-stone-700 font-medium leading-relaxed">
-                      यह डैशबोर्ड स्थानीय परीक्षण डेटा दिखाता है। अधिकृत वास्तविक डेटा स्रोत उपलब्ध होने तक इन संख्याओं को संचालन या निर्णय के लिए उपयोग न करें।
+                      {stats.isDemoData
+                        ? 'यह डैशबोर्ड स्थानीय परीक्षण डेटा दिखाता है। अधिकृत वास्तविक डेटा स्रोत उपलब्ध होने तक इन संख्याओं को संचालन या निर्णय के लिए उपयोग न करें।'
+                        : 'नीचे दिखाई जा रही संख्याएँ सीधे सर्वर डेटाबेस से प्राप्त वर्तमान कुल आंकड़े हैं।'}
                     </p>
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right text-[11px] text-stone-500">
-                  <span>अंतिम अपडेट: <strong>{stats.lastUpdated}</strong></span>
+                <div className="shrink-0 text-left sm:text-right text-[11px] text-stone-600">
+                  <span>
+                    अंतिम अपडेट:{' '}
+                    <strong>
+                      {stats.lastUpdated ? new Date(stats.lastUpdated).toLocaleString('hi-IN') : '—'}
+                    </strong>
+                  </span>
                 </div>
               </div>
 
-              {/* Local seeded figures stay explicitly marked as demo data. */}
-              <section aria-label="मुख्य सांख्यिकी — डेमो डेटा" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {/* KPI Summary Cards */}
+              <section aria-label="मुख्य सांख्यिकी" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {[
                   { label: 'कुल उपयोगकर्ता', val: stats.totalUsers, icon: '👥' },
                   { label: 'सक्रिय स्वयंसेवक', val: stats.verifiedVolunteers, icon: '🙋' },
@@ -608,6 +720,7 @@ export const AdminDashboardScreen: React.FC = () => {
                   { label: 'सुविधाएँ', val: facilities.length, icon: '📍' },
                   { label: 'घोषणाएँ', val: announcements.length, icon: '📢' },
                   { label: 'मार्ग अलर्ट', val: routeAlerts.length, icon: '🚧' },
+                  { label: 'परिवार समूह', val: stats.familyGroupsCount ?? 0, icon: '👪' },
                 ].map((c, idx) => (
                   <div
                     key={idx}
@@ -615,7 +728,15 @@ export const AdminDashboardScreen: React.FC = () => {
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xl">{c.icon}</span>
-                      <span className="rounded-full border border-[#8D6E63]/30 bg-white px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#063B5C]">Demo Data</span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider ${
+                          stats.isDemoData
+                            ? 'border-[#8D6E63]/30 bg-white text-[#063B5C]'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        {stats.isDemoData ? 'Demo Data' : 'Live'}
+                      </span>
                     </div>
                     <div className="text-2xl font-black text-[#063B5C]">{c.val}</div>
                     <div className="truncate text-xs font-bold text-stone-700">{c.label}</div>
@@ -1013,15 +1134,24 @@ export const AdminDashboardScreen: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-3">
-                          <button
-                            onClick={() => {
-                              AdminService.recordAuditLog('LOST_FOUND_RESOLVED', 'LostFound', r.reportId, r.status, 'RESOLVED');
-                              showToast(`रिपोर्ट ${r.reportId} का समाधान दर्ज हुआ।`);
-                            }}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold"
-                          >
-                            सुपुर्दगी दर्ज करें
-                          </button>
+                          {r.status !== 'RESOLVED' ? (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await LostFoundService.updateReportStatusOnServer(r.id, 'RESOLVED');
+                                  setRefreshTrigger((prev) => prev + 1);
+                                  showToast(`रिपोर्ट ${r.reportId} सर्वर पर RESOLVED चिन्हित हुई।`);
+                                } catch (error) {
+                                  showToast(`स्थिति अपडेट असफल: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+                                }
+                              }}
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold"
+                            >
+                              सुपुर्दगी दर्ज करें
+                            </button>
+                          ) : (
+                            <span className="text-emerald-700 font-bold text-[11px]">✓ निस्तारित</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -1194,11 +1324,19 @@ export const AdminDashboardScreen: React.FC = () => {
           {/* TAB 13: ROUTE ALERTS (Requirement 15) */}
           {activeTab === 'route-alerts' && (
             <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
                 <div>
                   <h3 className="text-base font-black text-stone-900">🚧 मार्ग अलर्ट व डायवर्जन प्रबंधन (Route Alerts)</h3>
                   <p className="text-xs text-stone-500">सड़क बंद, डायवर्जन एवं वैकल्पिक मार्ग प्रबंधन।</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddRouteAlertModal(true)}
+                  className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>नया मार्ग अलर्ट जोड़ें</span>
+                </button>
               </div>
 
               <div className="space-y-3">
@@ -1254,13 +1392,14 @@ export const AdminDashboardScreen: React.FC = () => {
                   </p>
                 </div>
                 <span className="bg-purple-100 text-purple-900 text-xs font-black px-3 py-1 rounded-xl">
-                  24 सक्रिय परिवार समूह
+                  {stats.familyGroupsCount ?? 0} सक्रिय परिवार समूह
                 </span>
               </div>
 
               <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2 text-xs">
                 <p className="font-bold text-stone-800">
-                  सक्रिय समूह संख्या: <strong>24</strong> • कुल कनेक्टेड सदस्य: <strong>89</strong>
+                  सक्रिय समूह संख्या: <strong>{stats.familyGroupsCount ?? 0}</strong> • कुल कनेक्टेड सदस्य:{' '}
+                  <strong>{stats.familyMembersCount ?? 0}</strong>
                 </p>
                 <p className="text-stone-600">
                   परिवार सदस्यों का स्थान केवल उनके समूह के 6-अंकीय कोड से जुड़े अधिकृत सदस्यों को ही दिखता है।
@@ -1346,10 +1485,32 @@ export const AdminDashboardScreen: React.FC = () => {
                     <span>PostgreSQL + PostGIS डेटाबेस स्थिति</span>
                   </div>
                   <p className="text-xs text-stone-600">
-                    ब्राउज़र से production database connection और PostGIS उपलब्धता सत्यापित नहीं की जा सकती। API health endpoint से जुड़ाव की जाँच आवश्यक है।
+                    सीधे API `/api/health` एंडपॉइंट से प्राप्त लाइव डेटाबेस और PostGIS स्थिति:
                   </p>
-                  <div className="rounded-xl border border-[#8D6E63]/30 bg-[#FFF7E5] p-2.5 text-xs font-bold text-[#063B5C]">
-                    Data unavailable — production database status सत्यापित नहीं
+                  <div
+                    className={`rounded-xl border p-3 text-xs font-bold space-y-1 ${
+                      (healthInfo?.database?.state || healthInfo?.database?.connectionState) === 'CONNECTED'
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : 'border-[#8D6E63]/30 bg-[#FFF7E5] text-[#063B5C]'
+                    }`}
+                  >
+                    <div>
+                      स्थिति: <strong>{healthInfo?.status || 'अज्ञात (सिंक करें)'}</strong> • इंजन:{' '}
+                      <strong>{healthInfo?.database?.engine || 'PostgreSQL + PostGIS'}</strong>
+                    </div>
+                    <div>
+                      कनेक्शन:{' '}
+                      <strong>
+                        {healthInfo?.database?.state || healthInfo?.database?.connectionState || 'जाँचा नहीं गया'}
+                      </strong>{' '}
+                      • PostGIS: <strong>{healthInfo?.database?.hasPostGIS ? 'सक्रिय ✓' : 'असक्रिय'}</strong>
+                    </div>
+                    {healthInfo?.version && (
+                      <div>
+                        API संस्करण: <strong>{healthInfo.version}</strong> • पर्यावरण:{' '}
+                        <strong>{healthInfo.environment || 'production'}</strong>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1362,13 +1523,17 @@ export const AdminDashboardScreen: React.FC = () => {
                     संवेदनशील configuration केवल server-side secret manager में रखें। Browser में secret values प्रदर्शित नहीं किए जाते।
                   </p>
                   <div className="text-[11px] font-mono bg-stone-900 text-stone-200 p-3 rounded-xl space-y-1">
-                    <div>DATABASE_URL=postgresql://deo_user:***@localhost:5432/deo_chhath_db</div>
-                    <div>AUTH_SECRET=deo_chhath_seva_jwt_***</div>
-                    <div>PORT=3000 (DEV & PROD)</div>
+                    <div>DATABASE_URL</div>
+                    <div>DATABASE_URL_POOLED</div>
+                    <div>AUTH_SECRET • SMS_API_KEY • SMS_API_URL</div>
                   </div>
                 </div>
               </div>
             </div>
+          )}
+
+          {activeTab === 'festival-config' && (
+            <FestivalConfigPanel notify={showToast} />
           )}
 
           {activeTab === 'team' && (
@@ -1556,6 +1721,93 @@ export const AdminDashboardScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddFacilityModal(false)}
+                  className="py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl"
+                >
+                  रद्द करें
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Add Route Alert */}
+      {showAddRouteAlertModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+              <h3 className="text-base font-black text-stone-900">🚧 नया मार्ग प्रतिबंध / डायवर्जन अलर्ट</h3>
+              <button onClick={() => setShowAddRouteAlertModal(false)} className="p-1 text-stone-400 hover:text-stone-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateRouteAlert} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-stone-700 block mb-1">अलर्ट शीर्षक</label>
+                <input
+                  type="text"
+                  value={newAlertTitle}
+                  onChange={(e) => setNewAlertTitle(e.target.value)}
+                  placeholder="उदा. देव बाजार मुख्य मार्ग वाहनों हेतु बंद"
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="font-bold text-stone-700 block mb-1">प्रकार</label>
+                <select
+                  value={newAlertType}
+                  onChange={(e) => setNewAlertType(e.target.value as RouteAlert['type'])}
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                >
+                  <option value="ROAD_CLOSURE">🚧 ROAD_CLOSURE (मार्ग बंद)</option>
+                  <option value="DIVERSION">↪️ DIVERSION (डायवर्जन)</option>
+                  <option value="ROUTE_ALERT">⚠️ ROUTE_ALERT (मार्ग चेतावनी)</option>
+                </select>
+              </div>
+              <div>
+                <label className="font-bold text-stone-700 block mb-1">प्रभावित मार्ग का नाम</label>
+                <input
+                  type="text"
+                  value={newAlertRoad}
+                  onChange={(e) => setNewAlertRoad(e.target.value)}
+                  placeholder="उदा. देव बाजार मेन रोड"
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="font-bold text-stone-700 block mb-1">कारण / निर्देश</label>
+                <textarea
+                  rows={2}
+                  value={newAlertReason}
+                  onChange={(e) => setNewAlertReason(e.target.value)}
+                  placeholder="भीड़ सुरक्षा कारणों से चारपहिया वाहन प्रतिबंधित..."
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                  required
+                />
+              </div>
+              <div>
+                <label className="font-bold text-stone-700 block mb-1">वैकल्पिक मार्ग सुझाव (वैकल्पिक)</label>
+                <input
+                  type="text"
+                  value={newAlertAltRoute}
+                  onChange={(e) => setNewAlertAltRoute(e.target.value)}
+                  placeholder="उदा. रुद्र कुंड लिंक मार्ग का उपयोग करें"
+                  className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                />
+              </div>
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl shadow-xs"
+                >
+                  अलर्ट प्रकाशित करें
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddRouteAlertModal(false)}
                   className="py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl"
                 >
                   रद्द करें

@@ -126,7 +126,10 @@ cp .env.example .env
 ```
 Generate a private signing secret (for example, with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`) and set it as `AUTH_SECRET` in `.env`. Authentication is disabled until a non-placeholder secret of at least 32 characters is configured.
 For local development set `NODE_ENV=development` and `OTP_DEV_MODE=true` to enable the simulated OTP provider. Production requires a configured SMS gateway (`SMS_API_KEY` and `SMS_API_URL`); it will not return test OTP codes or silently fall back to simulated delivery.
-*(Development uses the in-memory spatial repository without requiring an external PostgreSQL instance once the authentication secret is configured.)*
+
+Set `DATABASE_URL` to the direct Neon PostgreSQL endpoint and, optionally, `DATABASE_URL_POOLED` to the pooled endpoint for application queries. Both URLs must point to the same database. Production database-backed operations fail with HTTP 503 when PostgreSQL is unavailable; in-memory seed data is development-only and is never used as production account or operational data.
+
+Offline access resumes a previously server-verified standard-user session. No new SMS OTP can be sent without internet. The Joining/Login page also offers local guest access; its number is unverified and it has no server/admin token or privileges.
 
 There are no built-in administrator accounts. After applying the database schema, generate a password hash in a real terminal using `npm run admin:password-hash`, then provision an authorized account directly in PostgreSQL using the generated hash and a unique username/email. Never use a demo password or commit the hash.
 

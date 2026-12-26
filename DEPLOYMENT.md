@@ -49,7 +49,8 @@ All sensitive credentials must be managed via production secret management (e.g.
 |---|---|---|---|---|
 | `PORT` | Yes | `3000` | No | Internal port for the Express application server. |
 | `NODE_ENV` | Yes | `production` | No | Node execution mode (`development` vs `production`). |
-| `DATABASE_URL` | Yes in production | `""` | No | PostgreSQL connection URI including user, password, host, port, and database name. When missing or unreachable, health is degraded and database-backed operations fail; this is not a production standby mode. |
+| `DATABASE_URL` | Yes in production | `""` | No | Direct PostgreSQL connection URI including user, password, host, port, and database name. Used for schema initialization. When missing or unreachable, database-backed operations fail with HTTP 503; production does not use in-memory data. |
+| `DATABASE_URL_POOLED` | No | `DATABASE_URL` | No | Optional Neon pooled connection URI for application queries. It must target the same database as `DATABASE_URL`. |
 | `AUTH_SECRET` | Yes | `""` | No | High-entropy cryptographic string (min 32 bytes) for signing and verifying JWT tokens. |
 | `VITE_MAP_TILE_URL` | No | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Yes | Public tile URL baked into the client build. Use only a provider whose tile terms permit the app's usage. |
 | `VITE_MAP_ATTRIBUTION` | No | `OpenStreetMap contributors` | Yes | Required provider attribution displayed on the map canvas. |
@@ -64,25 +65,32 @@ All sensitive credentials must be managed via production secret management (e.g.
 | `TEAM_IMAGE_DIR` | Recommended | `data/team-images` | No | Persistent server-side directory for validated team profile photos. Mount durable storage here; defaults safely to data/team-images. |
 | `DEMO_TEAM_SEED` | No | `false` | No | Set to `true` together with `NODE_ENV=development` only to insert five fictional, clearly marked team examples once. Never enable in production. |
 
-The client also has an intentional on-device offline OTP flow. It creates a clearly marked, time-limited local session and never acts as proof of phone ownership or a server-authenticated token. Server OTP is disabled in production unless a live SMS provider is configured; `OTP_DEV_MODE` cannot enable a test OTP in production.
+Offline access resumes a previously server-verified standard-user session until its stored 24-hour expiry. The app does not generate a pretend SMS OTP when offline. Local guest access is unverified, device-local, and never grants server/admin access. Server OTP is unavailable in production unless a live SMS provider is configured; `OTP_DEV_MODE` cannot enable a test OTP in production.
+
+Configure both database URLs in the hosting provider's secret manager, not in source control or chat. Apply and verify schema changes against a backup/staging database before production release; the live Neon database and original administrator account cannot be checked from this workspace without authorized access.
+
+Credential-shaped database URLs were found in older tracked source revisions and have been removed from the current files. Treat any real credential ever stored there as compromised: rotate the Neon database password/role secret and update the hosting secret manager. The old Git history has not been rewritten; do not force-push a history rewrite without an approved coordinated incident-response plan.
 
 ### Administrator account provisioning
 
-The application does not create administrator accounts or ship default credentials. After applying `src/server/db/schema.sql`, generate a salted scrypt hash from a hidden terminal prompt:
+The application does not create administrator accounts or ship default credentials. This workspace has no configured production database access, so it cannot confirm whether an existing administrator is present or restore that account. First connect through the organization's approved Neon console or a trusted `psql` session and inspect identities without selecting password hashes:
+
+```sql
+SELECT id, username, email, role, status
+FROM users
+WHERE lower(username) = lower('<approved-login>')
+   OR lower(email) = lower('<approved-login>');
+```
+
+If the approved account exists, preserve its ID and role and verify that it is active. Only after an authorized password reset, generate a salted scrypt hash from a hidden terminal prompt:
 
 ```bash
 npm run admin:password-hash
 ```
 
-Insert the generated hash into the `users.password_hash` column through a trusted database session, replacing the example identity and hash. Never place a plaintext password in SQL, source control, or a deployment variable:
+Update that existing account by its verified ID and approved administrator role. Do not copy the password or hash into source control, chat, logs, or a deployment variable. If no approved account is found, check the organization's verified backup and obtain database-owner approval before provisioning a replacement; never create a default or public bootstrap administrator.
 
-```sql
-INSERT INTO users (email, username, full_name, role, status, password_hash)
-VALUES ('admin@example.org', 'admin@example.org', 'Authorized Administrator',
-        'SUPER_ADMIN', 'ACTIVE', 'scrypt$<salt-hex>$<key-hex>');
-```
-
-The first account's identity and role must be approved by the organization's database/security administrator.
+The current password verifier accepts `scrypt$<salt-hex>$<key-hex>` hashes. Existing hash compatibility and the original account's status must be checked privately against the configured database before release.
 
 ### Release readiness gate
 
@@ -90,7 +98,7 @@ Database models and some PostgreSQL-backed paths exist for facilities, parking, 
 
 Public announcements require an authorized publisher, a verified source, an explicit timezone-aware expiry later than publication, and an active published status. No expiry is synthesized. Expired, malformed, future-dated, unverified, and demo-source records are filtered out. Family safety is deliberately disabled until a persistent, consent-based backend exists. Lost-and-found API writes now use UUID-backed PostgreSQL rows and public responses omit report descriptions, names, contact data, and coordinates; the complete client moderation/contact workflow still needs end-to-end verification. Notification delivery and Android APK/device tests are also unverified.
 
-This is **not yet cleared for live government operations**. No provisioned PostgreSQL/PostGIS database, SMS gateway, approved administrator account, or authoritative live facility/announcement dataset is configured for end-to-end verification. Map tiles/data are not confirmed available offline, and the map, emergency contacts, SMS/OTP delivery, data retention, and backup/restore procedures require operational validation. Android SDK/JDK and device testing were unavailable. The local offline OTP is usable without SMS but does not verify phone ownership or authorize server/admin access.
+This is **not yet cleared for live government operations**. No provisioned PostgreSQL/PostGIS database, SMS gateway, approved administrator account, or authoritative live facility/announcement dataset is configured for end-to-end verification. Map tiles/data are not confirmed available offline, and the map, emergency contacts, SMS/OTP delivery, data retention, and backup/restore procedures require operational validation. Android SDK/JDK and device testing were unavailable. Previously verified users may resume a local standard-user session until expiry; new users can choose unverified local guest access. Neither path verifies a phone number or authorizes server/admin access.
 
 ### Google Search indexing
 

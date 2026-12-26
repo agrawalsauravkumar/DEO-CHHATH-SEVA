@@ -301,8 +301,8 @@ const SEED_FACILITIES: DbFacility[] = [
     name: 'P2: राजा जगन्नाथ उच्च विद्यालय मैदान',
     nameEn: 'P2: Raja Jagannath High School Ground',
     category: 'PARKING',
-    latitude: 24.6515,
-    longitude: 84.432,
+    latitude: 24.6508,
+    longitude: 84.4325,
     address: 'उच्च विद्यालय परिसर, देव',
     description: 'दोपहिया एवं हल्के वाहनों हेतु आरक्षित सुरक्षित पड़ाव स्थल।',
     phone: '06186-224102',
@@ -593,6 +593,7 @@ class DataRepository {
   private auditLogs: DbAuditLog[] = [];
   private teamMembers: DbTeamMember[] = [];
   private demoTeamSeeded = false;
+  private festivalConfigCache: import('../../config/festivalConfig').FestivalConfig | null = null;
 
   // ================= USERS & AUTH =================
   public async findUserByPhoneOrUsername(identifier: string): Promise<DbUser | null> {
@@ -1383,6 +1384,46 @@ class DataRepository {
     };
   }
 
+  public async getLostFoundReportByIdOrCode(idOrCode: string): Promise<DbLostFoundReport | null> {
+    const trimmed = idOrCode.trim();
+    if (!trimmed) return null;
+    const rows = await executeQuery<LostFoundRow>(
+      `SELECT id, report_id, type, category, title, description, location_name,
+              latitude, longitude, identifying_features, contact_name, contact_phone,
+              photo_url, status, is_flagged_misuse, created_at, updated_at
+       FROM lost_found_reports
+       WHERE id = $1 OR report_id = $1
+       LIMIT 1`,
+      [trimmed]
+    );
+    if (!rows) {
+      return (
+        this.lostFoundReports.find((r) => r.id === trimmed || r.reportId === trimmed) || null
+      );
+    }
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      reportId: row.report_id,
+      type: row.type,
+      category: row.category,
+      title: row.title,
+      description: row.description,
+      locationName: row.location_name || '',
+      latitude: row.latitude === null ? undefined : Number(row.latitude),
+      longitude: row.longitude === null ? undefined : Number(row.longitude),
+      identifyingFeatures: row.identifying_features || undefined,
+      contactName: row.contact_name || '',
+      contactPhone: row.contact_phone || '',
+      photoUrl: row.photo_url || undefined,
+      status: row.status,
+      isFlaggedMisuse: row.is_flagged_misuse,
+      createdAt: new Date(row.created_at).toISOString(),
+      updatedAt: new Date(row.updated_at).toISOString(),
+    };
+  }
+
   public async updateLostFoundStatus(
     id: string,
     status: DbLostFoundReport['status']
@@ -1701,6 +1742,105 @@ class DataRepository {
   }
 
   // ================= FESTIVAL CONFIGURATION =================
+  public async getFestivalConfig(): Promise<import('../../config/festivalConfig').FestivalConfig | null> {
+    const rows = await executeQuery<{ config_json: import('../../config/festivalConfig').FestivalConfig; updated_at: string }>(
+      `SELECT config_json, updated_at FROM festival_config WHERE config_key = 'current' LIMIT 1`
+    );
+    if (!rows || !rows[0]) return this.festivalConfigCache;
+    return {
+      ...rows[0].config_json,
+      updatedAt: new Date(rows[0].updated_at).toISOString(),
+    };
+  }
+
+  public async saveFestivalConfig(
+    config: import('../../config/festivalConfig').FestivalConfig,
+    updatedBy?: string
+  ): Promise<import('../../config/festivalConfig').FestivalConfig> {
+    const saved: import('../../config/festivalConfig').FestivalConfig = {
+      ...config,
+      updatedAt: new Date().toISOString(),
+    };
+    const rows = await executeQuery<{ config_json: import('../../config/festivalConfig').FestivalConfig; updated_at: string }>(
+      `INSERT INTO festival_config (config_key, config_json, updated_by, updated_at)
+       VALUES ('current', $1::jsonb, $2, NOW())
+       ON CONFLICT (config_key)
+       DO UPDATE SET config_json = EXCLUDED.config_json,
+                     updated_by = EXCLUDED.updated_by,
+                     updated_at = NOW()
+       RETURNING config_json, updated_at`,
+      [JSON.stringify(saved), updatedBy || null]
+    );
+    if (!rows || !rows[0]) {
+      this.festivalConfigCache = saved;
+      return saved;
+    }
+    return {
+      ...rows[0].config_json,
+      updatedAt: new Date(rows[0].updated_at).toISOString(),
+    };
+  }
+
+  public async getFamilyGroupSummary(): Promise<{ activeGroups: number; totalMembers: number }> {
+    const groupRows = await executeQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM family_groups`
+    );
+    const memberRows = await executeQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM family_members`
+    );
+    if (groupRows !== null && memberRows !== null) {
+      return {
+        activeGroups: Number(groupRows[0]?.count || 0),
+        totalMembers: Number(memberRows[0]?.count || 0),
+      };
+    }
+    return {
+      activeGroups: this.familyGroups.length,
+      totalMembers: this.familyMembers.length,
+    };
+  }
+
+  public async createRouteAlert(alert: DbRouteAlert): Promise<DbRouteAlert> {
+    const rows = await executeQuery<DbRouteAlert>(
+      `INSERT INTO route_alerts (
+         id, announcement_id, type, title, road_name, reason, affected_area,
+         latitude, longitude, radius_meters, start_time, end_time,
+         alternative_route_available, alternative_route_advice, is_active, is_verified
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6, $7,
+         $8, $9, $10, $11, $12,
+         $13, $14, $15, $16
+       )
+       RETURNING id, announcement_id AS "announcementId", type, title,
+         road_name AS "roadName", reason, affected_area AS "affectedArea",
+         latitude, longitude, radius_meters AS "radiusMeters", start_time AS "startTime",
+         end_time AS "endTime", alternative_route_available AS "alternativeRouteAvailable",
+         alternative_route_advice AS "alternativeRouteAdvice", is_active AS "isActive",
+         is_verified AS "isVerified"`,
+      [
+        alert.id,
+        alert.announcementId,
+        alert.type,
+        alert.title,
+        alert.roadName,
+        alert.reason,
+        alert.affectedArea,
+        alert.latitude,
+        alert.longitude,
+        alert.radiusMeters ?? 350,
+        alert.startTime || null,
+        alert.endTime || null,
+        alert.alternativeRouteAvailable,
+        alert.alternativeRouteAdvice || null,
+        alert.isActive,
+        alert.isVerified,
+      ]
+    );
+    if (rows?.[0]) return rows[0];
+    const parent = this.announcements.find((a) => a.id === alert.announcementId);
+    if (parent) parent.routeAlert = alert;
+    return alert;
+  }
 }
 
 export const repository = new DataRepository();

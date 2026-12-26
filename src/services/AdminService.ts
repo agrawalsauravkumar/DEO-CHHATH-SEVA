@@ -28,7 +28,6 @@ import { apiRequest } from './apiClient';
 
 const STORAGE_KEYS = {
   ADMIN_SESSION: 'deo_admin_current_session_v1',
-  ADMIN_USERS_LIST: 'deo_admin_users_directory_v1',
   AUDIT_LOGS: 'deo_admin_audit_logs_v1',
   NOTIFICATIONS: 'deo_admin_notifications_v1',
 };
@@ -71,15 +70,14 @@ class AdminServiceManager {
 
   private loadState(): void {
     try {
-      const sess =
-        localStorage.getItem(STORAGE_KEYS.ADMIN_SESSION) ||
-        sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION);
+      localStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+      localStorage.removeItem('deo_admin_users_directory_v1');
+      const sess = sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION);
       if (sess) {
         this.currentAdmin = JSON.parse(sess);
       }
 
-      const storedUsers = localStorage.getItem(STORAGE_KEYS.ADMIN_USERS_LIST);
-      this.users = storedUsers ? JSON.parse(storedUsers) : [];
+      this.users = [];
 
       const storedLogs = localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS);
       if (storedLogs) {
@@ -98,14 +96,6 @@ class AdminServiceManager {
       this.users = [];
       this.auditLogs = [];
       this.notifications = [];
-    }
-  }
-
-  private saveUsers(): void {
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_USERS_LIST, JSON.stringify(this.users));
-    } catch (e) {
-      console.warn('Failed to save users', e);
     }
   }
 
@@ -132,6 +122,8 @@ class AdminServiceManager {
     if (typeof window === 'undefined' || !navigator.onLine) {
       throw new Error('अधिकृत लॉगिन के लिए सुरक्षित प्रशासन सर्वर से इंटरनेट द्वारा जुड़ें।');
     }
+
+    this.logout();
 
     let response: Response;
     try {
@@ -186,7 +178,7 @@ class AdminServiceManager {
     };
 
     this.currentAdmin = adminUser;
-    localStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(adminUser));
+    localStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
     sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, JSON.stringify(adminUser));
 
     return adminUser;
@@ -204,7 +196,9 @@ class AdminServiceManager {
     }
     this.currentAdmin = null;
     localStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+    localStorage.removeItem('deo_admin_users_directory_v1');
     sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+    this.users = [];
   }
 
   public getCurrentAdmin(): AdminUser | null {
@@ -228,8 +222,7 @@ class AdminServiceManager {
         return false;
       }
       if (!response.ok) {
-        // Transient server or network error; keep existing session active
-        return true;
+        return false;
       }
 
       const data = await response.json() as {
@@ -248,8 +241,7 @@ class AdminServiceManager {
       }
       return isValid;
     } catch {
-      // Offline or network dip; preserve offline admin capability
-      return true;
+      return false;
     }
   }
 

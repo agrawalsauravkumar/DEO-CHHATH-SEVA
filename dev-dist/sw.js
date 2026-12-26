@@ -71,7 +71,7 @@ define(['./workbox-dd230b1a'], (function (workbox) { 'use strict';
 
   workbox.enable();
   workbox.setCacheNameDetails({
-    prefix: "deo-chhath-seva-v5"
+    prefix: "deo-chhath-seva-v6"
   });
   self.skipWaiting();
   workbox.clientsClaim();
@@ -85,7 +85,7 @@ define(['./workbox-dd230b1a'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "/index.html",
-    "revision": "0.lorb07qh2lg"
+    "revision": "0.6qasjcu7kpk"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
@@ -95,7 +95,7 @@ define(['./workbox-dd230b1a'], (function (workbox) { 'use strict';
   workbox.registerRoute(({
     request
   }) => request.mode === "navigate", new workbox.NetworkFirst({
-    "cacheName": "deo-chhath-seva-v5-pages",
+    "cacheName": "deo-chhath-seva-v6-pages",
     "networkTimeoutSeconds": 3,
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 50,
@@ -103,7 +103,7 @@ define(['./workbox-dd230b1a'], (function (workbox) { 'use strict';
     })]
   }), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
-    "cacheName": "deo-chhath-seva-v5-google-fonts",
+    "cacheName": "deo-chhath-seva-v6-google-fonts",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,
       maxAgeSeconds: 31536000
@@ -112,7 +112,7 @@ define(['./workbox-dd230b1a'], (function (workbox) { 'use strict';
     })]
   }), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.gstatic\.com\/.*/i, new workbox.CacheFirst({
-    "cacheName": "deo-chhath-seva-v5-gstatic-fonts",
+    "cacheName": "deo-chhath-seva-v6-gstatic-fonts",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,
       maxAgeSeconds: 31536000

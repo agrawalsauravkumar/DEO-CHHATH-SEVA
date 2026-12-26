@@ -53,9 +53,9 @@ const ACCOMMODATIONS: AccommodationItem[] = [
     locationDesc: 'गांधी मैदान, देव मेला प्रवेश मार्ग (सूर्य मंदिर से 800 मीटर)',
     facilities: ['निःशुल्क कंबल', '24 घंटे पेयजल', 'मोबाइल चार्जिंग प्वाइंट', 'चिकित्सा शिविर', 'सुरक्षा बल तैनात'],
     inCharge: 'कैंप प्रभारी: श्री आर. के. सिंह (दंडाधिकारी)',
-    phone: '06186223126',
+    phone: '06186224200',
     lat: 24.6565,
-    lng: 84.4362,
+    lng: 84.4285,
   },
   {
     id: 'raja-bagicha-camp',
@@ -69,9 +69,9 @@ const ACCOMMODATIONS: AccommodationItem[] = [
     locationDesc: 'राजा बगीचा परिसर, देव (सूर्य कुंड से 500 मीटर)',
     facilities: ['विशाल शेड', 'पेयजल टैंकर', 'अस्थाई बायो-टॉयलेट', 'प्रकाश व्यवस्था', 'हेल्प डेस्क'],
     inCharge: 'कैंप प्रभारी: मो. इरफान (प्रशासनिक अधिकारी)',
-    phone: '06186223127',
-    lat: 24.6582,
-    lng: 84.4348,
+    phone: '06186224200',
+    lat: 24.6548,
+    lng: 84.4352,
   },
   {
     id: 'deo-high-school-camp',
@@ -85,9 +85,9 @@ const ACCOMMODATIONS: AccommodationItem[] = [
     locationDesc: 'देव-अंबा मुख्य मार्ग, देव',
     facilities: ['पक्के हॉल', 'कंबल व दरी', 'महिला एवं पुरुष पृथक कक्ष', 'शुद्ध पेयजल'],
     inCharge: 'कैंप प्रभारी: श्री संजय कुमार',
-    phone: '06186223128',
-    lat: 24.654,
-    lng: 84.4395,
+    phone: '06186224200',
+    lat: 24.6508,
+    lng: 84.4325,
   },
   {
     id: 'surya-mandir-dharamshala',
@@ -101,9 +101,9 @@ const ACCOMMODATIONS: AccommodationItem[] = [
     locationDesc: 'सूर्य मंदिर उत्तरी द्वार के समीप, देव',
     facilities: ['पक्के कमरे व डोरमेट्री', 'स्वच्छ शौचालय', 'सुरक्षित सामान गृह', 'अन्नक्षेत्र'],
     inCharge: 'प्रबंधक: मंदिर न्यास समिति देव',
-    phone: '06186223129',
-    lat: 24.6598,
-    lng: 84.4332,
+    phone: '06186224200',
+    lat: 24.6546,
+    lng: 84.4368,
   },
   {
     id: 'shanti-kunj-niwas',
@@ -117,9 +117,9 @@ const ACCOMMODATIONS: AccommodationItem[] = [
     locationDesc: 'अस्पताल रोड, देव',
     facilities: ['पारिवारिक कक्ष', 'गर्म पानी व्यवस्था', 'पार्किंग सुविधा', 'चाय-नाश्ता कैंटीन'],
     inCharge: 'व्यवस्थापक: श्री अरुण गुप्ता',
-    phone: '06186223130',
-    lat: 24.6552,
-    lng: 84.4378,
+    phone: '06186224200',
+    lat: 24.6555,
+    lng: 84.4342,
   },
 ];
 
@@ -134,32 +134,25 @@ export const AccommodationScreen: React.FC = () => {
   });
 
   const handleNavigate = (title: string, lat: number, lng: number) => {
-    const matched = DEO_LOCATIONS.find((l) =>
-      typeof l.latitude === 'number' &&
-      typeof l.longitude === 'number' &&
-      Math.abs(l.latitude - lat) < 0.001 &&
-      Math.abs(l.longitude - lng) < 0.001
-    ) || {
-      id: `acc-${Date.now()}`,
+    startNavigation({
+      id: `acc-${lat.toFixed(4)}-${lng.toFixed(4)}`,
       name: title,
       nameEn: title,
       category: 'help' as const,
-      distance: '500 मी',
-      walkingTime: '6 मिनट',
+      distance: 'मार्ग गणना जारी',
+      walkingTime: '—',
       description: title,
       landmark: 'देव मेला क्षेत्र',
       latitude: lat,
       longitude: lng,
       x: 50,
       y: 50,
-    };
-
-    startNavigation(matched);
-    navigate('map');
+    });
+    navigate('navigation-preview');
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-28 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="रैन बसेरा, टेंट सिटी व धर्मशाला" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">

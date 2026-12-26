@@ -5,9 +5,15 @@
 
 import { Router } from 'express';
 import { repository } from '../db/repository';
-import { requireAuth, requireRole } from '../middleware/auth';
+import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { getDatabaseStatus } from '../db/connection';
+import { requirePersistentDatabase } from '../middleware/requirePersistentDatabase';
+import {
+  DEFAULT_FESTIVAL_CONFIG,
+  isValidFestivalConfig,
+  sanitizeFestivalStreamUrl,
+} from '../../config/festivalConfig';
 
 export const adminRouter = Router();
 
@@ -16,7 +22,7 @@ adminRouter.get(
   requireAuth,
   requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN', 'FACILITY_ADMIN', 'HELP_ADMIN'),
   asyncHandler(async (_req, res) => {
-    const [users, volunteers, helpRequests, lostFound, parkings, facilities, announcements] =
+    const [users, volunteers, helpRequests, lostFound, parkings, facilities, announcements, familySummary] =
       await Promise.all([
         repository.getAllUsers(),
         repository.getVolunteers(true),
@@ -25,6 +31,7 @@ adminRouter.get(
         repository.getParkings(),
         repository.getFacilities(),
         repository.getAnnouncements(true),
+        repository.getFamilyGroupSummary(),
       ]);
     return res.json({
       totalUsers: users.length,
@@ -39,15 +46,61 @@ adminRouter.get(
       toilets: facilities.filter((facility) => facility.category === 'TOILET').length,
       waterPoints: facilities.filter((facility) => facility.category === 'WATER').length,
       activeAnnouncements: announcements.length,
+      familyGroupsCount: familySummary.activeGroups,
+      familyMembersCount: familySummary.totalMembers,
       isDemoData: getDatabaseStatus().connectionState !== 'CONNECTED',
       lastUpdated: new Date().toISOString(),
     });
   })
 );
 
-adminRouter.get('/festival-config', (_req, res) => res.status(503).json({
-  error: 'Authoritative festival dates, contact numbers, and ghat coordinates are not configured.',
-}));
+adminRouter.get(
+  '/festival-config',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'),
+  asyncHandler(async (_req, res) => {
+    const stored = await repository.getFestivalConfig();
+    return res.json({
+      config: stored || DEFAULT_FESTIVAL_CONFIG,
+      isDefault: !stored,
+    });
+  })
+);
+
+adminRouter.put(
+  '/festival-config',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'),
+  requirePersistentDatabase,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const candidate = req.body?.config ?? req.body;
+    if (!isValidFestivalConfig(candidate)) {
+      return res.status(400).json({
+        error: 'वैध महोत्सव वर्ष (2025–2050) और चारों दिवसों की सही तिथियाँ आवश्यक हैं।',
+      });
+    }
+    const sanitized = {
+      ...candidate,
+      liveStreamUrl: sanitizeFestivalStreamUrl(String(candidate.liveStreamUrl || '')),
+      controlRoomPhone: String(candidate.controlRoomPhone || '112').trim().slice(0, 32),
+      editionLabelHi: String(candidate.editionLabelHi || `देव छठ महापर्व सेवा ${candidate.year}`).trim().slice(0, 120),
+      editionLabelEn: String(candidate.editionLabelEn || `Deo Chhath Mahaparv Seva ${candidate.year}`).trim().slice(0, 120),
+      verificationNoteHi: String(candidate.verificationNoteHi || '').trim().slice(0, 600),
+      isTimingsVerified: Boolean(candidate.isTimingsVerified),
+    };
+    const saved = await repository.saveFestivalConfig(sanitized, req.user?.id);
+    await repository.logAudit({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'UPDATE_FESTIVAL_CONFIG',
+      entity: 'FestivalConfig',
+      entityId: String(saved.year),
+      newValueSummary: `Year ${saved.year}, verified=${saved.isTimingsVerified}`,
+      ipAddress: req.ip,
+    });
+    return res.json({ success: true, config: saved });
+  })
+);
 
 adminRouter.get(
   '/users',

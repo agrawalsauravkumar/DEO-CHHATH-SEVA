@@ -268,23 +268,27 @@ const MainRouter: React.FC = () => {
         return <PrasadCampsScreen />;
       case 'live-darshan':
         return (
-          <>
-            <div role="status" className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm font-bold text-amber-950">
-              वास्तविक लाइव वीडियो फीड उपलब्ध नहीं है; इस स्क्रीन की तस्वीरें और जानकारी लाइव प्रसारण नहीं हैं।
+          <div className="w-full">
+            <div className="mx-auto max-w-4xl px-4 pt-3.5 sm:px-6">
+              <div role="status" className="rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-bold text-amber-950 shadow-xs">
+                वास्तविक लाइव वीडियो फीड कॉन्फ़िगर न होने पर प्रतीकात्मक झलक दिखाई जाती है; एडमिन पैनल से लाइव लिंक जोड़ा जा सकता है।
+              </div>
             </div>
             <LiveDarshanScreen />
-          </>
+          </div>
         );
       case 'surya-stotra':
         return <SuryaStotraScreen />;
       case 'sankalp':
         return (
-          <>
-            <div role="status" className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm font-bold text-amber-950">
-              संकल्प केवल इसी डिवाइस पर सहेजा जाता है; यह मंदिर में आधिकारिक पंजीकरण या जमा होने की पुष्टि नहीं है।
+          <div className="w-full">
+            <div className="mx-auto max-w-2xl px-4 pt-3.5 sm:px-6">
+              <div role="status" className="rounded-2xl border border-amber-400/70 bg-amber-50 px-4 py-3 text-xs sm:text-sm font-bold text-amber-950 shadow-xs">
+                संकल्प केवल इसी डिवाइस पर सहेजा जाता है; यह मंदिर में आधिकारिक पंजीकरण या जमा होने की पुष्टि नहीं है।
+              </div>
             </div>
             <SankalpScreen />
-          </>
+          </div>
         );
       case 'accommodation':
         return <AccommodationScreen />;

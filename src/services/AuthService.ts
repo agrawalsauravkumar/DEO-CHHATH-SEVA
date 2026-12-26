@@ -29,6 +29,7 @@ interface StoredOtpData {
 class AuthServiceManager {
   private currentUser: AppUserProfile | null = null;
   private expiredSessionOnInit = false;
+  private invalidatedOfflineCodes = new Set<string>();
 
   constructor() {
     this.init();
@@ -78,7 +79,7 @@ class AuthServiceManager {
     if (!Number.isFinite(expiry) || expiry <= Date.now()) {
       return { available: false, reason: 'EXPIRED' };
     }
-    if (user.status !== 'ACTIVE' || (user.authMode !== 'offline' && !user.token)) {
+    if (user.status !== 'ACTIVE' || user.authMode !== 'online' || !user.token) {
       return { available: false, reason: 'INVALID_SESSION' };
     }
     if (user.role !== 'USER') {
@@ -100,6 +101,38 @@ class AuthServiceManager {
     return this.currentUser?.role || 'USER';
   }
 
+  public loginAsLocalGuest(mobileNumber: string):
+    | { success: true; user: AppUserProfile }
+    | { success: false; error: string } {
+    const cleanNumber = mobileNumber.replace(/\D/g, '');
+    if (cleanNumber.length !== 10) {
+      return { success: false, error: 'कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।' };
+    }
+
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
+    const nowIso = new Date().toISOString();
+    const sessionExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
+    const user: AppUserProfile = {
+      id: `offline-guest-${crypto.randomUUID()}`,
+      mobileNumber: cleanNumber,
+      fullName: 'अतिथि (Guest)',
+      preferredLanguage: 'hi',
+      role: 'USER',
+      status: 'ACTIVE',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+      authMode: 'offline',
+      sessionExpiresAt,
+    };
+
+    this.currentUser = user;
+    this.expiredSessionOnInit = false;
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    localStorage.setItem(STORAGE_KEYS.SESSION_EXPIRY, sessionExpiresAt.toString());
+    return { success: true, user };
+  }
+
   /**
    * Request OTP for Mobile Number
    * Step 18 Requirement 1 & 2
@@ -110,35 +143,11 @@ class AuthServiceManager {
       return { success: false, error: 'कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।' };
     }
 
-    const tryOfflineSandbox = () => {
-      const randomValue = new Uint32Array(1);
-      crypto.getRandomValues(randomValue);
-      const simulatedCode = String(100000 + (randomValue[0] % 900000));
-      const now = Date.now();
-      const challenge: OtpChallenge = {
-        mobileNumber: cleanNumber,
-        maskedMobile: `XXXXX-${cleanNumber.slice(5)}`,
-        canResendAt: now + RESEND_COOLDOWN_SECONDS * 1000,
-        expiresAt: now + OTP_EXPIRY_SECONDS * 1000,
-        remainingAttempts: MAX_OTP_ATTEMPTS,
-        isDevelopmentMode: true,
-        isOfflineMode: true,
-        devOtpHint: simulatedCode,
-      };
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_CHALLENGE, JSON.stringify({
-        mobileNumber: cleanNumber,
-        code: simulatedCode,
-        expiresAt: challenge.expiresAt,
-        canResendAt: challenge.canResendAt,
-        attemptsCount: 0,
-        maxAttempts: MAX_OTP_ATTEMPTS,
-        offlineOnly: true,
-      }));
-      return { success: true, challenge };
-    };
-
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return tryOfflineSandbox();
+      return {
+        success: false,
+        error: 'इंटरनेट के बिना SMS OTP नहीं भेजा जा सकता। पहले से सत्यापित खाते से ऑफ़लाइन प्रवेश करें या स्थानीय अतिथि विकल्प चुनें।',
+      };
     }
 
     try {
@@ -183,8 +192,18 @@ class AuthServiceManager {
         offlineOnly: false,
       }));
       return { success: true, challenge };
-    } catch {
-      return tryOfflineSandbox();
+    } catch (error) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return {
+          success: false,
+          error: 'इंटरनेट कनेक्शन उपलब्ध नहीं है; कोई SMS OTP जारी नहीं हुआ। पहले से सत्यापित खाते से ऑफ़लाइन प्रवेश करें या स्थानीय अतिथि विकल्प चुनें।',
+        };
+      }
+      console.error('OTP request failed while the device is online:', error);
+      return {
+        success: false,
+        error: 'OTP सेवा से संपर्क नहीं हो सका। इंटरनेट और API सेटिंग जाँचें; कोई SMS OTP जारी नहीं हुआ।',
+      };
     }
   }
 
@@ -194,7 +213,8 @@ class AuthServiceManager {
    */
   public async verifyOtp(
     mobileNumber: string,
-    enteredOtp: string
+    enteredOtp: string,
+    fallbackChallenge?: OtpChallenge | null
   ): Promise<{ success: boolean; user?: AppUserProfile; error?: string }> {
     const cleanNumber = mobileNumber.replace(/\D/g, '');
     const cleanOtp = enteredOtp.trim();
@@ -204,28 +224,68 @@ class AuthServiceManager {
     }
 
     const rawChallenge = localStorage.getItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
-    if (!rawChallenge) {
-      return { success: false, error: 'कोई सक्रिय OTP सत्र नहीं मिला। कृपया दोबारा OTP भेजें।' };
+    let stored: StoredOtpData | null = null;
+    const hasOfflineScreenChallenge =
+      fallbackChallenge?.isOfflineMode === true &&
+      fallbackChallenge.mobileNumber === cleanNumber &&
+      !!fallbackChallenge.devOtpHint;
+    if (
+      hasOfflineScreenChallenge &&
+      fallbackChallenge.devOtpHint &&
+      this.invalidatedOfflineCodes.has(fallbackChallenge.devOtpHint)
+    ) {
+      return { success: false, error: 'अधिकतम गलत प्रयास हो चुके हैं। नया OTP मंगाएँ।' };
+    }
+    if (hasOfflineScreenChallenge) {
+      if (rawChallenge) {
+        try {
+          const savedChallenge = JSON.parse(rawChallenge) as StoredOtpData;
+          if (
+            savedChallenge.mobileNumber === cleanNumber &&
+            savedChallenge.code === fallbackChallenge.devOtpHint &&
+            savedChallenge.offlineOnly
+          ) {
+            stored = savedChallenge;
+          }
+        } catch {
+          // Use the active screen challenge when browser storage is unavailable or stale.
+        }
+      }
+      stored ||= {
+        mobileNumber: cleanNumber,
+        code: fallbackChallenge.devOtpHint,
+        expiresAt: fallbackChallenge.expiresAt,
+        canResendAt: fallbackChallenge.canResendAt,
+        attemptsCount: 0,
+        maxAttempts: MAX_OTP_ATTEMPTS,
+        offlineOnly: true,
+      };
+    } else if (rawChallenge) {
+      try {
+        stored = JSON.parse(rawChallenge);
+      } catch {
+        return { success: false, error: 'अमान्य सत्र। कृपया दोबारा OTP भेजें।' };
+      }
     }
 
-    let stored: StoredOtpData;
-    try {
-      stored = JSON.parse(rawChallenge);
-    } catch {
-      return { success: false, error: 'अमान्य सत्र। कृपया दोबारा OTP भेजें।' };
-    }
-
-    if (stored.mobileNumber !== cleanNumber) {
+    if (stored && stored.mobileNumber !== cleanNumber) {
       return { success: false, error: 'मोबाइल नंबर मेल नहीं खाता।' };
     }
 
     const now = Date.now();
-    if (now > stored.expiresAt) {
+    if (stored && now > stored.expiresAt) {
+      if (stored.offlineOnly && stored.code) this.invalidatedOfflineCodes.add(stored.code);
       localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
       return { success: false, error: 'OTP की समय सीमा समाप्त (Expired) हो चुकी है। कृपया दोबारा OTP भेजें।' };
     }
 
     const tryOfflineVerify = () => {
+      if (!stored) {
+        return {
+          success: false,
+          error: 'ऑफ़लाइन OTP सत्र उपलब्ध नहीं है। इंटरनेट से जुड़ें या नया OTP मंगाएँ।',
+        };
+      }
       if (!stored.code) {
         return {
           success: false,
@@ -233,10 +293,12 @@ class AuthServiceManager {
         };
       }
       if ((stored.attemptsCount || 0) >= (stored.maxAttempts || MAX_OTP_ATTEMPTS)) {
+        this.invalidatedOfflineCodes.add(stored.code);
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
         return { success: false, error: 'अधिकतम गलत प्रयास हो चुके हैं। नया OTP मंगाएँ।' };
       }
       if (cleanOtp === stored.code) {
+        this.invalidatedOfflineCodes.add(stored.code);
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
         const nowIso = new Date().toISOString();
         const sessionExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
@@ -261,6 +323,7 @@ class AuthServiceManager {
       }
       stored.attemptsCount = (stored.attemptsCount || 0) + 1;
       if (stored.attemptsCount >= (stored.maxAttempts || MAX_OTP_ATTEMPTS)) {
+        this.invalidatedOfflineCodes.add(stored.code);
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
       } else {
         localStorage.setItem(STORAGE_KEYS.ACTIVE_CHALLENGE, JSON.stringify(stored));
@@ -268,7 +331,7 @@ class AuthServiceManager {
       return { success: false, error: 'गलत OTP कोड दर्ज किया गया।' };
     };
 
-    if (stored.offlineOnly) {
+    if (stored?.offlineOnly) {
       return tryOfflineVerify();
     }
 

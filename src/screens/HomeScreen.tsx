@@ -16,7 +16,7 @@ import { ChhathDevotionalPlayer } from '../components/ChhathDevotionalPlayer';
 import { ChhathSafetyBadgeModal } from '../components/ChhathSafetyBadgeModal';
 import { ChhathSolarCompassModal } from '../components/ChhathSolarCompassModal';
 import { ChhathSafetySection } from '../components/ChhathSafetySection';
-import { ChhathVratiFastingTracker } from '../components/ChhathVratiFastingTracker';
+import { QuickVoiceAssistant } from '../components/QuickVoiceAssistant';
 import {
   ArrowRight,
   Bell,
@@ -86,7 +86,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--chhath-cream)] pb-24 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-[100dvh] bg-[var(--chhath-cream)] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <header className="home-brand-header">
         <div className="home-brand-header__top">
           <button
@@ -162,7 +162,7 @@ export const HomeScreen: React.FC = () => {
             <div className="absolute inset-0 bg-gradient-to-t from-[#07172B] via-[#07172B]/40 to-transparent" />
 
             {/* Top Floating Badges */}
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+            <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
               <span className="px-3 py-1 rounded-full bg-[#073B78]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5">
                 <span>🚩</span>
                 <span>{isEnglish ? 'Deoark Dham • Aurangabad (Bihar)' : 'देवार्क धाम • औरंगाबाद (बिहार)'}</span>
@@ -175,7 +175,7 @@ export const HomeScreen: React.FC = () => {
             {/* Bottom Hero Overlay Content */}
             <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
               <h2 className="text-lg sm:text-2xl font-black text-[#FFF8E1] drop-shadow-md leading-tight">
-                {isEnglish ? 'Deo Chhath Mahaparv Seva 2026' : 'देव छठ महापर्व सेवा २०२६'}
+                {isEnglish ? 'Deo Chhath Mahaparv Seva 2027' : 'देव छठ महापर्व सेवा २०२७'}
               </h2>
               <p className="text-[11px] sm:text-xs text-amber-200 font-bold drop-shadow-sm mt-0.5">
                 {isEnglish
@@ -273,19 +273,19 @@ export const HomeScreen: React.FC = () => {
               navigate('live-darshan');
             }
           }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#041E2F] via-[#07476F] to-[#0B5E8E] p-4 text-white shadow-lg border-2 border-amber-400 cursor-pointer active:scale-[0.99] transition-all"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#041E2F] via-[#07476F] to-[#0B5E8E] p-4 sm:p-5 text-white shadow-lg border border-amber-300/70 cursor-pointer active:scale-[0.99] transition-all"
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 border border-amber-300 text-2xl shadow-inner">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 border border-amber-300/70 text-2xl shadow-inner">
                 🏛️
                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
                 </span>
               </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
                     LIVE HD
                   </span>
@@ -293,36 +293,43 @@ export const HomeScreen: React.FC = () => {
                     {isEnglish ? 'Deo Sanctum & Surya Kund' : 'मुख्य गर्भगृह व सूर्य कुंड'}
                   </span>
                 </div>
-                <h3 className="text-base font-black text-white leading-tight">
+                <h3 className="text-base sm:text-lg font-black text-white leading-tight">
                   {isEnglish ? 'Deo Sun Temple Live Darshan' : 'देव सूर्य मंदिर व सूर्य कुंड लाइव दर्शन'}
                 </h3>
-                <p className="text-[11px] text-amber-100/90 font-medium">
+                <p className="text-[11px] sm:text-xs text-amber-100/90 font-medium">
                   {isEnglish ? 'Daily 4-Prahar Maha-Aarti, Bell chime & Virtual Puja' : 'दैनिक चार पहर महाआरती, घंटी-शंख वादन व ई-पूजा'}
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-xl bg-amber-400 px-3 py-2 text-xs font-black text-stone-950 shadow-md">
+            <span className="shrink-0 self-start sm:self-center rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-stone-950 shadow-md">
               {isEnglish ? 'Watch Live ›' : 'दर्शन करें ›'}
             </span>
           </div>
         </div>
 
         {/* Chhath Arghya Timings & Live Sun Countdown */}
-        <ChhathArghyaMuhurat language={language} />
-
-        {/* 36-Hour Nirjala Fasting Tracker with Live Arghya Pipeline */}
-        <ChhathVratiFastingTracker
+        <ChhathArghyaMuhurat
+          language={language}
           onOpenCompass={() => setShowSolarCompassModal(true)}
-          onOpenChecklist={() => setShowChecklistModal(true)}
         />
 
         {/* Unique Spiritual & Pilgrim Companion Action Cards */}
-        <section aria-label="छठ महापर्व विशेष सेवाएँ" className="home-special-tools">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <section aria-label="छठ महापर्व विशेष सेवाएँ" className="home-special-tools space-y-3.5">
+          <div className="flex items-center justify-between px-1">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#FF8C00]">
+                {isEnglish ? 'Devotion & Pilgrim Tools' : 'भक्ति व तीर्थयात्री सुविधाएँ'}
+              </p>
+              <h3 className="text-base sm:text-lg font-black text-[#073B78] leading-tight">
+                {isEnglish ? 'Chhath Special Services' : 'छठ महापर्व विशेष सेवाएँ'}
+              </h3>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
             <button
               type="button"
               onClick={() => navigate('chhath-katha')}
-              className="p-3 bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-transparent border-2 border-amber-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-amber-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-amber-500/12 via-orange-500/8 to-white border border-amber-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-amber-500/25 text-amber-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 📖
@@ -338,7 +345,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('surya-stotra')}
-              className="p-3 bg-gradient-to-br from-amber-500/20 via-yellow-500/15 to-transparent border-2 border-amber-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-amber-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-amber-500/12 via-yellow-500/8 to-white border border-amber-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-amber-500/25 text-amber-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 📜
@@ -354,7 +361,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('sankalp')}
-              className="p-3 bg-gradient-to-br from-orange-500/20 via-amber-500/15 to-transparent border-2 border-orange-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-orange-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-orange-500/12 via-amber-500/8 to-white border border-orange-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-orange-500/25 text-orange-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 🙏
@@ -370,7 +377,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('accommodation')}
-              className="p-3 bg-gradient-to-br from-sky-500/20 via-blue-500/15 to-transparent border-2 border-sky-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-sky-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-sky-500/12 via-blue-500/8 to-white border border-sky-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-sky-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-sky-500/25 text-sky-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 ⛺
@@ -386,7 +393,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('puja-samagri')}
-              className="p-3 bg-gradient-to-br from-indigo-500/20 via-sky-500/15 to-transparent border-2 border-indigo-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-indigo-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-indigo-500/12 via-sky-500/8 to-white border border-indigo-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-indigo-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-indigo-500/25 text-indigo-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 🛒
@@ -402,7 +409,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('prasad-camps')}
-              className="p-3 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-transparent border-2 border-emerald-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-emerald-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-emerald-500/12 via-teal-500/8 to-white border border-emerald-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-emerald-500/25 text-emerald-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 🎋
@@ -418,7 +425,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowChecklistModal(true)}
-              className="p-3 bg-gradient-to-br from-teal-500/20 via-emerald-500/15 to-transparent border-2 border-teal-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-teal-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-teal-500/12 via-emerald-500/8 to-white border border-teal-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-teal-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-teal-500/25 text-teal-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 🧺
@@ -434,7 +441,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowSafetyBadgeModal(true)}
-              className="p-3 bg-gradient-to-br from-rose-500/20 via-red-500/15 to-transparent border-2 border-rose-400/70 rounded-2xl flex flex-col items-center text-center shadow-xs hover:border-rose-500 active:scale-95 transition-all"
+              className="p-4 bg-gradient-to-br from-rose-500/12 via-red-500/8 to-white border border-rose-400/50 rounded-2xl flex flex-col items-center text-center shadow-sm hover:border-rose-500 hover:shadow-md hover:-translate-y-0.5 active:scale-95 transition-all"
             >
               <div className="w-9 h-9 rounded-xl bg-rose-500/25 text-rose-950 flex items-center justify-center text-lg mb-1 shrink-0 font-bold">
                 🛡️
@@ -448,6 +455,9 @@ export const HomeScreen: React.FC = () => {
             </button>
           </div>
         </section>
+
+        {/* Magahi / Bhojpuri / Hindi Voice Assistant for Pilgrims & Seniors */}
+        <QuickVoiceAssistant />
 
         {/* Chhath Vrati Tactile Mode */}
         <ChhathVratiModeSection />

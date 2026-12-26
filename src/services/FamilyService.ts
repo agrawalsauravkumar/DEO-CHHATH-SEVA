@@ -171,7 +171,7 @@ class FamilyServiceManager {
     const newMember: FamilyGroupMember = {
       id: 'mem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       familyGroupId: group.id,
-      userId: 'user_rel_' + Date.now(),
+      userId: 'user_rel_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       name: cleanName,
       role,
       locationSharingEnabled: false,
@@ -200,10 +200,12 @@ class FamilyServiceManager {
     // If joining by code, simulate group join or match existing
     const existingGroup = this.getFamilyGroup();
     let groupToJoin: FamilyGroup;
+    let isSwitchingGroup = false;
 
     if (existingGroup && existingGroup.inviteCode.toUpperCase() === cleanCode) {
       groupToJoin = existingGroup;
     } else {
+      isSwitchingGroup = Boolean(existingGroup);
       // Connect to a new family group with this code
       groupToJoin = {
         id: 'grp_' + cleanCode.replace(/[^A-Z0-9]/g, ''),
@@ -217,7 +219,9 @@ class FamilyServiceManager {
       safeStorage.setItem(STORAGE_KEYS.GROUP, JSON.stringify(groupToJoin));
     }
 
-    const members = this.getFamilyMembers();
+    const members = isSwitchingGroup
+      ? this.getFamilyMembers().filter((m) => m.familyGroupId === groupToJoin.id)
+      : this.getFamilyMembers();
     const alreadyMember = members.some((m) => m.userId === this.getCurrentUserId());
 
     if (!alreadyMember) {
@@ -309,12 +313,20 @@ class FamilyServiceManager {
     const members = this.getFamilyMembers();
     const myIndex = members.findIndex((m) => m.userId === this.getCurrentUserId());
 
+    const hasValidCoords =
+      typeof lat === 'number' &&
+      Number.isFinite(lat) &&
+      typeof lng === 'number' &&
+      Number.isFinite(lng) &&
+      lat !== 0 &&
+      lng !== 0;
+
     if (myIndex !== -1) {
       members[myIndex] = {
         ...members[myIndex],
         locationSharingEnabled: true,
-        lastLatitude: lat || 24.6548,
-        lastLongitude: lng || 84.4362,
+        lastLatitude: hasValidCoords ? lat : members[myIndex].lastLatitude,
+        lastLongitude: hasValidCoords ? lng : members[myIndex].lastLongitude,
         lastLocationUpdatedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
         sharingExpiresAt: expiresAt.toISOString(),
       };
@@ -326,8 +338,8 @@ class FamilyServiceManager {
         name: this.getCurrentUserName(),
         role: 'MEMBER',
         locationSharingEnabled: true,
-        lastLatitude: lat || 24.6548,
-        lastLongitude: lng || 84.4362,
+        lastLatitude: hasValidCoords ? lat : undefined,
+        lastLongitude: hasValidCoords ? lng : undefined,
         lastLocationUpdatedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
         sharingExpiresAt: expiresAt.toISOString(),
         joinedAt: now.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),

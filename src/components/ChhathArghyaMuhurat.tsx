@@ -4,103 +4,68 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Compass, Clock, Sun, Moon, Sparkles, ChevronRight, Info, BookOpen } from 'lucide-react';
+import { Compass, Clock, Sparkles, ChevronRight, BookOpen, Calendar, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { FestivalConfig, DEFAULT_FESTIVAL_CONFIG } from '../config/festivalConfig';
+import { FestivalConfigService } from '../services/FestivalConfigService';
 
-interface ChhathDayInfo {
-  dayNumber: number;
-  nameHi: string;
-  nameEn: string;
-  tagline: string;
-  dateStr: string;
-  arghyaTime?: string;
-  arghyaType?: 'SANDHYA' | 'USHA';
-  targetTimestamp: number;
-  direction: 'WEST' | 'EAST' | 'NONE';
-  description: string;
-}
-
-export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language = 'hi' }) => {
+export const ChhathArghyaMuhurat: React.FC<{
+  language?: string;
+  onOpenCompass?: () => void;
+}> = ({ language = 'hi', onOpenCompass }) => {
   const { navigate } = useApp();
   const [showMantra, setShowMantra] = useState<boolean>(false);
+  const [festivalConfig, setFestivalConfig] = useState<FestivalConfig>(
+    () => FestivalConfigService.getConfig() || DEFAULT_FESTIVAL_CONFIG
+  );
   const isEnglish = language === 'en';
 
-  // Chhath Mahaparv 2026 Official Festival Schedule (Deo, Aurangabad, Bihar)
-  const festivalDays: ChhathDayInfo[] = [
-    {
-      dayNumber: 1,
-      nameHi: 'नहाय-खाय (Nahay-Khay)',
-      nameEn: 'Nahay-Khay (Sacred Cleansing)',
-      tagline: 'पवित्र स्नान एवं कद्दू-भात का सात्विक प्रसाद',
-      dateStr: 'कार्तिक शुक्ल चतुर्थी',
-      targetTimestamp: new Date('2026-11-14T12:00:00+05:30').getTime(),
-      direction: 'NONE',
-      description: 'सरोवरों में पवित्र स्नान के उपरांत शुद्ध अरवा चावल, चना दाल एवं कद्दू (लौकी) का प्रसाद ग्रहण किया जाता है।',
-    },
-    {
-      dayNumber: 2,
-      nameHi: 'खरना / लोहंडा (Kharna)',
-      nameEn: 'Kharna (36-Hour Nirjala Vrata Begins)',
-      tagline: 'सायंकाल रसियाव-रोटी का पावन प्रसाद ग्रहण',
-      dateStr: 'कार्तिक शुक्ल पंचमी',
-      arghyaTime: '05:45 PM',
-      targetTimestamp: new Date('2026-11-15T17:45:00+05:30').getTime(),
-      direction: 'WEST',
-      description: 'दिनभर निर्जला उपवास के बाद सांध्यकाल गुड़ की खीर (रसियाव) और रोटी का नैवेद्य अर्पित कर प्रसाद ग्रहण किया जाता है।',
-    },
-    {
-      dayNumber: 3,
-      nameHi: 'सांध्य अर्घ्य (पहला अर्घ्य)',
-      nameEn: 'Sandhya Arghya (Sunset Offering)',
-      tagline: 'अस्ताचलगामी भगवान भास्कर को पहला अर्घ्य',
-      dateStr: 'कार्तिक शुक्ल षष्ठी',
-      arghyaTime: '05:14 PM',
-      arghyaType: 'SANDHYA',
-      targetTimestamp: new Date('2026-11-16T17:14:00+05:30').getTime(),
-      direction: 'WEST',
-      description: 'सूर्य कुंड व रुद्र कुंड के पवित्र जल में खड़े होकर डूबते हुए सूर्य देव को सूप-दउरा से अर्घ्य अर्पण।',
-    },
-    {
-      dayNumber: 4,
-      nameHi: 'उषा अर्घ्य व पारण (दूसरा अर्घ्य)',
-      nameEn: 'Usha Arghya & Paran (Sunrise Offering)',
-      tagline: 'उदीयमान भुवन भास्कर को प्रातःकालीन अर्घ्य',
-      dateStr: 'कार्तिक शुक्ल सप्तमी',
-      arghyaTime: '06:08 AM',
-      arghyaType: 'USHA',
-      targetTimestamp: new Date('2026-11-17T06:08:00+05:30').getTime(),
-      direction: 'EAST',
-      description: 'प्रातःकाल लालिमा बिखरते सूर्य देव को कच्चा दूध और गंगाजल से अर्घ्य देकर 36 घंटे के महाव्रत का पारण।',
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    FestivalConfigService.fetchPublicConfig()
+      .then((cfg) => {
+        if (active) setFestivalConfig(cfg);
+      })
+      .catch(() => {
+        // Keep cached/default 2027 config
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
+  const festivalDays = festivalConfig.days;
   const [activeDayIndex, setActiveDayIndex] = useState<number>(2); // Default to Sandhya Arghya
-  const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number }>({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  const currentDay = festivalDays[activeDayIndex] || festivalDays[0];
+  const targetTimestamp = Date.parse(currentDay.isoTimestamp);
 
-  const currentDay = festivalDays[activeDayIndex];
+  const [countdown, setCountdown] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    isPast: boolean;
+  }>({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false });
 
   useEffect(() => {
     const updateCountdown = () => {
       const now = Date.now();
-      let diff = currentDay.targetTimestamp - now;
-      if (diff <= 0) {
-        // If passed, simulate relative daytime countdown for display
-        diff = Math.abs(diff) % (24 * 3600 * 1000);
+      const diff = targetTimestamp - now;
+      if (!Number.isFinite(diff) || diff <= 0) {
+        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
+        return;
       }
-      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-      setTimeLeft({ hours, minutes, seconds });
+      setCountdown({ days, hours, minutes, seconds, isPast: false });
     };
 
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
-  }, [activeDayIndex, currentDay.targetTimestamp]);
+  }, [targetTimestamp]);
 
   return (
     <section aria-label="छठ अर्घ्य मुहूर्त व समय" className="font-['Noto_Sans_Devanagari','Inter',sans-serif]">
@@ -116,13 +81,24 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
               ☀️
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-black tracking-widest uppercase bg-[#FF8C42]/30 text-[#FFD54F] border border-[#FFD54F]/40 px-2 py-0.5 rounded-full">
-                  देव पंचांग • खगोलीय मुहूर्त
+                  देव पंचांग • छठ {festivalConfig.year}
+                </span>
+                <span
+                  className={`text-[9px] font-black px-2 py-0.5 rounded-full border ${
+                    festivalConfig.isTimingsVerified
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
+                      : 'bg-amber-500/20 text-amber-200 border-amber-300/40'
+                  }`}
+                >
+                  {festivalConfig.isTimingsVerified ? '✓ सत्यापित समय' : 'अनुमानित पंचांग'}
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-black text-white leading-tight mt-0.5">
-                {isEnglish ? 'Deo Surya Arghya Timings' : 'भगवान भास्कर अर्घ्य मुहूर्त — देव'}
+                {isEnglish
+                  ? `Deo Surya Arghya Timings ${festivalConfig.year}`
+                  : `भगवान भास्कर अर्घ्य मुहूर्त — देव (${festivalConfig.year})`}
               </h3>
             </div>
           </div>
@@ -150,7 +126,7 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
               >
                 <span className="text-[10px] block opacity-85">दिन {d.dayNumber}</span>
                 <span className="text-xs truncate block font-black leading-tight">
-                  {idx === 0 ? 'नहाय-खाय' : idx === 1 ? 'खरना' : idx === 2 ? 'सांध्य अर्घ्य' : 'उषा अर्घ्य'}
+                  {d.shortLabelHi}
                 </span>
               </button>
             );
@@ -159,38 +135,45 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
 
         {/* Selected Day Info Card */}
         <div className="relative z-10 mt-3.5 bg-black/30 backdrop-blur-md rounded-2xl p-3.5 border border-white/15">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <span className="text-[11px] font-black text-[#FFD54F]">{currentDay.dateStr}</span>
+              <span className="text-[11px] font-black text-[#FFD54F] inline-flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {currentDay.dateLabelHi} • {currentDay.tithiHi}
+              </span>
               <h4 className="text-base font-black text-white">{currentDay.nameHi}</h4>
-              <p className="text-xs text-amber-100/90 font-medium">{currentDay.tagline}</p>
+              <p className="text-xs text-amber-100/90 font-medium">{currentDay.taglineHi}</p>
             </div>
 
             {currentDay.arghyaTime && (
               <div className="text-right bg-[#FF8C42]/20 border border-[#FF8C42]/50 px-3 py-1.5 rounded-xl shrink-0">
-                <span className="text-[10px] font-bold text-amber-200 block">अर्घ्य का सही समय</span>
+                <span className="text-[10px] font-bold text-amber-200 block">
+                  {festivalConfig.isTimingsVerified ? 'अर्घ्य का समय' : 'अनुमानित समय'}
+                </span>
                 <span className="text-lg font-black text-[#FFD54F]">{currentDay.arghyaTime}</span>
               </div>
             )}
           </div>
 
-          {/* Countdown & Direction Tip */}
-          <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-white/10">
-            {/* Countdown */}
+          {/* Honest Countdown & Direction Tip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-white/10">
             <div className="flex items-center gap-2 bg-white/5 rounded-xl p-2 border border-white/10">
               <Clock className="w-4 h-4 text-[#FFD54F] shrink-0" />
               <div>
-                <span className="text-[10px] text-stone-300 block font-semibold">अर्घ्य समय शेष</span>
+                <span className="text-[10px] text-stone-300 block font-semibold">
+                  {countdown.isPast ? 'तिथि स्थिति' : 'महोत्सव में शेष समय'}
+                </span>
                 <span className="text-xs font-black text-white font-mono">
-                  {String(timeLeft.hours).padStart(2, '0')}घं : {String(timeLeft.minutes).padStart(2, '0')}मि : {String(timeLeft.seconds).padStart(2, '0')}से
+                  {countdown.isPast
+                    ? 'यह दिवस संपन्न हो चुका है'
+                    : `${countdown.days} दिन : ${String(countdown.hours).padStart(2, '0')}घं : ${String(countdown.minutes).padStart(2, '0')}मि : ${String(countdown.seconds).padStart(2, '0')}से`}
                 </span>
               </div>
             </div>
 
-            {/* Direction Indicator */}
             <div className="flex items-center gap-2 bg-white/5 rounded-xl p-2 border border-white/10">
               <Compass className="w-4 h-4 text-[#FF8C42] shrink-0" />
-              <div>
+              <div className="min-w-0 flex-1">
                 <span className="text-[10px] text-stone-300 block font-semibold">अर्घ्य अर्पण दिशा</span>
                 <span className="text-xs font-black text-[#FFD54F]">
                   {currentDay.direction === 'WEST'
@@ -200,12 +183,28 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
                     : 'सूर्य कुंड परिक्रमा'}
                 </span>
               </div>
+              {onOpenCompass && (
+                <button
+                  type="button"
+                  onClick={onOpenCompass}
+                  className="shrink-0 rounded-lg bg-[#FFD54F]/20 hover:bg-[#FFD54F]/30 border border-[#FFD54F]/50 px-2 py-1 text-[10px] font-black text-[#FFD54F]"
+                >
+                  कम्पास
+                </button>
+              )}
             </div>
           </div>
 
           <p className="text-[11px] text-stone-300 leading-snug mt-2.5">
-            {currentDay.description}
+            {currentDay.descriptionHi}
           </p>
+
+          {!festivalConfig.isTimingsVerified && festivalConfig.verificationNoteHi && (
+            <div className="mt-2.5 p-2 rounded-xl bg-amber-500/15 border border-amber-300/30 text-[10px] text-amber-100 flex items-start gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+              <span>{festivalConfig.verificationNoteHi}</span>
+            </div>
+          )}
 
           {/* Arghya Vedic Mantra Quick Expander */}
           <div className="mt-3 pt-2.5 border-t border-white/10 space-y-2">
@@ -235,7 +234,6 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
               </div>
             )}
 
-            {/* Quick Action to Full Katha & Bhakti Screen */}
             <button
               type="button"
               onClick={() => navigate('chhath-katha')}
@@ -253,4 +251,3 @@ export const ChhathArghyaMuhurat: React.FC<{ language?: string }> = ({ language 
     </section>
   );
 };
-

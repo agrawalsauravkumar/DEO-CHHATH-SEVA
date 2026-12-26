@@ -28,6 +28,8 @@ export const EmergencyScreen: React.FC = () => {
   const [callModalContact, setCallModalContact] = useState<ContactToCall | null>(null);
   const [locationSharedNotice, setLocationSharedNotice] = useState<string | null>(null);
   const [showSafetyBadgeModal, setShowSafetyBadgeModal] = useState<boolean>(false);
+  const [smsNumber, setSmsNumber] = useState<string>('');
+  const [smsType, setSmsType] = useState<'HELP' | 'MEDICAL' | 'POLICE' | 'LOST'>('HELP');
 
   useEffect(() => {
     return () => {
@@ -128,7 +130,7 @@ export const EmergencyScreen: React.FC = () => {
       `समय: ${new Date().toLocaleTimeString('hi-IN')}\n` +
       `(NEXTGEN DEVBHOOMI FOUNDATION)`
     );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   // Share current GPS location card
@@ -187,8 +189,31 @@ export const EmergencyScreen: React.FC = () => {
     }
   };
 
+  // Offline SMS Fallback (works without mobile data/internet)
+  const buildOfflineSmsBody = () => {
+    const keywordMap = {
+      HELP: 'HELP DEO — मुझे देव छठ मेले में तत्काल सहायता चाहिए।',
+      MEDICAL: 'MEDICAL HELP DEO — मुझे चिकित्सा/एम्बुलेंस सहायता चाहिए।',
+      POLICE: 'POLICE HELP DEO — कृपया तुरंत सुरक्षा सहायता भेजें।',
+      LOST: 'LOST PERSON DEO — परिजन/बच्चा बिछड़ गया है, कृपया संपर्क करें।',
+    };
+    const locLine = deviceLocation
+      ? `GPS: ${deviceLocation.latitude.toFixed(5)}, ${deviceLocation.longitude.toFixed(5)}`
+      : 'GPS उपलब्ध नहीं (स्थान: देव छठ मेला)';
+    return `${keywordMap[smsType]} ${locLine} समय: ${new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}`;
+  };
+
+  const handleOpenOfflineSms = () => {
+    const body = encodeURIComponent(buildOfflineSmsBody());
+    const cleanNum = smsNumber.replace(/\D/g, '');
+    const href = cleanNum ? `sms:${cleanNum}?body=${body}` : `sms:?body=${body}`;
+    window.location.href = href;
+    setLocationSharedNotice('फ़ोन का SMS ऐप खोला जा रहा है। बिना इंटरनेट के भी यह संदेश भेजा जा सकता है।');
+    setTimeout(() => setLocationSharedNotice(null), 4000);
+  };
+
   return (
-    <div className="min-h-screen bg-stone-950 text-white pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif] select-none">
+    <div className="min-h-screen bg-stone-950 text-white pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif] select-none">
       <TopBar title="🚨 आपातकालीन सहायता" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-5">
@@ -301,6 +326,69 @@ export const EmergencyScreen: React.FC = () => {
           </div>
         </div>
 
+        {/* Offline SMS Fallback (No-Internet Emergency Messaging) */}
+        <div className="bg-stone-900 border border-amber-500/40 rounded-3xl p-4 space-y-3 shadow-lg">
+          <div className="space-y-0.5 border-b border-stone-800 pb-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-full inline-block">
+              बिना इंटरनेट सुविधा (Offline SMS Fallback)
+            </span>
+            <h3 className="text-sm font-black text-white pt-1">
+              नेट न चलने पर भी SMS से स्थान व मदद संदेश भेजें
+            </h3>
+            <p className="text-[11px] text-stone-400">
+              मेले में मोबाइल डेटा धीमा या बंद होने पर अपने परिजन या सहायता नंबर पर सामान्य SMS भेजें।
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-black">
+            {[
+              { id: 'HELP' as const, label: '🆘 HELP DEO' },
+              { id: 'MEDICAL' as const, label: '🚑 मेडिकल' },
+              { id: 'POLICE' as const, label: '👮 पुलिस' },
+              { id: 'LOST' as const, label: '🔎 खोया परिजन' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSmsType(opt.id)}
+                className={`py-2 px-2 rounded-xl border transition-all ${
+                  smsType === opt.id
+                    ? 'bg-amber-400 text-stone-950 border-amber-300'
+                    : 'bg-stone-950 text-stone-300 border-stone-700 hover:bg-stone-800'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="tel"
+            inputMode="tel"
+            value={smsNumber}
+            onChange={(e) => setSmsNumber(e.target.value)}
+            placeholder="परिजन या सहायता मोबाइल नंबर (वैकल्पिक — खाली छोड़ने पर संपर्क चुनें)"
+            className="w-full px-3 py-2.5 rounded-xl bg-stone-950 border border-stone-700 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+
+          <div className="bg-stone-950 border border-stone-800 rounded-xl p-2.5 text-[11px] text-stone-300 font-mono leading-relaxed">
+            {buildOfflineSmsBody()}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOpenOfflineSms}
+            className="w-full min-h-[48px] bg-amber-400 hover:bg-amber-300 active:scale-95 text-stone-950 font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-md transition-all"
+          >
+            <span>✉️</span>
+            <span>SMS ऐप खोलकर अभी भेजें</span>
+          </button>
+
+          <p className="text-[10px] text-stone-400">
+            नोट: यह बटन आपके फ़ोन का सामान्य SMS ऐप खोलता है; मोबाइल नेटवर्क सिग्नल उपलब्ध होना आवश्यक है और सामान्य SMS शुल्क लागू हो सकता है।
+          </p>
+        </div>
+
         {/* On-Demand Vrati & Senior Citizen Assistance Dispatch (Feature 7) */}
         <div className="bg-gradient-to-r from-amber-950 via-orange-950 to-stone-900 border border-[#FFB52E]/40 rounded-3xl p-4 shadow-lg space-y-3">
           <div className="flex items-center gap-2">
@@ -332,7 +420,7 @@ export const EmergencyScreen: React.FC = () => {
             <button
               onClick={() => handleInitiateCall({
                 title: '💧 स्वयंसेवक जल-सेवा सहायता',
-                number: '06186-222100',
+                number: '06186-224200',
                 desc: 'पारण पूर्व पवित्र जल, ओआरएस एवं प्राथमिक सहायता दल',
               })}
               className="p-3 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 rounded-2xl text-left transition-all active:scale-95"

@@ -124,7 +124,7 @@ export const ShuttleScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="शटल सेवा" showBack />
       <DataFreshnessNotice />
 
@@ -347,6 +347,60 @@ export const ShuttleScreen: React.FC = () => {
         {/* ======================================================== */}
         {activeTab === 'ROUTES' && (
           <div className="space-y-3">
+            {/* Mela Special Regional Corridor & Fare Advisory */}
+            <div className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400 shadow-md space-y-3">
+              <div className="space-y-0.5 border-b border-white/15 pb-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                  मेला स्पेशल परिवहन मार्गदर्शिका
+                </span>
+                <h3 className="text-base font-black text-white">
+                  AUBR रेलवे स्टेशन ↔ औरंगाबाद ↔ देव कॉरिडोर
+                </h3>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🚆 AUBR स्टेशन ↔ औरंगाबाद ↔ देव</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      दूरी: लगभग 22–24 किमी • मुख्य बस/ऑटो/मेला स्पेशल वाहन मार्ग
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~45–60 मिनट
+                  </span>
+                </div>
+
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🚌 औरंगाबाद बस स्टैंड ↔ देव मोड़ / पार्किंग</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      दूरी: लगभग 12–14 किमी • छठ मेला अवधि में नियमित बस व ऑटो उपलब्ध
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~25–35 मिनट
+                  </span>
+                </div>
+
+                <div className="bg-white/10 border border-white/15 rounded-2xl p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-amber-200">🛺 पार्किंग P1/P2/P3 ↔ सूर्य मंदिर व घाट</p>
+                    <p className="text-[11px] text-sky-100 mt-0.5">
+                      छठ व्रतियों, बुजुर्गों व दिव्यांगों हेतु स्थानीय शटल / ई-रिक्शा लिंक मार्ग
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-black bg-emerald-400 text-stone-950 px-2 py-0.5 rounded-full shrink-0">
+                    ~5–10 मिनट
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[10px] text-amber-100/90 leading-snug">
+                नोट: लाइव वाहन लोकेशन, सटीक समय और निर्धारित मेला किराया प्रत्येक वर्ष जिला प्रशासन द्वारा तय किया जाता है। यात्रा से पहले स्थानीय स्टैंड या सहायता केंद्र से पुष्टि करें।
+              </p>
+            </div>
+
             {shuttleRoutes.map((route) => (
               <div
                 key={route.id}

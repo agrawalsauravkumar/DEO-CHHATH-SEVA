@@ -174,7 +174,7 @@ const DEFAULT_ANNOUNCEMENTS: OfficialAnnouncement[] = [
   {
     id: 'ann-008',
     title: 'मेला खोया-पाया व नियंत्रण कक्ष का मुख्य हेल्पलाइन नंबर जारी',
-    shortDescription: 'किसी भी परिजन के बिछड़ने या आपात स्थिति में 06186-222100 या 112 पर तुरंत संपर्क करें।',
+    shortDescription: 'किसी भी परिजन के बिछड़ने या आपात स्थिति में 06186-224200 या 112 पर तुरंत संपर्क करें।',
     details: 'खोया-पाया बूथ सूर्य मंदिर मुख्य गेट एवं सूर्य कुंड घाट पर 24 घंटे लाउडस्पीकर प्रसारण व लाइव फोटो मैचिंग के साथ संचालित हैं।',
     category: 'HELP',
     priority: 'IMPORTANT',
@@ -411,6 +411,26 @@ class AnnouncementServiceManager {
   }
 
   // Admin / Simulator capabilities for verification testing (Req 13)
+  public async createRouteAlert(input: {
+    title: string;
+    type: RouteAlert['type'];
+    roadName: string;
+    reason: string;
+    affectedArea?: string;
+    alternativeRouteAdvice?: string;
+    latitude?: number;
+    longitude?: number;
+    startTime?: string;
+    endTime?: string;
+  }): Promise<RouteAlert> {
+    const res = await apiRequest<{ success: boolean; alert: RouteAlert }>('/api/announcements/route-alerts', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }, true);
+    await this.syncAnnouncements(true);
+    return res.alert;
+  }
+
   public async toggleRouteAlert(alertId: string, active: boolean): Promise<void> {
     await apiRequest(`/api/announcements/route-alerts/${encodeURIComponent(alertId)}`, {
       method: 'PATCH',

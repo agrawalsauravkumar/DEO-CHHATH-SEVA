@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
 import { VolunteerService } from '../services/VolunteerService';
+import { VolunteerIdCard } from '../components/VolunteerIdCard';
 import { Volunteer } from '../types';
 import {
   HeartHandshake,
@@ -43,7 +44,7 @@ export const VolunteerScreen: React.FC = () => {
   const isPending = profile?.verificationStatus === 'PENDING';
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-stone-50 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title="NextGen सेवा दल (स्वयंसेवक)" showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-5">
@@ -250,6 +251,9 @@ export const VolunteerScreen: React.FC = () => {
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
+
+            {/* Digital Volunteer Duty Pass */}
+            <VolunteerIdCard volunteer={profile} />
           </div>
         )}
 

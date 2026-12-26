@@ -32,6 +32,7 @@ export const LoginScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState<number>(0);
+  const offlineAccessStatus = !isOnline ? AuthService.getOfflineAccessStatus() : null;
 
   // Resend cooldown timer
   useEffect(() => {
@@ -108,7 +109,7 @@ export const LoginScreen: React.FC = () => {
     setIsLoading(true);
     try {
       const cleanNum = mobileNumber.replace(/\D/g, '');
-      const res = await AuthService.verifyOtp(cleanNum, otpValue);
+      const res = await AuthService.verifyOtp(cleanNum, otpValue, challenge);
       if (res.success && res.user) {
         setCurrentUser(res.user);
         const isOfflineSession = res.user.authMode === 'offline';
@@ -130,6 +131,24 @@ export const LoginScreen: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleLocalGuestLogin = () => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    const result = AuthService.loginAsLocalGuest(mobileNumber);
+    if (!result.success) {
+      setErrorMessage(result.error);
+      return;
+    }
+
+    setCurrentUser(result.user);
+    setSuccessMessage(
+      isEnglish
+        ? 'Guest access is active on this device only. This mobile number is unverified; server and admin services are unavailable.'
+        : 'अतिथि प्रवेश केवल इस डिवाइस पर चालू है। मोबाइल नंबर सत्यापित नहीं है; server और admin सेवाएँ उपलब्ध नहीं हैं।'
+    );
+    window.setTimeout(() => navigate('home'), 500);
   };
 
   const handleResendOtp = async () => {
@@ -278,6 +297,20 @@ export const LoginScreen: React.FC = () => {
               </button>
             </form>
 
+            <button
+              type="button"
+              onClick={handleLocalGuestLogin}
+              disabled={isLoading || mobileNumber.replace(/\D/g, '').length !== 10}
+              className="w-full rounded-2xl border-2 border-[#075985]/30 bg-white px-4 py-3 text-sm font-black text-[#075985] transition-colors hover:bg-[#075985]/5 disabled:opacity-50"
+            >
+              {isEnglish ? 'Continue as local guest (no OTP)' : 'बिना OTP स्थानीय अतिथि के रूप में आगे बढ़ें'}
+            </button>
+            <p className="text-center text-[11px] leading-relaxed text-stone-600">
+              {isEnglish
+                ? 'Guest access stays on this device. Your number is not verified and cannot access server or admin services.'
+                : 'अतिथि प्रवेश इसी डिवाइस तक सीमित है। नंबर सत्यापित नहीं होगा और server/admin सेवाओं में उपयोग नहीं होगा।'}
+            </p>
+
             <p className="flex items-center justify-center gap-2 border-t border-stone-100 pt-3 text-center text-xs font-semibold text-stone-600">
               <Shield className="h-4 w-4 shrink-0 text-[#2E7D32]" />
               {isEnglish
@@ -414,9 +447,16 @@ export const LoginScreen: React.FC = () => {
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-stone-700">
                   {isEnglish
-                    ? 'Enter your mobile number and select Send OTP to generate a local code shown on this screen. It creates a local-only standard-user session; it does not verify phone ownership or grant server/admin access.'
-                    : 'मोबाइल नंबर दर्ज करके OTP भेजें चुनें; स्थानीय कोड इसी स्क्रीन पर दिखेगा। इससे केवल इसी डिवाइस पर सामान्य-यूज़र सत्र बनेगा—फोन नंबर या सर्वर/प्रशासक पहुँच सत्यापित नहीं होगी।'}
+                    ? 'Previously verified standard users can continue with their saved session. No SMS or new OTP can be issued without internet; otherwise use local guest access.'
+                    : 'पहले से OTP-सत्यापित सामान्य उपयोगकर्ता अपने सहेजे सत्र से आगे बढ़ सकते हैं। इंटरनेट के बिना SMS या नया OTP जारी नहीं होगा; अन्यथा स्थानीय अतिथि प्रवेश चुनें।'}
                 </p>
+                {offlineAccessStatus?.available && (
+                  <p className="mt-2 text-[11px] leading-relaxed text-stone-600">
+                    {isEnglish
+                      ? `Last online verification: ${new Date(offlineAccessStatus.user.lastLoginAt).toLocaleString('en-IN')}. Offline session expires: ${new Date(offlineAccessStatus.user.sessionExpiresAt || 0).toLocaleString('en-IN')}.`
+                      : `अंतिम ऑनलाइन सत्यापन: ${new Date(offlineAccessStatus.user.lastLoginAt).toLocaleString('hi-IN')}। ऑफ़लाइन सत्र समाप्ति: ${new Date(offlineAccessStatus.user.sessionExpiresAt || 0).toLocaleString('hi-IN')}।`}
+                  </p>
+                )}
               </div>
             </div>
             <button

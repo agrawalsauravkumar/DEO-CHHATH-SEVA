@@ -671,6 +671,8 @@ export interface AdminDashboardStats {
   toilets: number;
   waterPoints: number;
   activeAnnouncements: number;
+  familyGroupsCount?: number;
+  familyMembersCount?: number;
   isDemoData: boolean;
   lastUpdated: string;
 }
