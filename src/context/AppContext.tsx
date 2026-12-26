@@ -749,6 +749,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.setAttribute('data-font-size', fontSize);
   }, [seniorMode, fontSize]);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = 'ltr';
+    document.title =
+      language === 'en'
+        ? 'DEO CHHATH SEVA 2027 | Deo Surya Mandir & Chhath Service | NEXTGEN DEVBHOOMI FOUNDATION'
+        : 'DEO CHHATH SEVA 2027 | देव सूर्य मंदिर और छठ सेवा | NEXTGEN DEVBHOOMI FOUNDATION';
+  }, [language]);
+
   return (
     <AppContext.Provider
       value={{

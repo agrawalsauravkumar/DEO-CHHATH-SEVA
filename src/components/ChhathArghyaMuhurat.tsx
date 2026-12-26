@@ -67,8 +67,30 @@ export const ChhathArghyaMuhurat: React.FC<{
     return () => clearInterval(interval);
   }, [targetTimestamp]);
 
+  const shortLabelEn: Record<string, string> = {
+    'nahay-khay': 'Nahay-Khay',
+    kharna: 'Kharna',
+    'sandhya-arghya': 'Sandhya Arghya',
+    'usha-arghya': 'Usha Arghya',
+  };
+  const dateLabelEn: Record<string, string> = {
+    'nahay-khay': `2 Nov ${festivalConfig.year}`,
+    kharna: `3 Nov ${festivalConfig.year}`,
+    'sandhya-arghya': `4 Nov ${festivalConfig.year}`,
+    'usha-arghya': `5 Nov ${festivalConfig.year}`,
+  };
+  const descEn: Record<string, string> = {
+    'nahay-khay': 'Sacred bathing followed by satvik prasad of rice, chana dal, and bottle gourd.',
+    kharna: 'After a day-long fast, jaggery kheer (rasiyaw) and roti are offered, starting the 36-hour nirjala fast.',
+    'sandhya-arghya': 'First Arghya offered to the setting Sun God while standing in the holy waters of Surya Kund and Rudra Kund.',
+    'usha-arghya': 'Morning Arghya offered to the rising Sun God with raw milk and holy water to conclude the 36-hour fast.',
+  };
+
   return (
-    <section aria-label="छठ अर्घ्य मुहूर्त व समय" className="font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <section
+      aria-label={isEnglish ? 'Chhath Arghya Timings' : 'छठ अर्घ्य मुहूर्त व समय'}
+      className="relative"
+    >
       <div className="bg-gradient-to-br from-[#0B5E8E] via-[#084265] to-[#041E2F] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#FFD54F]/60 shadow-xl relative overflow-hidden">
         {/* Divine Sunrise Aura Backdrop */}
         <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#FF8C42]/25 blur-3xl" />
@@ -83,7 +105,9 @@ export const ChhathArghyaMuhurat: React.FC<{
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-black tracking-widest uppercase bg-[#FF8C42]/30 text-[#FFD54F] border border-[#FFD54F]/40 px-2 py-0.5 rounded-full">
-                  देव पंचांग • छठ {festivalConfig.year}
+                  {isEnglish
+                    ? `Deo Panchang • Chhath ${festivalConfig.year}`
+                    : `देव पंचांग • छठ ${festivalConfig.year}`}
                 </span>
                 <span
                   className={`text-[9px] font-black px-2 py-0.5 rounded-full border ${
@@ -92,7 +116,9 @@ export const ChhathArghyaMuhurat: React.FC<{
                       : 'bg-amber-500/20 text-amber-200 border-amber-300/40'
                   }`}
                 >
-                  {festivalConfig.isTimingsVerified ? '✓ सत्यापित समय' : 'अनुमानित पंचांग'}
+                  {festivalConfig.isTimingsVerified
+                    ? isEnglish ? '✓ Verified' : '✓ सत्यापित समय'
+                    : isEnglish ? 'Estimated Panchang' : 'अनुमानित पंचांग'}
                 </span>
               </div>
               <h3 className="text-base sm:text-lg font-black text-white leading-tight mt-0.5">
@@ -104,7 +130,9 @@ export const ChhathArghyaMuhurat: React.FC<{
           </div>
 
           <div className="text-right shrink-0">
-            <span className="text-[11px] font-black text-amber-200 block">देव सूर्य मंदिर</span>
+            <span className="text-[11px] font-black text-amber-200 block">
+              {isEnglish ? 'Deo Sun Temple' : 'देव सूर्य मंदिर'}
+            </span>
             <span className="text-[10px] text-stone-300">24.65°N • 84.43°E</span>
           </div>
         </div>
@@ -124,9 +152,11 @@ export const ChhathArghyaMuhurat: React.FC<{
                     : 'bg-white/10 hover:bg-white/15 text-stone-200 font-bold'
                 }`}
               >
-                <span className="text-[10px] block opacity-85">दिन {d.dayNumber}</span>
+                <span className="text-[10px] block opacity-85">
+                  {isEnglish ? `Day ${d.dayNumber}` : `दिन ${d.dayNumber}`}
+                </span>
                 <span className="text-xs truncate block font-black leading-tight">
-                  {d.shortLabelHi}
+                  {isEnglish ? shortLabelEn[d.key] || d.shortLabelHi : d.shortLabelHi}
                 </span>
               </button>
             );
@@ -139,16 +169,24 @@ export const ChhathArghyaMuhurat: React.FC<{
             <div>
               <span className="text-[11px] font-black text-[#FFD54F] inline-flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
-                {currentDay.dateLabelHi} • {currentDay.tithiHi}
+                {isEnglish
+                  ? dateLabelEn[currentDay.key] || currentDay.dateLabelHi
+                  : `${currentDay.dateLabelHi} • ${currentDay.tithiHi}`}
               </span>
-              <h4 className="text-base font-black text-white">{currentDay.nameHi}</h4>
-              <p className="text-xs text-amber-100/90 font-medium">{currentDay.taglineHi}</p>
+              <h4 className="text-base font-black text-white">
+                {isEnglish ? currentDay.nameEn : currentDay.nameHi}
+              </h4>
+              {!isEnglish && (
+                <p className="text-xs text-amber-100/90 font-medium">{currentDay.taglineHi}</p>
+              )}
             </div>
 
             {currentDay.arghyaTime && (
               <div className="text-right bg-[#FF8C42]/20 border border-[#FF8C42]/50 px-3 py-1.5 rounded-xl shrink-0">
                 <span className="text-[10px] font-bold text-amber-200 block">
-                  {festivalConfig.isTimingsVerified ? 'अर्घ्य का समय' : 'अनुमानित समय'}
+                  {festivalConfig.isTimingsVerified
+                    ? isEnglish ? 'Arghya Time' : 'अर्घ्य का समय'
+                    : isEnglish ? 'Estimated Time' : 'अनुमानित समय'}
                 </span>
                 <span className="text-lg font-black text-[#FFD54F]">{currentDay.arghyaTime}</span>
               </div>
@@ -161,12 +199,16 @@ export const ChhathArghyaMuhurat: React.FC<{
               <Clock className="w-4 h-4 text-[#FFD54F] shrink-0" />
               <div>
                 <span className="text-[10px] text-stone-300 block font-semibold">
-                  {countdown.isPast ? 'तिथि स्थिति' : 'महोत्सव में शेष समय'}
+                  {countdown.isPast
+                    ? isEnglish ? 'Status' : 'तिथि स्थिति'
+                    : isEnglish ? 'Time Remaining' : 'महोत्सव में शेष समय'}
                 </span>
                 <span className="text-xs font-black text-white font-mono">
                   {countdown.isPast
-                    ? 'यह दिवस संपन्न हो चुका है'
-                    : `${countdown.days} दिन : ${String(countdown.hours).padStart(2, '0')}घं : ${String(countdown.minutes).padStart(2, '0')}मि : ${String(countdown.seconds).padStart(2, '0')}से`}
+                    ? isEnglish ? 'This day has concluded' : 'यह दिवस संपन्न हो चुका है'
+                    : isEnglish
+                      ? `${countdown.days}d : ${String(countdown.hours).padStart(2, '0')}h : ${String(countdown.minutes).padStart(2, '0')}m : ${String(countdown.seconds).padStart(2, '0')}s`
+                      : `${countdown.days} दिन : ${String(countdown.hours).padStart(2, '0')}घं : ${String(countdown.minutes).padStart(2, '0')}मि : ${String(countdown.seconds).padStart(2, '0')}से`}
                 </span>
               </div>
             </div>
@@ -174,13 +216,15 @@ export const ChhathArghyaMuhurat: React.FC<{
             <div className="flex items-center gap-2 bg-white/5 rounded-xl p-2 border border-white/10">
               <Compass className="w-4 h-4 text-[#FF8C42] shrink-0" />
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] text-stone-300 block font-semibold">अर्घ्य अर्पण दिशा</span>
+                <span className="text-[10px] text-stone-300 block font-semibold">
+                  {isEnglish ? 'Arghya Direction' : 'अर्घ्य अर्पण दिशा'}
+                </span>
                 <span className="text-xs font-black text-[#FFD54F]">
                   {currentDay.direction === 'WEST'
-                    ? 'पश्चिम (West) — अस्ताचल'
+                    ? isEnglish ? 'West — Setting Sun' : 'पश्चिम — अस्ताचल सूर्य'
                     : currentDay.direction === 'EAST'
-                    ? 'पूर्व (East) — उदीयमान'
-                    : 'सूर्य कुंड परिक्रमा'}
+                    ? isEnglish ? 'East — Rising Sun' : 'पूर्व — उदीयमान सूर्य'
+                    : isEnglish ? 'Surya Kund Parikrama' : 'सूर्य कुंड परिक्रमा'}
                 </span>
               </div>
               {onOpenCompass && (
@@ -189,20 +233,24 @@ export const ChhathArghyaMuhurat: React.FC<{
                   onClick={onOpenCompass}
                   className="shrink-0 rounded-lg bg-[#FFD54F]/20 hover:bg-[#FFD54F]/30 border border-[#FFD54F]/50 px-2 py-1 text-[10px] font-black text-[#FFD54F]"
                 >
-                  कम्पास
+                  {isEnglish ? 'Compass' : 'कम्पास'}
                 </button>
               )}
             </div>
           </div>
 
           <p className="text-[11px] text-stone-300 leading-snug mt-2.5">
-            {currentDay.descriptionHi}
+            {isEnglish ? descEn[currentDay.key] || currentDay.descriptionHi : currentDay.descriptionHi}
           </p>
 
           {!festivalConfig.isTimingsVerified && festivalConfig.verificationNoteHi && (
             <div className="mt-2.5 p-2 rounded-xl bg-amber-500/15 border border-amber-300/30 text-[10px] text-amber-100 flex items-start gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
-              <span>{festivalConfig.verificationNoteHi}</span>
+              <span>
+                {isEnglish
+                  ? `Estimated Panchang dates (2–5 Nov ${festivalConfig.year}). Exact timings will be updated once officially confirmed.`
+                  : festivalConfig.verificationNoteHi}
+              </span>
             </div>
           )}
 
@@ -215,10 +263,12 @@ export const ChhathArghyaMuhurat: React.FC<{
             >
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-[#FF8C42]" />
-                <span>अर्घ्य अर्पण मन्त्र (Vedic Arghya Mantra)</span>
+                <span>{isEnglish ? 'Vedic Arghya Mantra' : 'अर्घ्य अर्पण मन्त्र'}</span>
               </span>
               <span className="text-[10px] text-stone-300 underline">
-                {showMantra ? 'छुपाएं ▲' : 'देखें ▼'}
+                {showMantra
+                  ? isEnglish ? 'Hide ▲' : 'छुपाएं ▲'
+                  : isEnglish ? 'View ▼' : 'देखें ▼'}
               </span>
             </button>
 
@@ -229,7 +279,9 @@ export const ChhathArghyaMuhurat: React.FC<{
                   अनुकम्पय मां भक्त्या गृहाणार्घ्यं दिवाकर॥
                 </p>
                 <p className="text-[10px] text-stone-200 text-center">
-                  (दोनों हाथों में सूप-पात्र लेकर सूर्य देव की ओर मुख करके धारा प्रवाहित करें)
+                  {isEnglish
+                    ? '(Offer water facing the Sun while holding the sacred soop with both hands)'
+                    : '(दोनों हाथों में सूप-पात्र लेकर सूर्य देव की ओर मुख करके धारा प्रवाहित करें)'}
                 </p>
               </div>
             )}
@@ -241,7 +293,11 @@ export const ChhathArghyaMuhurat: React.FC<{
             >
               <span className="flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-[#FFD54F]" />
-                <span>संपूर्ण छठ व्रत कथा, गीत व सूर्य चालीसा</span>
+                <span>
+                  {isEnglish
+                    ? 'Full Chhath Katha, Songs & Surya Chalisa'
+                    : 'संपूर्ण छठ व्रत कथा, गीत व सूर्य चालीसा'}
+                </span>
               </span>
               <ChevronRight className="w-4 h-4 text-[#FFD54F]" />
             </button>

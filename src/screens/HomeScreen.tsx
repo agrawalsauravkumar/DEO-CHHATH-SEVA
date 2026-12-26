@@ -121,7 +121,7 @@ export const HomeScreen: React.FC = () => {
           <LanguageSwitcher compact />
         </div>
         <div className="home-brand-header__status">
-          <OnlineOfflineBadge isOnline={isOnline} />
+          <OnlineOfflineBadge isOnline={isOnline} language={language} />
           <button
             type="button"
             onClick={() => {
@@ -133,16 +133,22 @@ export const HomeScreen: React.FC = () => {
             }}
             className="home-brand-header__location cursor-pointer hover:opacity-90 active:scale-95 transition-all"
             aria-live="polite"
-            title={!deviceLocation ? (isEnglish ? 'Click to enable GPS' : 'GPS चालू करने हेतु टैप करें') : (isEnglish ? 'View map' : 'नक्शा देखें')}
+            title={!deviceLocation ? (isEnglish ? 'Click to enable GPS' : 'जीपीएस चालू करने हेतु टैप करें') : (isEnglish ? 'View map' : 'नक्शा देखें')}
           >
             <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" />
             {deviceLocation
               ? locationStatus === 'low-accuracy'
-                ? `अनुमानित GPS • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+                ? isEnglish
+                  ? `Approx. GPS • ±${Math.round(deviceLocation.accuracy)} m`
+                  : `अनुमानित जीपीएस • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
                 : locationStatus === 'success'
-                  ? `GPS • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
-                  : `अंतिम GPS स्थान • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
-              : isEnglish ? 'GPS location off • Tap to enable' : 'GPS स्थान बंद • चालू करें'}
+                  ? isEnglish
+                    ? `GPS • ±${Math.round(deviceLocation.accuracy)} m`
+                    : `जीपीएस • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+                  : isEnglish
+                    ? `Last GPS • ±${Math.round(deviceLocation.accuracy)} m`
+                    : `अंतिम जीपीएस स्थान • सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`
+              : isEnglish ? 'GPS location off • Tap to enable' : 'जीपीएस स्थान बंद • चालू करें'}
           </button>
         </div>
       </header>
@@ -215,8 +221,8 @@ export const HomeScreen: React.FC = () => {
                 className="p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-400/60 text-amber-200 text-center transition-all flex flex-col items-center gap-0.5"
               >
                 <span className="text-base">🚩</span>
-                <span className="text-[11px] font-black leading-tight">सूर्य मंदिर</span>
-                <span className="text-[9px] text-amber-300/80 font-bold">100 फ़ीट शिखर</span>
+                <span className="text-[11px] font-black leading-tight">{isEnglish ? 'Sun Temple' : 'सूर्य मंदिर'}</span>
+                <span className="text-[9px] text-amber-300/80 font-bold">{isEnglish ? '100 ft Spire' : '100 फ़ीट शिखर'}</span>
               </button>
 
               <button
@@ -225,8 +231,8 @@ export const HomeScreen: React.FC = () => {
                 className="p-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:scale-95 border border-sky-400/60 text-sky-200 text-center transition-all flex flex-col items-center gap-0.5"
               >
                 <span className="text-base">🌊</span>
-                <span className="text-[11px] font-black leading-tight">सूर्य कुंड</span>
-                <span className="text-[9px] text-sky-300/80 font-bold">अर्घ्य सरोवर</span>
+                <span className="text-[11px] font-black leading-tight">{isEnglish ? 'Surya Kund' : 'सूर्य कुंड'}</span>
+                <span className="text-[9px] text-sky-300/80 font-bold">{isEnglish ? 'Arghya Pond' : 'अर्घ्य सरोवर'}</span>
               </button>
 
               <button
@@ -235,8 +241,8 @@ export const HomeScreen: React.FC = () => {
                 className="p-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-400/60 text-emerald-200 text-center transition-all flex flex-col items-center gap-0.5"
               >
                 <span className="text-base">🎋</span>
-                <span className="text-[11px] font-black leading-tight">सेवा शिविर</span>
-                <span className="text-[9px] text-emerald-300/80 font-bold">सूप, दूध व दउरा</span>
+                <span className="text-[11px] font-black leading-tight">{isEnglish ? 'Seva Camps' : 'सेवा शिविर'}</span>
+                <span className="text-[9px] text-emerald-300/80 font-bold">{isEnglish ? 'Free Prasad' : 'सूप, दूध व दउरा'}</span>
               </button>
             </div>
           </div>
@@ -287,7 +293,7 @@ export const HomeScreen: React.FC = () => {
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                    LIVE HD
+                    {isEnglish ? 'LIVE HD' : 'लाइव दर्शन'}
                   </span>
                   <span className="text-[11px] font-bold text-amber-300">
                     {isEnglish ? 'Deo Sanctum & Surya Kund' : 'मुख्य गर्भगृह व सूर्य कुंड'}
@@ -447,7 +453,7 @@ export const HomeScreen: React.FC = () => {
                 🛡️
               </div>
               <span className="text-xs font-black text-stone-900 leading-tight">
-                {isEnglish ? 'Safety ID Badge' : 'सुरक्षा QR कार्ड'}
+                {isEnglish ? 'Safety ID Badge' : 'सुरक्षा पहचान कार्ड'}
               </span>
               <span className="text-[10px] text-stone-600 font-semibold mt-0.5">
                 {isEnglish ? 'Child & Senior' : 'बच्चे व बुजुर्ग'}

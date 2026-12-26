@@ -31,6 +31,7 @@ import {
   Sun,
   Flame,
 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import {
   AudioCacheService,
   ChhathSongTrack,
@@ -51,6 +52,8 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
   currentTrackIndex = 0,
   onSelectTrack,
 }) => {
+  const { language } = useApp();
+  const isEnglish = language === 'en';
   const [playlist, setPlaylist] = useState<ChhathSongTrack[]>(() => ChhathSongsService.getAllSongs());
   const [activeTrackIndex, setActiveTrackIndex] = useState<number>(currentTrackIndex);
   const [activeTab, setActiveTab] = useState<'NOW_PLAYING' | 'PLAYLIST' | 'OFFLINE' | 'LYRICS'>('NOW_PLAYING');
@@ -510,7 +513,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
           }`}
         >
           <Music className="w-3.5 h-3.5" />
-          <span>अब बज रहा है</span>
+          <span>{isEnglish ? 'Now Playing' : 'अब बज रहा है'}</span>
         </button>
 
         <button
@@ -522,7 +525,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>गीत सूची ({playlist.length})</span>
+          <span>{isEnglish ? `Playlist (${playlist.length})` : `गीत सूची (${playlist.length})`}</span>
         </button>
 
         <button
@@ -534,7 +537,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
           }`}
         >
           <HardDrive className="w-3.5 h-3.5" />
-          <span>ऑफ़लाइन गीत ({cachedSongIds.size})</span>
+          <span>{isEnglish ? `Offline (${cachedSongIds.size})` : `ऑफ़लाइन गीत (${cachedSongIds.size})`}</span>
         </button>
 
         <button
@@ -546,7 +549,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
-          <span>सम्पूर्ण बोल (Lyrics)</span>
+          <span>{isEnglish ? 'Full Lyrics' : 'सम्पूर्ण बोल'}</span>
         </button>
       </div>
 
@@ -811,10 +814,10 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <h4 className="text-sm font-bold text-amber-300 flex items-center gap-2">
                   <Flame className="w-4 h-4 text-amber-400" />
-                  <span>लाइव सिंक गीत के बोल (Synchronized Lyrics)</span>
+                  <span>{isEnglish ? 'Live Synced Lyrics' : 'लाइव सिंक गीत के बोल'}</span>
                 </h4>
                 <span className="text-[11px] text-slate-400 italic">
-                  (किसी भी पंक्ति पर क्लिक करके वहां से सुनें)
+                  {isEnglish ? '(Tap any line to jump)' : '(किसी भी पंक्ति पर क्लिक करके वहां से सुनें)'}
                 </span>
               </div>
 

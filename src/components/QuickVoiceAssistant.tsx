@@ -18,12 +18,23 @@ const QUICK_PROMPTS = [
 ];
 
 export const QuickVoiceAssistant: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, language } = useApp();
+  const isEnglish = language === 'en';
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [targetScreen, setTargetScreen] = useState<ScreenId | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const prompts = isEnglish
+    ? [
+        { label: 'Route to Surya Kund', query: 'surya kund' },
+        { label: 'Where is medical camp?', query: 'doctor' },
+        { label: 'Tent city & shelter', query: 'tent city' },
+        { label: 'Puja item rates', query: 'puja samagri' },
+        { label: 'Live darshan', query: 'live darshan' },
+      ]
+    : QUICK_PROMPTS;
 
   const handleQuery = (text: string) => {
     setTranscript(text);
@@ -32,10 +43,10 @@ export const QuickVoiceAssistant: React.FC = () => {
     setResultMsg(feedback.message);
     if (feedback.recognized && feedback.screen) {
       setTargetScreen(feedback.screen as ScreenId);
-      VoiceService.speak(feedback.message, true);
+      VoiceService.speak(feedback.message, !isEnglish);
     } else {
       setTargetScreen(null);
-      VoiceService.speak(feedback.message, true);
+      VoiceService.speak(feedback.message, !isEnglish);
     }
   };
 
@@ -51,7 +62,11 @@ export const QuickVoiceAssistant: React.FC = () => {
     setTargetScreen(null);
 
     if (!VoiceService.isVoiceRecognitionSupported()) {
-      setErrorMsg('आपके ब्राउज़र/डिवाइस में माइक वॉयस सर्च उपलब्ध नहीं है। नीचे दिए गए बटन टैप करके तुरंत सहायता लें।');
+      setErrorMsg(
+        isEnglish
+          ? 'Voice search is not supported in this browser. Use the quick buttons below for instant help.'
+          : 'आपके ब्राउज़र/डिवाइस में माइक वॉयस सर्च उपलब्ध नहीं है। नीचे दिए गए बटन टैप करके तुरंत सहायता लें।'
+      );
       return;
     }
 
@@ -77,27 +92,37 @@ export const QuickVoiceAssistant: React.FC = () => {
 
   return (
     <section
-      aria-label="बोलकर पूछें — मगही, भोजपुरी व हिन्दी सहायक"
+      aria-label={
+        isEnglish
+          ? 'Voice Assistant — Hindi, Bhojpuri, Magahi & English'
+          : 'बोलकर पूछें — मगही, भोजपुरी व हिन्दी सहायक'
+      }
       className="bg-gradient-to-br from-[#0B5E8E] via-[#07476F] to-[#04283F] text-white rounded-3xl p-4 sm:p-5 border-2 border-amber-400/80 shadow-md space-y-3"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-400/15 border border-amber-300/40 px-2 py-0.5 rounded-full">
             <Sparkles className="w-3 h-3" />
-            मगही • भोजपुरी • हिन्दी सहायता
+            {isEnglish ? 'Magahi • Bhojpuri • Hindi • English' : 'मगही • भोजपुरी • हिन्दी सहायता'}
           </span>
           <h3 className="text-base sm:text-lg font-black text-white leading-tight">
-            बोलकर पूछें (Voice Assistant)
+            {isEnglish ? 'Ask by Voice' : 'बोलकर पूछें'}
           </h3>
           <p className="text-[11px] text-amber-100/90 font-medium">
-            वरिष्ठ नागरिकों व माताओं के लिए — माइक दबाकर बोलें: “सूरज कुंड कन्ने हौ?” या “डॉक्टर कहवां बा?”
+            {isEnglish
+              ? 'Designed for seniors and pilgrims — tap the mic and ask for Surya Kund, medical camp, or parking.'
+              : 'वरिष्ठ नागरिकों व माताओं के लिए — माइक दबाकर बोलें: “सूरज कुंड कन्ने हौ?” या “डॉक्टर कहवां बा?”'}
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleToggleMic}
-          aria-label={isListening ? 'सुनना बंद करें' : 'बोलकर खोजने के लिए माइक दबाएं'}
+          aria-label={
+            isListening
+              ? isEnglish ? 'Stop listening' : 'सुनना बंद करें'
+              : isEnglish ? 'Tap mic to ask by voice' : 'बोलकर खोजने के लिए माइक दबाएं'
+          }
           className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 border-2 transition-all active:scale-95 shadow-lg ${
             isListening
               ? 'bg-red-600 border-white text-white animate-pulse'
@@ -105,13 +130,15 @@ export const QuickVoiceAssistant: React.FC = () => {
           }`}
         >
           {isListening ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
-          <span className="text-[9px] font-black mt-0.5">{isListening ? 'सुन रहे...' : 'बोलें'}</span>
+          <span className="text-[9px] font-black mt-0.5">
+            {isListening ? (isEnglish ? 'Listening' : 'सुन रहे...') : (isEnglish ? 'Speak' : 'बोलें')}
+          </span>
         </button>
       </div>
 
       {/* Quick one-tap chips */}
       <div className="flex flex-wrap gap-1.5">
-        {QUICK_PROMPTS.map((item) => (
+        {prompts.map((item) => (
           <button
             key={item.label}
             type="button"
@@ -133,7 +160,8 @@ export const QuickVoiceAssistant: React.FC = () => {
         <div className="bg-white text-stone-900 rounded-2xl p-3 space-y-2 shadow-inner">
           {transcript && (
             <p className="text-xs font-bold text-stone-500">
-              आपने पूछा: <span className="text-stone-900 font-black">“{transcript}”</span>
+              {isEnglish ? 'You asked: ' : 'आपने पूछा: '}
+              <span className="text-stone-900 font-black">“{transcript}”</span>
             </p>
           )}
           {resultMsg && (
@@ -148,7 +176,7 @@ export const QuickVoiceAssistant: React.FC = () => {
               onClick={() => navigate(targetScreen)}
               className="w-full py-2 px-3 rounded-xl bg-[#0B5E8E] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
-              <span>संबंधित सेवा अभी खोलें</span>
+              <span>{isEnglish ? 'Open matching service now' : 'संबंधित सेवा अभी खोलें'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
