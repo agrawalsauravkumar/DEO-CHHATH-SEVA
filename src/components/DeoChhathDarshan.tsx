@@ -36,7 +36,7 @@ export const DeoChhathDarshan: React.FC = () => {
   const galleryItems = [
     {
       id: 'temple',
-      src: '/images/chhath/deo-surya-mandir-golden-hour.jpg',
+      src: '/images/chhath/deo-surya-mandir-golden.jpg',
       title: isEnglish ? 'Deo Surya Mandir' : 'देव सूर्य मंदिर',
       badge: isEnglish ? '🚩 Ancient Stone Temple' : '🚩 प्राचीन पाषाण मंदिर',
       pills: isEnglish

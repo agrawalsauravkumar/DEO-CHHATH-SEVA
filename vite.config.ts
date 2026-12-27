@@ -59,7 +59,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          cacheId: 'deo-chhath-seva-v6',
+          cacheId: 'deo-chhath-seva-v7',
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -73,7 +73,7 @@ export default defineConfig(() => {
               urlPattern: ({ request }) => request.mode === 'navigate',
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'deo-chhath-seva-v6-pages',
+                cacheName: 'deo-chhath-seva-v7-pages',
                 networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 50,
@@ -85,7 +85,7 @@ export default defineConfig(() => {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'deo-chhath-seva-v6-google-fonts',
+                cacheName: 'deo-chhath-seva-v7-google-fonts',
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -99,7 +99,7 @@ export default defineConfig(() => {
               urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'deo-chhath-seva-v6-gstatic-fonts',
+                cacheName: 'deo-chhath-seva-v7-gstatic-fonts',
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,

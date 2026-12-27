@@ -23,7 +23,7 @@ interface GalleryItem {
 const GALLERY_ITEMS: readonly GalleryItem[] = [
   {
     id: 'deo-sun-temple-golden',
-    src: '/images/chhath/deo-surya-mandir-golden-hour.jpg',
+    src: '/images/chhath/deo-surya-mandir-golden.jpg',
     titleHi: 'देव सूर्य मंदिर — सुनहरी संध्या झलक',
     titleEn: 'Deo Surya Mandir — Golden Hour View',
     captionHi: 'असली देव सूर्य मंदिर की मूल तस्वीर (CC BY-SA 4.0) से तैयार साफ़ सुनहरी संध्या झलक।',
@@ -113,7 +113,7 @@ const GALLERY_ITEMS: readonly GalleryItem[] = [
   },
   {
     id: 'chhath-kosi-bharai',
-    src: '/images/chhath/chhath-kosi-bharai.jpg',
+    src: '/images/chhath/chhath-kosi-puja.jpg',
     titleHi: 'कोसी भराई — आंगन में भक्ति',
     titleEn: 'Kosi Bharai — Family Devotion',
     captionHi: 'पांच हरे गन्नों के मंडप तले हाथी कोसी, अरिपन और मंगल छठ गीतों के साथ रात्रि आराधना।',

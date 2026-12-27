@@ -311,7 +311,7 @@ export const AboutScreen: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative overflow-hidden rounded-3xl border-2 border-[#FFD54F] shadow-md">
               <img
-                src="/images/chhath/deo-surya-mandir-golden-hour.jpg"
+                src="/images/chhath/deo-surya-mandir-golden.jpg"
                 alt="देव सूर्य मंदिर, औरंगाबाद, बिहार (वर्तमान)"
                 loading="lazy"
                 onError={(e) => {

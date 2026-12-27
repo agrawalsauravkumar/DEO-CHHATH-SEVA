@@ -56,7 +56,7 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    src: '/images/chhath/deo-surya-mandir-golden-hour.jpg',
+    src: '/images/chhath/deo-surya-mandir-golden.jpg',
     altHi: 'देव सूर्य मंदिर — स्वर्णिम प्रातः दर्शन (मूल मंदिर छायाचित्र का संवर्धित दृश्य)',
     altEn: 'Deo Surya Mandir — Golden-hour view (enhanced from authentic temple photograph)',
     badgeHi: 'देवार्क धाम • औरंगाबाद (बिहार)',
@@ -152,7 +152,7 @@ const HERO_SLIDES: HeroSlide[] = [
     objectPosition: 'object-center',
   },
   {
-    src: '/images/chhath/chhath-kosi-bharai.jpg',
+    src: '/images/chhath/chhath-kosi-puja.jpg',
     altHi: 'छठ रात्रि कोसी भराई अनुष्ठान — पांच गन्ने, हाथी कोसी, अरिपन व दीये',
     altEn: 'Traditional Chhath Puja Kosi Bharai night ritual with sugarcane canopy and clay elephant lamp',
     badgeHi: 'कोसी भराई • रात्रि आराधना',
