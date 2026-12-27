@@ -16,7 +16,7 @@ export const DeoChhathSevaLogo: React.FC<Props> = ({
   <img
     src={size <= 80
       ? '/branding/deo-chhath-seva-icon-192.png'
-      : '/branding/deo-chhath-seva-logo.png'}
+      : '/branding/deo-chhath-seva-logo-opt.jpg'}
     alt={alt}
     width={size}
     height={size}

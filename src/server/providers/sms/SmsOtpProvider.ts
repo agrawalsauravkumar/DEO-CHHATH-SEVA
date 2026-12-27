@@ -15,12 +15,15 @@ export class SmsOtpProvider implements OtpProvider {
   private templateId?: string;
 
   constructor() {
-    this.providerId = process.env.SMS_PROVIDER || 'FAST2SMS';
+    this.providerId = (process.env.SMS_PROVIDER || 'FAST2SMS').trim().toUpperCase();
     this.name = `Production SMS Provider (${this.providerId})`;
-    this.apiUrl = process.env.SMS_API_URL;
-    this.apiKey = process.env.SMS_API_KEY;
-    this.senderId = process.env.SMS_SENDER_ID || 'DEOSEV';
-    this.templateId = process.env.SMS_TEMPLATE_ID;
+    this.apiKey = process.env.SMS_API_KEY?.trim();
+    this.apiUrl = process.env.SMS_API_URL?.trim();
+    if (!this.apiUrl && this.providerId === 'FAST2SMS' && this.apiKey && !this.apiKey.includes('placeholder')) {
+      this.apiUrl = 'https://www.fast2sms.com/dev/bulkV2';
+    }
+    this.senderId = process.env.SMS_SENDER_ID?.trim() || 'DEOSEV';
+    this.templateId = process.env.SMS_TEMPLATE_ID?.trim();
   }
 
   isConfigured(): boolean {
@@ -54,16 +57,23 @@ export class SmsOtpProvider implements OtpProvider {
     }
 
     const masked = `XXXXX-${mobileNumber.slice(5)}`;
+    const isFast2Sms =
+      this.providerId === 'FAST2SMS' || this.apiUrl!.toLowerCase().includes('fast2sms.com');
 
     try {
-      // Standard SMS Gateway dispatch
-      const payload = {
-        sender: this.senderId,
-        template_id: this.templateId,
-        numbers: mobileNumber,
-        otp: code,
-        message: `DEO CHHATH SEVA: आपका सत्यापन कोड ${code} है। 5 मिनट में समाप्त होगा। NEXTGEN DEVBHOOMI FOUNDATION`,
-      };
+      const payload = isFast2Sms
+        ? {
+            route: 'otp',
+            variables_values: code,
+            numbers: mobileNumber,
+          }
+        : {
+            sender: this.senderId,
+            template_id: this.templateId,
+            numbers: mobileNumber,
+            otp: code,
+            message: `DEO CHHATH SEVA: आपका सत्यापन कोड ${code} है। 5 मिनट में समाप्त होगा। NEXTGEN DEVBHOOMI FOUNDATION`,
+          };
 
       const response = await fetch(this.apiUrl!, {
         method: 'POST',
@@ -76,6 +86,14 @@ export class SmsOtpProvider implements OtpProvider {
 
       if (!response.ok) {
         throw new Error(`SMS Provider HTTP Error: ${response.status}`);
+      }
+
+      if (isFast2Sms) {
+        const result = (await response.json().catch(() => null)) as { return?: boolean; message?: string | string[] } | null;
+        if (result && result.return === false) {
+          const msg = Array.isArray(result.message) ? result.message.join(', ') : result.message;
+          throw new Error(msg || 'Fast2SMS rejected the OTP request');
+        }
       }
 
       // Production mode: NEVER return OTP in API response

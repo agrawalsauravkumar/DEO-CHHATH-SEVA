@@ -20,6 +20,21 @@ import { randomUUID } from 'node:crypto';
 export const authRouter = Router();
 const adminLoginLimiter = new LoginAttemptLimiter();
 
+const getGoogleClientId = (): string => (process.env.GOOGLE_CLIENT_ID || '').trim();
+
+// 0. Public Auth Provider Capabilities (non-secret status only)
+authRouter.get('/providers', (_req, res) => {
+  const diagnostic = otpService.getDiagnostic();
+  const googleClientId = getGoogleClientId();
+  return res.json({
+    otpSmsConfigured: diagnostic.status === 'CONFIGURED' && diagnostic.isLive,
+    smsProvider: diagnostic.providerId,
+    devOtpEnabled: otpService.isDevelopmentMode(),
+    googleEnabled: Boolean(googleClientId && !googleClientId.includes('placeholder')),
+    googleClientId: googleClientId && !googleClientId.includes('placeholder') ? googleClientId : '',
+  });
+});
+
 // 1. Password Login (Administrative & Officials)
 authRouter.post('/login', async (req, res) => {
   const clientKey = req.ip || req.socket.remoteAddress || 'unknown';
@@ -133,8 +148,9 @@ authRouter.post('/otp/send', async (req, res) => {
         ? 429
         : 503;
     return res.status(status).json({
+      code: otpResult.code || 'UNAVAILABLE',
       error: otpResult.code === 'UNAVAILABLE'
-        ? 'OTP सेवा अभी उपलब्ध नहीं है। कृपया बाद में पुनः प्रयास करें।'
+        ? 'OTP सेवा अभी उपलब्ध नहीं है। कृपया Google खाते से लॉगिन करें या स्थानीय अतिथि विकल्प चुनें।'
         : otpResult.error,
     });
   }
@@ -229,6 +245,150 @@ authRouter.post('/otp/verify', async (req, res) => {
       id: user.id,
       phone: user.phone,
       fullName: user.fullName,
+      role: user.role,
+      status: user.status,
+      lastLoginAt: user.lastLoginAt,
+      token,
+    },
+    token,
+  });
+});
+
+// 3b. Google Account Sign-In (Real Google ID Token Verification)
+authRouter.post('/google', async (req, res) => {
+  const googleClientId = getGoogleClientId();
+  if (!googleClientId || googleClientId.includes('placeholder')) {
+    return res.status(503).json({
+      code: 'GOOGLE_NOT_CONFIGURED',
+      error: 'Google लॉगिन अभी कॉन्फ़िगर नहीं है। कृपया सर्वर में GOOGLE_CLIENT_ID जोड़ें।',
+    });
+  }
+
+  const { credential } = req.body ?? {};
+  if (typeof credential !== 'string' || !credential.trim() || credential.length > 8192) {
+    return res.status(400).json({ error: 'वैध Google प्रमाण-पत्र (ID token) आवश्यक है।' });
+  }
+
+  if (getDatabaseStatus().connectionState !== 'CONNECTED') {
+    return res.status(503).json({
+      error: 'डेटाबेस सेवा अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।',
+    });
+  }
+
+  try {
+    assertAuthConfiguration();
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
+  }
+
+  let tokenInfo: {
+    aud?: string;
+    iss?: string;
+    exp?: string;
+    email?: string;
+    email_verified?: string | boolean;
+    name?: string;
+    picture?: string;
+  };
+  try {
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential.trim())}`,
+      { method: 'GET' }
+    );
+    if (!verifyRes.ok) {
+      return res.status(401).json({ error: 'Google खाता सत्यापित नहीं हो सका। कृपया पुनः प्रयास करें।' });
+    }
+    tokenInfo = (await verifyRes.json()) as typeof tokenInfo;
+  } catch {
+    return res.status(502).json({ error: 'Google सत्यापन सेवा से संपर्क नहीं हो सका।' });
+  }
+
+  const validIssuers = new Set(['https://accounts.google.com', 'accounts.google.com']);
+  const isVerifiedEmail =
+    tokenInfo.email_verified === true || tokenInfo.email_verified === 'true';
+  const expMs = Number(tokenInfo.exp || 0) * 1000;
+  const email = typeof tokenInfo.email === 'string' ? tokenInfo.email.trim().toLowerCase() : '';
+
+  if (
+    tokenInfo.aud !== googleClientId ||
+    !validIssuers.has(tokenInfo.iss || '') ||
+    !Number.isFinite(expMs) ||
+    expMs <= Date.now() ||
+    !isVerifiedEmail ||
+    !email
+  ) {
+    return res.status(401).json({ error: 'Google टोकन अमान्य या असत्यापित ईमेल है।' });
+  }
+
+  let user = await repository.findUserByPhoneOrUsername(email);
+  if (user && !['USER', 'VOLUNTEER'].includes(user.role)) {
+    return res.status(403).json({
+      error: 'इस प्रशासक खाते के लिए कृपया व्यवस्थापक पोर्टल (पासवर्ड लॉगिन) का उपयोग करें।',
+    });
+  }
+  if (user && user.status !== 'ACTIVE') {
+    return res.status(403).json({ error: 'यह खाता सक्रिय नहीं है। सहायता टीम से संपर्क करें।' });
+  }
+
+  const nowIso = new Date().toISOString();
+  const displayName = (tokenInfo.name || '').trim().slice(0, 120) || email.split('@')[0];
+  const avatarUrl =
+    typeof tokenInfo.picture === 'string' && tokenInfo.picture.startsWith('https://')
+      ? tokenInfo.picture.slice(0, 500)
+      : undefined;
+
+  if (!user) {
+    user = await repository.saveUser({
+      id: randomUUID(),
+      email,
+      fullName: displayName,
+      avatarUrl,
+      role: 'USER',
+      status: 'ACTIVE',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    });
+  } else {
+    user.lastLoginAt = nowIso;
+    user.updatedAt = nowIso;
+    if (!user.avatarUrl && avatarUrl) user.avatarUrl = avatarUrl;
+    if (!user.fullName || user.fullName === 'देव दर्शनार्थी (Devotee)') user.fullName = displayName;
+    await repository.saveUser(user);
+  }
+
+  let token: string;
+  try {
+    token = createAuthToken(user.id);
+  } catch (error) {
+    if (error instanceof AuthConfigurationError) {
+      return res.status(503).json({ error: 'Authentication service is not configured' });
+    }
+    throw error;
+  }
+
+  await repository.logAudit({
+    userId: user.id,
+    userName: user.fullName,
+    action: 'GOOGLE_LOGIN_SUCCESS',
+    entity: 'Auth',
+    entityId: user.id,
+    newValueSummary: `Verified Google login (${email})`,
+    ipAddress: req.ip,
+  });
+
+  return res.json({
+    success: true,
+    message: 'Google खाता सफलतापूर्वक सत्यापित हो गया।',
+    user: {
+      id: user.id,
+      phone: user.phone,
+      email: user.email,
+      fullName: user.fullName,
+      avatarUrl: user.avatarUrl,
       role: user.role,
       status: user.status,
       lastLoginAt: user.lastLoginAt,

@@ -105,7 +105,8 @@ const SURYA_NAMASKAR_MANTRAS = [
 ];
 
 export const SuryaStotraScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { language } = useApp();
+  const isEnglish = language === 'en';
   const [activeTab, setActiveTab] = useState<'STOTRA' | 'CHALISA' | 'NAMASKAR' | 'ARGHYA_MANTRA'>('STOTRA');
   const [isPlayingOm, setIsPlayingOm] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -176,7 +177,7 @@ export const SuryaStotraScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="आदित्य हृदय स्तोत्र व मंत्र" showBack />
+      <TopBar title={isEnglish ? 'Aditya Hridaya Stotra & Mantras' : 'आदित्य हृदय स्तोत्र व मंत्र'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
         {/* Divine Header Banner */}
@@ -184,13 +185,15 @@ export const SuryaStotraScreen: React.FC = () => {
           <div className="relative z-10 flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/20 border border-amber-300 text-amber-300 px-2.5 py-0.5 rounded-full inline-block">
-                वाल्मीकि रामायण • युद्ध काण्ड
+                {isEnglish ? 'Valmiki Ramayana • Yuddha Kanda' : 'वाल्मीकि रामायण • युद्ध काण्ड'}
               </span>
               <h2 className="text-xl font-black text-white leading-tight">
-                संपूर्ण आदित्य हृदय स्तोत्रम् व सूर्य मंत्र
+                {isEnglish ? 'Aditya Hridaya Stotram & Surya Mantras' : 'संपूर्ण आदित्य हृदय स्तोत्रम् व सूर्य मंत्र'}
               </h2>
               <p className="text-xs text-amber-100">
-                भगवान भास्कर के प्रत्यक्ष आशीर्वाद, आरोग्य व शत्रु विजय हेतु
+                {isEnglish
+                  ? 'For Lord Surya’s blessings, vitality, health, and inner strength'
+                  : 'भगवान भास्कर के प्रत्यक्ष आशीर्वाद, आरोग्य व शत्रु विजय हेतु'}
               </p>
             </div>
 
@@ -204,7 +207,9 @@ export const SuryaStotraScreen: React.FC = () => {
             >
               {isPlayingOm ? <Volume2 className="w-5 h-5" /> : <Play className="w-5 h-5" />}
               <span className="text-[9px] font-black mt-1">
-                {isPlayingOm ? 'ॐ नाद चालू' : 'ॐ नाद'}
+                {isPlayingOm
+                  ? isEnglish ? 'Om On' : 'ॐ नाद चालू'
+                  : isEnglish ? 'Om Tone' : 'ॐ नाद'}
               </span>
             </button>
           </div>
@@ -220,7 +225,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
-            📜 स्तोत्रम्
+            {isEnglish ? '📜 Stotra' : '📜 स्तोत्रम्'}
           </button>
           <button
             onClick={() => setActiveTab('CHALISA')}
@@ -230,7 +235,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
-            ☀️ चालीसा
+            {isEnglish ? '☀️ Chalisa' : '☀️ चालीसा'}
           </button>
           <button
             onClick={() => setActiveTab('NAMASKAR')}
@@ -240,7 +245,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
-            🧘 १२ मंत्र
+            {isEnglish ? '🧘 12 Names' : '🧘 १२ मंत्र'}
           </button>
           <button
             onClick={() => setActiveTab('ARGHYA_MANTRA')}
@@ -250,7 +255,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 : 'text-[var(--chhath-river-blue)] hover:bg-white/50'
             }`}
           >
-            🌊 अर्घ्य विधान
+            {isEnglish ? '🌊 Arghya' : '🌊 अर्घ्य विधान'}
           </button>
         </div>
 
@@ -258,7 +263,11 @@ export const SuryaStotraScreen: React.FC = () => {
         {activeTab === 'STOTRA' && (
           <div className="space-y-3">
             <div className="bg-amber-100/70 border border-amber-300 p-3 rounded-2xl text-xs text-amber-950 font-medium">
-              💡 <strong>महत्व:</strong> युद्ध में रावण पर विजय प्राप्त करने हेतु महर्षि अगस्त्य ने भगवान श्रीराम को इस स्तोत्र का उपदेश दिया था। यह स्तोत्र प्रतिदिन पढ़ने से मनोवांछित फल, आरोग्य और विजय की प्राप्ति होती है।
+              {isEnglish ? (
+                <>💡 <strong>Significance:</strong> Sage Agastya taught this sacred hymn to Lord Rama before battle. Reciting it daily brings courage, health, and peace of mind. (Original Sanskrit verses with Hindi meaning shown below.)</>
+              ) : (
+                <>💡 <strong>महत्व:</strong> युद्ध में रावण पर विजय प्राप्त करने हेतु महर्षि अगस्त्य ने भगवान श्रीराम को इस स्तोत्र का उपदेश दिया था। यह स्तोत्र प्रतिदिन पढ़ने से मनोवांछित फल, आरोग्य और विजय की प्राप्ति होती है।</>
+              )}
             </div>
 
             {ADITYA_HRIDAYA_VERSES.map((v, idx) => (
@@ -268,14 +277,14 @@ export const SuryaStotraScreen: React.FC = () => {
               >
                 <div className="flex items-center justify-between border-b border-stone-100 pb-2">
                   <span className="text-[11px] font-black bg-amber-400/20 text-[var(--chhath-river-blue)] px-2.5 py-0.5 rounded-full">
-                    श्लोक {v.verse}
+                    {isEnglish ? `Verse ${v.verse}` : `श्लोक ${v.verse}`}
                   </span>
                   <button
-                    onClick={() => handleCopy(`${v.sanskrit}\n\nअर्थ: ${v.hindi}`, idx)}
+                    onClick={() => handleCopy(`${v.sanskrit}\n\n${isEnglish ? 'Meaning' : 'अर्थ'}: ${v.hindi}`, idx)}
                     className="text-xs text-stone-500 hover:text-[var(--chhath-river-blue)] flex items-center gap-1 font-bold"
                   >
                     {copiedIndex === idx ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedIndex === idx ? 'कॉपी हुआ' : 'श्लोक कॉपी'}</span>
+                    <span>{copiedIndex === idx ? (isEnglish ? 'Copied' : 'कॉपी हुआ') : (isEnglish ? 'Copy Verse' : 'श्लोक कॉपी')}</span>
                   </button>
                 </div>
 
@@ -284,7 +293,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 </p>
 
                 <p className="text-xs sm:text-sm text-stone-700 bg-[#FFF8E1] p-3 rounded-2xl border border-amber-200 leading-relaxed font-medium">
-                  <strong>सरल अर्थ:</strong> {v.hindi}
+                  <strong>{isEnglish ? 'Meaning (Hindi):' : 'सरल अर्थ:'}</strong> {v.hindi}
                 </p>
               </div>
             ))}
@@ -295,9 +304,11 @@ export const SuryaStotraScreen: React.FC = () => {
         {activeTab === 'CHALISA' && (
           <div className="bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-xs space-y-4">
             <div className="border-b border-amber-200 pb-2 text-center">
-              <h3 className="text-lg font-black text-[var(--chhath-river-blue)]">॥ श्री सूर्य देव चालीसा ॥</h3>
+              <h3 className="text-lg font-black text-[var(--chhath-river-blue)]">
+                {isEnglish ? 'Shri Surya Dev Chalisa' : '॥ श्री सूर्य देव चालीसा ॥'}
+              </h3>
               <p className="text-xs text-stone-500 font-medium">
-                आरोग्य, यश एवं समस्त कष्ट निवारण हेतु नित्य पाठ
+                {isEnglish ? 'Daily devotional recitation for health, grace & positivity' : 'आरोग्य, यश एवं समस्त कष्ट निवारण हेतु नित्य पाठ'}
               </p>
             </div>
 
@@ -322,7 +333,11 @@ export const SuryaStotraScreen: React.FC = () => {
         {activeTab === 'NAMASKAR' && (
           <div className="space-y-3">
             <div className="bg-sky-50 border border-sky-300 p-3 rounded-2xl text-xs text-sky-950 font-medium">
-              ☀️ <strong>द्वादश आदित्य साधना:</strong> भगवान सूर्य के 12 नाम शारीरिक स्वास्थ्य, नेत्र ज्योति और मानसिक शांति प्रदान करते हैं।
+              {isEnglish ? (
+                <>☀️ <strong>12 Aditya Mantras:</strong> The twelve sacred names of Lord Surya inspire vitality, focus, and mental calm.</>
+              ) : (
+                <>☀️ <strong>द्वादश आदित्य साधना:</strong> भगवान सूर्य के 12 नाम शारीरिक स्वास्थ्य, नेत्र ज्योति और मानसिक शांति प्रदान करते हैं।</>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -333,7 +348,7 @@ export const SuryaStotraScreen: React.FC = () => {
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-[var(--chhath-river-blue)] bg-[#FFF8E1] px-2 py-0.5 rounded-lg border border-amber-200">
-                      चरण {item.step}
+                      {isEnglish ? `Step ${item.step}` : `चरण ${item.step}`}
                     </span>
                     <span className="text-[11px] font-bold text-stone-600">
                       {item.posture}
@@ -356,46 +371,64 @@ export const SuryaStotraScreen: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-xs space-y-4">
             <div className="border-b border-stone-200 pb-2">
               <h3 className="text-base font-black text-[var(--chhath-river-blue)]">
-                छठ महापर्व पावन अर्घ्य मंत्र व विधि
+                {isEnglish ? 'Sacred Chhath Arghya Mantra & Ritual' : 'छठ महापर्व पावन अर्घ्य मंत्र व विधि'}
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                सूर्य कुंड व छठ घाटों पर अर्घ्य देते समय का वैदिक नियम
+                {isEnglish
+                  ? 'Traditional guidelines for offering Arghya at Surya Kund and Chhath ghats'
+                  : 'सूर्य कुंड व छठ घाटों पर अर्घ्य देते समय का वैदिक नियम'}
               </p>
             </div>
 
             <div className="p-4 bg-amber-50 rounded-2xl border border-amber-300 space-y-2">
               <span className="text-[10px] font-black uppercase text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full">
-                महा-अर्घ्य मन्त्र
+                {isEnglish ? 'Primary Arghya Mantra' : 'महा-अर्घ्य मन्त्र'}
               </span>
               <p className="text-base font-black text-stone-900 font-serif leading-relaxed">
                 ॐ एहि सूर्य सहस्त्रांशो तेजोराशे जगत्पते।<br />
                 अनुकम्पय मां भक्त्या गृहाणार्घ्यं दिवाकर॥
               </p>
               <p className="text-xs text-stone-700 leading-normal border-t border-amber-200 pt-1.5">
-                <strong>भावार्थ:</strong> हे भुवन भास्कर! आप संपूर्ण ब्रह्मांड के जीवनदाता हैं। मुझ पर अपनी कृपा दृष्टि रखते हुए मेरे इस भक्तिपूर्ण अर्घ्य को स्वीकार करें।
+                {isEnglish ? (
+                  <><strong>Meaning:</strong> O Lord Surya, giver of life to the universe, look upon me with grace and accept this devoted offering (Arghya).</>
+                ) : (
+                  <><strong>भावार्थ:</strong> हे भुवन भास्कर! आप संपूर्ण ब्रह्मांड के जीवनदाता हैं। मुझ पर अपनी कृपा दृष्टि रखते हुए मेरे इस भक्तिपूर्ण अर्घ्य को स्वीकार करें।</>
+                )}
               </p>
             </div>
 
             <div className="p-4 bg-sky-50 rounded-2xl border border-sky-300 space-y-1.5">
               <span className="text-[10px] font-black uppercase text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full">
-                सूर्य बीज मन्त्र (तांत्रिक जप)
+                {isEnglish ? 'Surya Beej Mantra' : 'सूर्य बीज मन्त्र (तांत्रिक जप)'}
               </span>
               <p className="text-base font-black text-[var(--chhath-royal-blue)] font-serif">
                 ॐ ह्रां ह्रीं ह्रौं सः सूर्याय नमः॥
               </p>
               <p className="text-xs text-stone-600">
-                इस मंत्र का 108 बार जप करने से सभी प्रकार के ग्रह दोष व कुष्ठ रोग शांत होते हैं।
+                {isEnglish
+                  ? 'Traditionally chanted 108 times for serenity, health, and inner radiance.'
+                  : 'इस मंत्र का 108 बार जप करने से सभी प्रकार के ग्रह दोष व कुष्ठ रोग शांत होते हैं।'}
               </p>
             </div>
 
             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-300 space-y-2">
               <span className="text-[10px] font-black uppercase text-emerald-900 bg-emerald-200 px-2 py-0.5 rounded-full">
-                अर्घ्य समर्पण की सही विधि
+                {isEnglish ? 'Proper Arghya Offering Steps' : 'अर्घ्य समर्पण की सही विधि'}
               </span>
               <ul className="text-xs text-stone-800 space-y-1.5 list-disc pl-4 font-medium">
-                <li>तांबे के पात्र या बांस के सूप में गंगाजल, कच्चा गाय का दूध, रोली, अक्षत, ऋतुफल व लाल पुष्प रखें।</li>
-                <li>कमर तक पावन जल (सूर्य कुंड अथवा पवित्र नदी) में खड़े होकर दोनों हाथों को सिर से ऊपर उठाएं।</li>
-                <li>धार के मध्य से सूर्यदेव की किरणों का दर्शन करते हुए धीरे-धीरे अर्घ्य अर्पित करें।</li>
+                {isEnglish ? (
+                  <>
+                    <li>Prepare clean water, raw milk, kumkum, rice, seasonal fruits and red flowers in a copper vessel or bamboo soop.</li>
+                    <li>Stand respectfully waist-deep in the sacred ghat water and raise both hands with devotion.</li>
+                    <li>Offer the stream of water slowly toward the sun while keeping mind calm and grateful.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>तांबे के पात्र या बांस के सूप में गंगाजल, कच्चा गाय का दूध, रोली, अक्षत, ऋतुफल व लाल पुष्प रखें।</li>
+                    <li>कमर तक पावन जल (सूर्य कुंड अथवा पवित्र नदी) में खड़े होकर दोनों हाथों को सिर से ऊपर उठाएं।</li>
+                    <li>धार के मध्य से सूर्यदेव की किरणों का दर्शन करते हुए धीरे-धीरे अर्घ्य अर्पित करें।</li>
+                  </>
+                )}
               </ul>
             </div>
           </div>

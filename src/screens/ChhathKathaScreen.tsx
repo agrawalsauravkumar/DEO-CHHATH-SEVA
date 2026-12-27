@@ -22,7 +22,8 @@ import {
 import { ChhathSongPlayer } from '../components/ChhathSongPlayer';
 
 export const ChhathKathaScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { language } = useApp();
+  const isEnglish = language === 'en';
   const [activeTab, setActiveTab] = useState<'KATHA' | 'GEET' | 'MANTRA' | 'AARTI'>('KATHA');
   const [selectedTrackIndex, setSelectedTrackIndex] = useState<number>(0);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
@@ -99,7 +100,7 @@ export const ChhathKathaScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0B132B] text-slate-100 pb-32 flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="छठ व्रत कथा, गीत व मंत्र" showBack />
+      <TopBar title={isEnglish ? 'Chhath Vrat Katha, Songs & Mantras' : 'छठ व्रत कथा, गीत व मंत्र'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full px-4 py-5 sm:p-6 space-y-6">
         {/* Divine Hero Card */}
@@ -108,13 +109,15 @@ export const ChhathKathaScreen: React.FC = () => {
           <div className="relative z-10 flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase tracking-widest text-[#FFB52E] bg-[#FFB52E]/20 border border-[#FFB52E]/40 px-2.5 py-0.5 rounded-full inline-block">
-                छठ महापर्व आध्यात्मिक संग्रह
+                {isEnglish ? 'Chhath Spiritual Collection' : 'छठ महापर्व आध्यात्मिक संग्रह'}
               </span>
               <h2 className="text-xl font-black text-white leading-tight">
-                संपूर्ण व्रत कथा व पावन भक्ति
+                {isEnglish ? 'Complete Vrat Katha & Devotion' : 'संपूर्ण व्रत कथा व पावन भक्ति'}
               </h2>
               <p className="text-xs text-[#FFF7E5]/90">
-                भगवान भास्कर एवं षष्ठी माता की महिमा, पारंपरिक लोकगीत व आरती
+                {isEnglish
+                  ? 'Story of Lord Surya & Chhathi Maiya, traditional folk songs & aarti'
+                  : 'भगवान भास्कर एवं षष्ठी माता की महिमा, पारंपरिक लोकगीत व आरती'}
               </p>
             </div>
 
@@ -126,11 +129,17 @@ export const ChhathKathaScreen: React.FC = () => {
                   ? 'bg-[#F47B20] text-white border-white animate-pulse'
                   : 'bg-white/10 hover:bg-white/20 text-[#FFB52E] border-[#FFB52E]/40'
               }`}
-              title={isPlayingAudio ? 'धुन बंद करें' : 'मंदिर की पावन धुन बजाएं'}
+              title={
+                isPlayingAudio
+                  ? isEnglish ? 'Stop temple chime' : 'धुन बंद करें'
+                  : isEnglish ? 'Play sacred temple chime' : 'मंदिर की पावन धुन बजाएं'
+              }
             >
               {isPlayingAudio ? <Volume2 className="w-5 h-5" /> : <Play className="w-5 h-5" />}
               <span className="text-[9px] font-black mt-1">
-                {isPlayingAudio ? 'धुन बज रही' : 'मंदिर धुन'}
+                {isPlayingAudio
+                  ? isEnglish ? 'Playing' : 'धुन बज रही'
+                  : isEnglish ? 'Chime' : 'मंदिर धुन'}
               </span>
             </button>
           </div>
@@ -146,7 +155,7 @@ export const ChhathKathaScreen: React.FC = () => {
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
-            📖 व्रत कथा
+            {isEnglish ? '📖 Katha' : '📖 व्रत कथा'}
           </button>
           <button
             onClick={() => setActiveTab('GEET')}
@@ -156,7 +165,7 @@ export const ChhathKathaScreen: React.FC = () => {
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
-            🎵 छठ गीत
+            {isEnglish ? '🎵 Songs' : '🎵 छठ गीत'}
           </button>
           <button
             onClick={() => setActiveTab('MANTRA')}
@@ -166,7 +175,7 @@ export const ChhathKathaScreen: React.FC = () => {
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
-            🕉️ मन्त्र
+            {isEnglish ? '🕉️ Mantra' : '🕉️ मन्त्र'}
           </button>
           <button
             onClick={() => setActiveTab('AARTI')}
@@ -176,7 +185,7 @@ export const ChhathKathaScreen: React.FC = () => {
                 : 'text-amber-200/80 hover:text-white hover:bg-white/5'
             }`}
           >
-            🙏 आरती
+            {isEnglish ? '🙏 Aarti' : '🙏 आरती'}
           </button>
         </div>
 
@@ -185,13 +194,15 @@ export const ChhathKathaScreen: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-4 text-stone-800 animate-fade-in">
             <div className="border-b border-amber-100 pb-3">
               <span className="text-[11px] font-black text-[#F47B20] uppercase tracking-wider block">
-                पौराणिक संदर्भ • ब्रह्मवैवर्त पुराण
+                {isEnglish ? 'Puranic Reference • Brahmavaivarta Purana' : 'पौराणिक संदर्भ • ब्रह्मवैवर्त पुराण'}
               </span>
               <h3 className="text-lg font-black text-[var(--chhath-royal-blue)]">
-                छठ महापर्व की प्रामाणिक व्रत कथा
+                {isEnglish ? 'Sacred Story of Chhath Mahaparv' : 'छठ महापर्व की प्रामाणिक व्रत कथा'}
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                राजा प्रियंवद एवं षष्ठी देवी (छठी मइया) का दिव्य प्राकट्य
+                {isEnglish
+                  ? 'King Priyamvada & the divine appearance of Goddess Shashthi (Chhathi Maiya)'
+                  : 'राजा प्रियंवद एवं षष्ठी देवी (छठी मइया) का दिव्य प्राकट्य'}
               </p>
             </div>
 
@@ -199,7 +210,7 @@ export const ChhathKathaScreen: React.FC = () => {
             <div className="relative h-48 rounded-2xl overflow-hidden border-2 border-amber-300 shadow-sm">
               <img
                 src="/images/chhath/sandhya-arghya.jpg"
-                alt="छठ महापर्व सांध्य अर्घ्य"
+                alt={isEnglish ? 'Chhath Mahaparv Sandhya Arghya' : 'छठ महापर्व सांध्य अर्घ्य'}
                 loading="lazy"
                 onError={(e) => {
                   e.currentTarget.src = '/images/chhath/deo-sun-temple.jpg';
@@ -208,45 +219,73 @@ export const ChhathKathaScreen: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3.5">
                 <span className="text-white text-xs sm:text-sm font-black drop-shadow-md">
-                  🌅 सूर्य कुंड एवं पावन घाटों पर अस्ताचलगामी व उदयगामी भगवान भास्कर को अर्घ्य
+                  {isEnglish
+                    ? '🌅 Offering arghya to the setting & rising Sun God at Surya Kund'
+                    : '🌅 सूर्य कुंड एवं पावन घाटों पर अस्ताचलगामी व उदयगामी भगवान भास्कर को अर्घ्य'}
                 </span>
               </div>
             </div>
 
             <div className="space-y-3.5 text-xs sm:text-sm leading-relaxed text-stone-700">
-              <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-200/60 text-amber-950">
-                <span className="font-black block text-sm mb-1">👑 १. राजा प्रियंवद की संतान कामना:</span>
-                पौराणिक काल में राजा प्रियंवद और उनकी पत्नी मालिनी के कोई संतान नहीं थी। संतान प्राप्ति के लिए महर्षि कश्यप ने पुत्रकामेष्टि यज्ञ संपन्न कराया और महारानी मालिनी को आहुति की खीर दी।
-              </div>
-
-              <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-800">
-                <span className="font-black block text-sm mb-1 text-stone-900">⚡ २. मृत शिशु का जन्म व वैराग्य:</span>
-                यज्ञ के प्रभाव से रानी ने एक सुंदर पुत्र को जन्म दिया, किंतु वह बालक मृत उत्पन्न हुआ। राजा प्रियंवद अगाध शोक में डूब गए और श्मशान में अपने प्राण त्यागने को उद्यत हुए।
-              </div>
-
-              <div className="p-3 bg-sky-50 rounded-2xl border border-sky-200/80 text-sky-950">
-                <span className="font-black block text-sm mb-1 text-[var(--chhath-royal-blue)]">✨ ३. देवसेना (षष्ठी देवी) का दिव्य प्राकट्य:</span>
-                उसी क्षण आकाश में एक अलौकिक ज्योतिर्मय विमान उतरा, जिस पर भगवान ब्रह्मा की मानस पुत्री <strong>देवी षष्ठी (छठी मइया)</strong> विराजमान थीं। देवी ने कहा:
-                <blockquote className="my-2 p-2.5 bg-white/80 rounded-xl border-l-4 border-[var(--chhath-royal-blue)] italic font-semibold text-stone-800">
-                  “हे राजन! मैं मूल प्रकृति के छठे अंश से उत्पन्न हुई हूँ, इसलिए मेरा नाम ‘षष्ठी’ है। मैं समस्त जगत के शिशुओं की रक्षिका और निःसंतानों को संतान व आरोग्य प्रदान करने वाली हूँ। तुम मेरी आराधना करो और प्रजा में मेरा प्रचार करो।”
-                </blockquote>
-                देवी ने अपने दिव्य स्पर्श से बालक को जीवित कर दिया।
-              </div>
-
-              <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950">
-                <span className="font-black block text-sm mb-1 text-[#2E7D32]">☀️ ४. कार्तिक शुक्ल षष्ठी का प्रथम महाव्रत:</span>
-                राजा प्रियंवद ने कार्तिक शुक्ल षष्ठी के दिन संपूर्ण विधि-विधान से देवी षष्ठी एवं प्रत्यक्ष देवता भगवान सूर्य का पूजन किया। तभी से संतान की दीर्घायु, पारिवारिक सुख-समृद्धि एवं आरोग्य के लिए यह महापर्व निरंतर मनाया जाने लगा।
-              </div>
+              {isEnglish ? (
+                <>
+                  <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-200/60 text-amber-950">
+                    <span className="font-black block text-sm mb-1">👑 1. King Priyamvada’s Wish for a Child:</span>
+                    In ancient times, King Priyamvada and Queen Malini had no children. Sage Kashyapa performed the Putrakameshti Yajna and gave Queen Malini the sacred kheer offering.
+                  </div>
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-800">
+                    <span className="font-black block text-sm mb-1 text-stone-900">⚡ 2. A Stillborn Child & Deep Sorrow:</span>
+                    The queen gave birth to a handsome boy, but the child was stillborn. Heartbroken, King Priyamvada prepared to renounce everything in grief.
+                  </div>
+                  <div className="p-3 bg-sky-50 rounded-2xl border border-sky-200/80 text-sky-950">
+                    <span className="font-black block text-sm mb-1 text-[var(--chhath-royal-blue)]">✨ 3. Divine Appearance of Goddess Shashthi (Chhathi Maiya):</span>
+                    At that moment, a radiant celestial chariot appeared carrying Goddess Shashthi, who blessed the king:
+                    <blockquote className="my-2 p-2.5 bg-white/80 rounded-xl border-l-4 border-[var(--chhath-royal-blue)] italic font-semibold text-stone-800">
+                      “O King, born from the sixth part of primordial Prakriti, I am known as Shashthi. I protect children and bless devotees with progeny and health. Worship me and spread this devotion.”
+                    </blockquote>
+                    With her divine touch, the child came back to life.
+                  </div>
+                  <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950">
+                    <span className="font-black block text-sm mb-1 text-[#2E7D32]">☀️ 4. The First Kartik Shukla Shashthi Vrat:</span>
+                    King Priyamvada worshipped Goddess Shashthi and Lord Surya on Kartik Shukla Shashthi with full devotion. Ever since, devotees observe this sacred festival for longevity, family well-being, and health.
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-200/60 text-amber-950">
+                    <span className="font-black block text-sm mb-1">👑 १. राजा प्रियंवद की संतान कामना:</span>
+                    पौराणिक काल में राजा प्रियंवद और उनकी पत्नी मालिनी के कोई संतान नहीं थी। संतान प्राप्ति के लिए महर्षि कश्यप ने पुत्रकामेष्टि यज्ञ संपन्न कराया और महारानी मालिनी को आहुति की खीर दी।
+                  </div>
+                  <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 text-stone-800">
+                    <span className="font-black block text-sm mb-1 text-stone-900">⚡ २. मृत शिशु का जन्म व वैराग्य:</span>
+                    यज्ञ के प्रभाव से रानी ने एक सुंदर पुत्र को जन्म दिया, किंतु वह बालक मृत उत्पन्न हुआ। राजा प्रियंवद अगाध शोक में डूब गए और श्मशान में अपने प्राण त्यागने को उद्यत हुए।
+                  </div>
+                  <div className="p-3 bg-sky-50 rounded-2xl border border-sky-200/80 text-sky-950">
+                    <span className="font-black block text-sm mb-1 text-[var(--chhath-royal-blue)]">✨ ३. देवसेना (षष्ठी देवी) का दिव्य प्राकट्य:</span>
+                    उसी क्षण आकाश में एक अलौकिक ज्योतिर्मय विमान उतरा, जिस पर भगवान ब्रह्मा की मानस पुत्री <strong>देवी षष्ठी (छठी मइया)</strong> विराजमान थीं। देवी ने कहा:
+                    <blockquote className="my-2 p-2.5 bg-white/80 rounded-xl border-l-4 border-[var(--chhath-royal-blue)] italic font-semibold text-stone-800">
+                      “हे राजन! मैं मूल प्रकृति के छठे अंश से उत्पन्न हुई हूँ, इसलिए मेरा नाम ‘षष्ठी’ है। मैं समस्त जगत के शिशुओं की रक्षिका और निःसंतानों को संतान व आरोग्य प्रदान करने वाली हूँ। तुम मेरी आराधना करो और प्रजा में मेरा प्रचार करो।”
+                    </blockquote>
+                    देवी ने अपने दिव्य स्पर्श से बालक को जीवित कर दिया।
+                  </div>
+                  <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 text-emerald-950">
+                    <span className="font-black block text-sm mb-1 text-[#2E7D32]">☀️ ४. कार्तिक शुक्ल षष्ठी का प्रथम महाव्रत:</span>
+                    राजा प्रियंवद ने कार्तिक शुक्ल षष्ठी के दिन संपूर्ण विधि-विधान से देवी षष्ठी एवं प्रत्यक्ष देवता भगवान सूर्य का पूजन किया। तभी से संतान की दीर्घायु, पारिवारिक सुख-समृद्धि एवं आरोग्य के लिए यह महापर्व निरंतर मनाया जाने लगा।
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Arghya Significance Banner */}
             <div className="bg-[#FFF7E5] border border-[#FFB52E]/60 p-4 rounded-2xl text-xs space-y-1.5 text-stone-900">
               <span className="font-black text-[var(--chhath-royal-blue)] flex items-center gap-1.5 text-sm">
                 <Sparkles className="w-4 h-4 text-[#F47B20]" />
-                छठ पूजा की अद्वितीय विशेषता:
+                {isEnglish ? 'What Makes Chhath Puja Unique:' : 'छठ पूजा की अद्वितीय विशेषता:'}
               </span>
               <p className="leading-relaxed">
-                संसार में केवल छठ पर्व ही ऐसा पावन अनुष्ठान है जहाँ अस्ताचलगामी (डूबते हुए) सूर्य को पहले नमन किया जाता है और तत्पश्चात उदीयमान (उगते हुए) सूर्य को अर्घ्य दिया जाता है। यह प्रकृति के समभाव का प्रतीक है।
+                {isEnglish
+                  ? 'Chhath is uniquely revered because devotees offer prayers first to the setting sun and then to the rising sun — symbolizing gratitude, balance, and respect for nature.'
+                  : 'संसार में केवल छठ पर्व ही ऐसा पावन अनुष्ठान है जहाँ अस्ताचलगामी (डूबते हुए) सूर्य को पहले नमन किया जाता है और तत्पश्चात उदीयमान (उगते हुए) सूर्य को अर्घ्य दिया जाता है। यह प्रकृति के समभाव का प्रतीक है।'}
               </p>
             </div>
           </div>
@@ -267,31 +306,37 @@ export const ChhathKathaScreen: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="border-b border-stone-100 pb-2">
               <h3 className="text-base font-black text-[var(--chhath-royal-blue)]">
-                वैदिक सूर्य अर्घ्य मन्त्र व गायत्री
+                {isEnglish ? 'Vedic Surya Arghya Mantra & Gayatri' : 'वैदिक सूर्य अर्घ्य मन्त्र व गायत्री'}
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                अर्घ्य अर्पण एवं सूर्य नमस्कार के समय उच्चारणीय पावन मन्त्र
+                {isEnglish
+                  ? 'Sacred Sanskrit mantras recited during Arghya & Surya Namaskar'
+                  : 'अर्घ्य अर्पण एवं सूर्य नमस्कार के समय उच्चारणीय पावन मन्त्र'}
               </p>
             </div>
 
             {/* Main Arghya Mantra */}
             <div className="p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full inline-block">
-                मुख्य अर्घ्य अर्पण मन्त्र
+                {isEnglish ? 'Primary Arghya Mantra' : 'मुख्य अर्घ्य अर्पण मन्त्र'}
               </span>
               <p className="text-sm sm:text-base font-black text-stone-900 leading-relaxed font-serif">
                 ॐ एहि सूर्य सहस्त्रांशो तेजोराशे जगत्पते।<br />
                 अनुकम्पय मां भक्त्या गृहाणार्घ्यं दिवाकर॥
               </p>
               <p className="text-xs text-stone-600 leading-normal pt-1 border-t border-amber-200">
-                <strong>अर्थ:</strong> हे सहस्र किरणों वाले, तेज के सागर, समस्त जगत के स्वामी भगवान सूर्य! मुझ भक्त पर अनुकम्पा करते हुए मेरे द्वारा समर्पित इस पावन अर्घ्य को स्वीकार करें।
+                {isEnglish ? (
+                  <><strong>Meaning:</strong> O thousand-rayed Lord Surya, ocean of radiance and master of the universe, please bless me with compassion and accept this humble offering (Arghya).</>
+                ) : (
+                  <><strong>अर्थ:</strong> हे सहस्र किरणों वाले, तेज के सागर, समस्त जगत के स्वामी भगवान सूर्य! मुझ भक्त पर अनुकम्पा करते हुए मेरे द्वारा समर्पित इस पावन अर्घ्य को स्वीकार करें।</>
+                )}
               </p>
             </div>
 
             {/* Surya Gayatri Mantra */}
             <div className="p-4 bg-sky-50 border border-sky-300 rounded-2xl space-y-1.5">
               <span className="text-[10px] font-black uppercase tracking-wider text-sky-900 bg-sky-200 px-2 py-0.5 rounded-full inline-block">
-                सूर्य गायत्री मन्त्र
+                {isEnglish ? 'Surya Gayatri Mantra' : 'सूर्य गायत्री मन्त्र'}
               </span>
               <p className="text-sm font-black text-[var(--chhath-royal-blue)] leading-relaxed">
                 ॐ भास्कराय विद्महे महातेजाय धीमहि।<br />
@@ -302,7 +347,7 @@ export const ChhathKathaScreen: React.FC = () => {
             {/* 12 Holy Sun Names */}
             <div className="space-y-2 pt-1">
               <h4 className="text-xs font-black uppercase tracking-wider text-stone-600">
-                द्वादश आदित्य नाम (भगवान सूर्य के १२ पावन नाम):
+                {isEnglish ? '12 Sacred Names of Lord Surya (Dwadash Aditya):' : 'द्वादश आदित्य नाम (भगवान सूर्य के १२ पावन नाम):'}
               </h4>
               <div className="grid grid-cols-2 gap-2 text-xs font-bold text-stone-800">
                 {[
@@ -333,10 +378,12 @@ export const ChhathKathaScreen: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="border-b border-stone-100 pb-2">
               <h3 className="text-base font-black text-[var(--chhath-royal-blue)]">
-                भगवान भास्कर एवं षष्ठी माता की पावन आरती
+                {isEnglish ? 'Sacred Aarti of Lord Surya & Chhathi Maiya' : 'भगवान भास्कर एवं षष्ठी माता की पावन आरती'}
               </h3>
               <p className="text-xs text-stone-500 font-medium">
-                देव सूर्य मंदिर में प्रातः व सायंकाल गाई जाने वाली नित्य आरती
+                {isEnglish
+                  ? 'Daily morning and evening Aarti traditionally sung at Deo Surya Mandir'
+                  : 'देव सूर्य मंदिर में प्रातः व सायंकाल गाई जाने वाली नित्य आरती'}
               </p>
             </div>
 

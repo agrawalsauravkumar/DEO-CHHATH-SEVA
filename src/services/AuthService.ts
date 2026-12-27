@@ -404,6 +404,125 @@ class AuthServiceManager {
     return { success: true, user };
   }
 
+  public async getAuthProviders(): Promise<{
+    otpSmsConfigured: boolean;
+    smsProvider: string;
+    devOtpEnabled: boolean;
+    googleEnabled: boolean;
+    googleClientId: string;
+  }> {
+    try {
+      const response = await fetch(apiUrl('/api/auth/providers'), {
+        method: 'GET',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to load auth providers');
+      }
+      const data = (await response.json()) as {
+        otpSmsConfigured?: boolean;
+        smsProvider?: string;
+        devOtpEnabled?: boolean;
+        googleEnabled?: boolean;
+        googleClientId?: string;
+      };
+      return {
+        otpSmsConfigured: data.otpSmsConfigured === true,
+        smsProvider: data.smsProvider || 'UNCONFIGURED',
+        devOtpEnabled: data.devOtpEnabled === true,
+        googleEnabled: data.googleEnabled === true,
+        googleClientId: data.googleClientId || '',
+      };
+    } catch {
+      return {
+        otpSmsConfigured: false,
+        smsProvider: 'UNCONFIGURED',
+        devOtpEnabled: false,
+        googleEnabled: false,
+        googleClientId: '',
+      };
+    }
+  }
+
+  public async loginWithGoogle(
+    credential: string
+  ): Promise<{ success: boolean; user?: AppUserProfile; error?: string }> {
+    if (!credential || !credential.trim()) {
+      return { success: false, error: 'Google प्रमाण-पत्र प्राप्त नहीं हुआ।' };
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return {
+        success: false,
+        error: 'Google खाते से लॉगिन के लिए इंटरनेट कनेक्शन आवश्यक है।',
+      };
+    }
+
+    let response: Response;
+    let data: {
+      success?: boolean;
+      error?: string;
+      user?: {
+        id: string;
+        phone?: string;
+        email?: string;
+        fullName: string;
+        avatarUrl?: string;
+        role: AppUserRole;
+        status: AccountStatus;
+        createdAt?: string;
+        updatedAt?: string;
+        lastLoginAt?: string;
+        token?: string;
+      };
+    };
+    try {
+      response = await fetch(apiUrl('/api/auth/google'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: credential.trim() }),
+      });
+      data = await response.json();
+    } catch {
+      return {
+        success: false,
+        error: 'सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।',
+      };
+    }
+
+    if (!response.ok || !data.success || !data.user) {
+      return {
+        success: false,
+        error: data.error || 'Google खाता सत्यापन असफल रहा।',
+      };
+    }
+
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHALLENGE);
+    const nowIso = new Date().toISOString();
+    const sessionExpiry = Date.now() + 24 * 60 * 60 * 1000;
+    const user: AppUserProfile = {
+      id: data.user.id,
+      mobileNumber: data.user.phone || '',
+      email: data.user.email,
+      fullName: data.user.fullName,
+      preferredLanguage: 'hi',
+      profilePhoto: data.user.avatarUrl,
+      role: data.user.role,
+      status: data.user.status,
+      createdAt: data.user.createdAt || nowIso,
+      updatedAt: data.user.updatedAt || nowIso,
+      lastLoginAt: data.user.lastLoginAt || nowIso,
+      token: data.user.token,
+      authMode: 'online',
+      sessionExpiresAt: sessionExpiry,
+    };
+
+    this.currentUser = user;
+    this.expiredSessionOnInit = false;
+    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    localStorage.setItem(STORAGE_KEYS.SESSION_EXPIRY, sessionExpiry.toString());
+    return { success: true, user };
+  }
+
   public updateUserProfile(updated: Partial<AppUserProfile>): AppUserProfile | null {
     if (!this.currentUser) return null;
 

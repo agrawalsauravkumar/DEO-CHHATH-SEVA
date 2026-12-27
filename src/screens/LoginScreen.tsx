@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
 import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
@@ -15,10 +15,39 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Lock,
   Shield,
   WifiOff,
 } from 'lucide-react';
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: {
+              theme?: 'outline' | 'filled_blue' | 'filled_black';
+              size?: 'large' | 'medium' | 'small';
+              shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+              text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+              width?: number;
+              locale?: string;
+            }
+          ) => void;
+        };
+      };
+    };
+  }
+}
 
 export const LoginScreen: React.FC = () => {
   const { navigate, goBack, setCurrentUser, seniorMode, isOnline, language } = useApp();
@@ -32,7 +61,123 @@ export const LoginScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState<number>(0);
+  const [authProviders, setAuthProviders] = useState<{
+    loaded: boolean;
+    otpSmsConfigured: boolean;
+    devOtpEnabled: boolean;
+    googleEnabled: boolean;
+    googleClientId: string;
+  }>({
+    loaded: false,
+    otpSmsConfigured: true,
+    devOtpEnabled: false,
+    googleEnabled: false,
+    googleClientId: '',
+  });
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
   const offlineAccessStatus = !isOnline ? AuthService.getOfflineAccessStatus() : null;
+
+  // Load non-secret auth provider capabilities (Google Client ID & SMS OTP readiness)
+  useEffect(() => {
+    if (!isOnline) {
+      setAuthProviders((prev) => ({ ...prev, loaded: true, googleEnabled: false, otpSmsConfigured: false }));
+      return;
+    }
+    let mounted = true;
+    AuthService.getAuthProviders().then((data) => {
+      if (!mounted) return;
+      setAuthProviders({
+        loaded: true,
+        otpSmsConfigured: data.otpSmsConfigured,
+        devOtpEnabled: data.devOtpEnabled,
+        googleEnabled: data.googleEnabled,
+        googleClientId: data.googleClientId,
+      });
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [isOnline]);
+
+  // Render official Google Identity Services sign-in button when configured
+  useEffect(() => {
+    if (!isOnline || step !== 'PHONE' || !authProviders.googleEnabled || !authProviders.googleClientId) {
+      return;
+    }
+
+    let cancelled = false;
+    const initGoogleButton = () => {
+      if (cancelled || !googleButtonRef.current || !window.google?.accounts?.id) return;
+      try {
+        window.google.accounts.id.initialize({
+          client_id: authProviders.googleClientId,
+          callback: async (response: GoogleCredentialResponse) => {
+            if (!response.credential) {
+              setErrorMessage(
+                isEnglish
+                  ? 'Google sign-in did not return a credential.'
+                  : 'Google लॉगिन से सत्यापन टोकन प्राप्त नहीं हुआ।'
+              );
+              return;
+            }
+            setIsLoading(true);
+            setErrorMessage(null);
+            setSuccessMessage(null);
+            try {
+              const res = await AuthService.loginWithGoogle(response.credential);
+              if (res.success && res.user) {
+                setCurrentUser(res.user);
+                setSuccessMessage(
+                  isEnglish
+                    ? 'Google account verified! Redirecting to profile…'
+                    : 'Google खाता सफलतापूर्वक सत्यापित हो गया! प्रोफ़ाइल खुल रही है…'
+                );
+                window.setTimeout(() => navigate('profile'), 700);
+              } else {
+                setErrorMessage(
+                  res.error ||
+                    (isEnglish ? 'Google sign-in failed.' : 'Google लॉगिन असफल रहा।')
+                );
+              }
+            } finally {
+              setIsLoading(false);
+            }
+          },
+        });
+        googleButtonRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleButtonRef.current, {
+          theme: 'outline',
+          size: 'large',
+          shape: 'pill',
+          text: 'continue_with',
+          width: Math.min(320, Math.max(220, googleButtonRef.current.clientWidth || 280)),
+          locale: isEnglish ? 'en' : 'hi',
+        });
+      } catch {
+        // Ignore script init edge cases cleanly
+      }
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
+    } else if (existingScript) {
+      existingScript.addEventListener('load', initGoogleButton);
+    } else {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.addEventListener('load', initGoogleButton);
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, step, authProviders.googleEnabled, authProviders.googleClientId, isEnglish, navigate, setCurrentUser]);
 
   // Resend cooldown timer
   useEffect(() => {
@@ -70,20 +215,26 @@ export const LoginScreen: React.FC = () => {
         setSuccessMessage(
           res.challenge.isOfflineMode
             ? isEnglish
-              ? 'A local offline OTP was generated and is shown below. It does not verify your phone or a server account.'
-              : 'स्थानीय ऑफ़लाइन OTP बनाया गया है और नीचे दिखेगा। यह आपके फोन नंबर या सर्वर खाते का सत्यापन नहीं करता।'
+              ? 'Local offline OTP generated below.'
+              : 'स्थानीय ऑफ़लाइन OTP नीचे बनाया गया है।'
             : res.challenge.isDevelopmentMode
               ? isEnglish
-                ? 'Development/test OTP is shown on this screen; this does not verify a server account.'
-                : 'विकास/परीक्षण OTP इसी स्क्रीन पर दिखेगा; इससे सर्वर खाते का सत्यापन नहीं होता।'
+                ? 'Test OTP shown below (development mode).'
+                : 'परीक्षण OTP नीचे दिख रहा है (डेवलपमेंट मोड)।'
               : isEnglish
-                ? 'OTP sent successfully.'
-                : 'OTP आपके मोबाइल पर भेज दिया गया है।'
+                ? 'OTP sent to your mobile number.'
+                : 'OTP आपके मोबाइल नंबर पर भेज दिया गया है।'
         );
       } else {
+        const rawErr = res.error || '';
+        const isUnavailable = /उपलब्ध नहीं|unavailable|not configured/i.test(rawErr);
         setErrorMessage(
-          res.error ||
-            (isEnglish ? 'Could not send OTP. Please try again.' : 'OTP भेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।')
+          isUnavailable
+            ? isEnglish
+              ? 'SMS OTP is temporarily unavailable. Please use Guest login below.'
+              : 'SMS OTP सेवा अभी अस्थायी रूप से उपलब्ध नहीं है। कृपया नीचे बिना OTP आगे बढ़ें।'
+            : rawErr ||
+                (isEnglish ? 'Could not send OTP. Please try again.' : 'OTP भेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।')
         );
       }
     } catch {
@@ -207,59 +358,65 @@ export const LoginScreen: React.FC = () => {
         }}
       />
 
-      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
-        {/* Brand & Organization Title Card */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-[#FFB52E]/70 shadow-xl space-y-2 text-center">
-          <div aria-hidden="true" className="absolute -top-12 -right-10 h-36 w-36 rounded-full border border-[#FFB52E]/25 bg-[radial-gradient(circle,#FFB52E55,transparent_68%)]" />
-          <DeoChhathSevaLogo size={68} className="mx-auto drop-shadow-lg" />
-          <h2 className="text-xl font-black tracking-tight text-white">DEO CHHATH SEVA</h2>
-          <p className="text-xs font-black text-[#FFB52E]">
-            {isEnglish
-              ? 'NEXTGEN DEVBHOOMI FOUNDATION — Navigation • Assistance • Service'
-              : 'NEXTGEN DEVBHOOMI FOUNDATION — “रास्ता भी • सहायता भी • सेवा भी”'}
-          </p>
-          <p className="text-[12px] text-[#FFF7E5] pt-1">
-            {isEnglish
-              ? 'Log in for safe festival services, volunteer identification, and family coordination.'
-              : 'छठ महापर्व में सुरक्षित सेवा, स्वयंसेवक पहचान एवं परिवार समन्वय हेतु लॉगिन करें।'}
-          </p>
+      <main className="flex-1 max-w-md mx-auto w-full px-4 py-3 sm:py-5 space-y-3">
+        {/* Compact Brand Header */}
+        <div
+          style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+          className="relative overflow-hidden text-white rounded-3xl px-4 py-3.5 border shadow-lg flex items-center gap-3.5"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-white p-1 border border-[#E7C266]/70 shadow-sm shrink-0 flex items-center justify-center">
+            <DeoChhathSevaLogo size={40} className="rounded-xl" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
+              DEO CHHATH SEVA
+            </h2>
+            <p className="text-[11px] font-bold text-[#F3DC9B] truncate">
+              {isEnglish
+                ? 'Navigation • Assistance • Service'
+                : 'रास्ता भी • सहायता भी • सेवा भी'}
+            </p>
+            <p className="text-[10px] text-white/75 truncate">
+              NEXTGEN DEVBHOOMI FOUNDATION
+            </p>
+          </div>
         </div>
 
         {/* Error / Success Toast Messages */}
         {errorMessage && (
-          <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 text-xs font-bold text-rose-900 flex items-start gap-2 shadow-xs animate-shake">
+          <div className="bg-rose-50 border border-rose-300 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-rose-900 flex items-start gap-2 shadow-2xs">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {successMessage && (
-          <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 text-xs font-bold text-emerald-900 flex items-center gap-2 shadow-xs">
+          <div className="bg-emerald-50 border border-emerald-300 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-emerald-900 flex items-center gap-2 shadow-2xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{successMessage}</span>
           </div>
         )}
 
-        {/* STEP 1: PHONE NUMBER INPUT */}
+        {/* STEP 1: UNIFIED COMPACT LOGIN CARD */}
         {step === 'PHONE' && (
-          <div className="bg-white border-2 border-[var(--chhath-royal-blue)]/20 rounded-3xl p-5 shadow-lg shadow-[var(--chhath-royal-blue)]/10 space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--chhath-royal-blue)] text-[#FFB52E]">
-                <Smartphone className="h-5 w-5" />
+          <div className="bg-white border border-[var(--theme-border-accent)] rounded-3xl p-4 sm:p-5 shadow-md space-y-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--chhath-royal-blue)] text-[#F3DC9B]">
+                <Smartphone className="h-4 w-4" />
               </span>
-              <div className="space-y-1">
-                <label className={`block font-black text-[var(--chhath-royal-blue)] ${seniorMode ? 'text-lg' : 'text-base'}`}>
-                  {isEnglish ? 'Log in with your mobile number' : 'मोबाइल नंबर से लॉगिन करें'}
+              <div className="min-w-0">
+                <label className={`block font-black text-[var(--chhath-royal-blue)] leading-tight ${seniorMode ? 'text-base' : 'text-sm'}`}>
+                  {isEnglish ? 'Mobile Number Login' : 'मोबाइल नंबर से लॉगिन'}
                 </label>
-                <p className="text-xs text-stone-600">
+                <p className="text-[11px] text-stone-500">
                   {isEnglish
-                    ? 'Enter your 10-digit Indian mobile number to receive an OTP.'
-                    : 'OTP पाने के लिए अपना 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।'}
+                    ? 'Enter your 10-digit Indian mobile number'
+                    : 'अपना 10 अंकों का भारतीय मोबाइल नंबर लिखें'}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleSendOtp} className="space-y-4">
+            <form onSubmit={handleSendOtp} className="space-y-2.5">
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-500 font-bold text-sm">
                   <span>+91</span>
@@ -271,10 +428,9 @@ export const LoginScreen: React.FC = () => {
                   onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ''))}
                   placeholder="98XXXXXXXX"
                   aria-label={isEnglish ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
-                  className={`w-full pl-13 pr-4 py-3.5 rounded-2xl border-2 border-[var(--chhath-royal-blue)]/30 focus:border-[var(--chhath-royal-blue)] focus:ring-4 focus:ring-[#FFB52E]/40 outline-none font-bold text-stone-900 tracking-wider ${
-                    seniorMode ? 'text-2xl min-h-[56px]' : 'text-xl'
+                  className={`w-full pl-12 pr-4 py-2.5 rounded-xl border border-stone-300 focus:border-[var(--chhath-royal-blue)] focus:ring-2 focus:ring-[#E7C266]/50 outline-none font-bold text-stone-900 tracking-wider bg-stone-50/70 ${
+                    seniorMode ? 'text-xl min-h-[50px]' : 'text-lg min-h-[46px]'
                   }`}
-                  autoFocus
                   required
                 />
               </div>
@@ -282,40 +438,75 @@ export const LoginScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading || mobileNumber.length !== 10}
-                className={`w-full border-2 border-[#FFB52E] bg-gradient-to-r from-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue)] hover:from-[#084B72] hover:to-[#042E46] active:scale-[0.99] disabled:opacity-50 text-white font-black rounded-2xl shadow-lg shadow-[var(--chhath-royal-blue)]/25 transition-all flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#F47B20] ${
-                  seniorMode ? 'min-h-[56px] text-lg' : 'min-h-[48px] text-base'
+                className={`w-full border border-[#E7C266] bg-[var(--chhath-royal-blue)] hover:brightness-110 active:scale-[0.99] disabled:opacity-50 text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 ${
+                  seniorMode ? 'min-h-[50px] text-base' : 'min-h-[44px] text-sm'
                 }`}
               >
                 {isLoading ? (
-                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <RefreshCw className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
                     <span>{isEnglish ? 'Send OTP' : 'OTP भेजें'}</span>
-                    <ArrowRight className="w-5 h-5" />
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
             </form>
 
+            {authProviders.loaded && isOnline && !authProviders.otpSmsConfigured && !authProviders.devOtpEnabled && (
+              <p className="text-center text-[11px] text-amber-800 font-semibold leading-snug">
+                {isEnglish
+                  ? 'SMS OTP is temporarily unavailable. Continue below with Guest access.'
+                  : 'SMS OTP अभी अस्थायी रूप से बंद है। नीचे बिना OTP आगे बढ़ें।'}
+              </p>
+            )}
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-stone-200" />
+              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+                {isEnglish ? 'or' : 'या'}
+              </span>
+              <div className="h-px flex-1 bg-stone-200" />
+            </div>
+
+            {/* Google Sign-In — Official Button when configured, clean subtle pill when pending */}
+            {isOnline && authProviders.googleEnabled && authProviders.googleClientId ? (
+              <div ref={googleButtonRef} className="w-full flex justify-center min-h-[42px]" />
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="w-full min-h-[42px] rounded-xl border border-stone-200 bg-stone-50 px-3.5 text-xs font-bold text-stone-500 flex items-center justify-center gap-2 cursor-not-allowed"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.8-.07-1.57-.2-2.3H12v4.36h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.68z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3c-1.07.72-2.44 1.15-4.05 1.15-3.12 0-5.76-2.1-6.7-4.93H1.29v3.1A12 12 0 0 0 12 24z"/>
+                  <path fill="#FBBC05" d="M5.3 14.32A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.58.38-2.32v-3.1H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.42l4.01-3.1z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.6 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.58l4.01 3.1C6.24 6.86 8.88 4.75 12 4.75z"/>
+                </svg>
+                <span>
+                  {isEnglish ? 'Google Login (Coming Soon)' : 'Google लॉगिन (जल्द उपलब्ध)'}
+                </span>
+              </button>
+            )}
+
+            {/* Local Guest Access */}
             <button
               type="button"
               onClick={handleLocalGuestLogin}
               disabled={isLoading || mobileNumber.replace(/\D/g, '').length !== 10}
-              className="w-full rounded-2xl border-2 border-[var(--chhath-royal-blue)]/30 bg-white px-4 py-3 text-sm font-black text-[var(--chhath-royal-blue)] transition-colors hover:bg-[var(--chhath-royal-blue)]/5 disabled:opacity-50"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--chhath-royal-blue)]/25 bg-white px-4 text-xs sm:text-sm font-bold text-[var(--chhath-royal-blue)] transition-colors hover:bg-stone-50 disabled:opacity-50"
             >
-              {isEnglish ? 'Continue as local guest (no OTP)' : 'बिना OTP स्थानीय अतिथि के रूप में आगे बढ़ें'}
+              {isEnglish ? 'Continue as Guest (No OTP)' : 'बिना OTP अतिथि के रूप में आगे बढ़ें'}
             </button>
-            <p className="text-center text-[11px] leading-relaxed text-stone-600">
-              {isEnglish
-                ? 'Guest access stays on this device. Your number is not verified and cannot access server or admin services.'
-                : 'अतिथि प्रवेश इसी डिवाइस तक सीमित है। नंबर सत्यापित नहीं होगा और server/admin सेवाओं में उपयोग नहीं होगा।'}
-            </p>
 
-            <p className="flex items-center justify-center gap-2 border-t border-stone-100 pt-3 text-center text-xs font-semibold text-stone-600">
-              <Shield className="h-4 w-4 shrink-0 text-[#2E7D32]" />
-              {isEnglish
-                ? 'The verification code will only be sent to your mobile number.'
-                : 'सत्यापन कोड केवल आपके मोबाइल नंबर पर भेजा जाएगा।'}
+            <p className="flex items-center justify-center gap-1.5 border-t border-stone-100 pt-2.5 text-center text-[10px] text-stone-500 leading-snug">
+              <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              <span>
+                {isEnglish
+                  ? 'Guest login stays on this device only. Private data is never shared.'
+                  : 'अतिथि प्रवेश इसी डिवाइस तक सीमित रहता है। निजी डेटा सुरक्षित है।'}
+              </span>
             </p>
           </div>
         )}
@@ -474,31 +665,16 @@ export const LoginScreen: React.FC = () => {
           </section>
         )}
 
-        {/* Security & Privacy Commitment */}
-        <div className="bg-[var(--chhath-royal-blue)]/[0.06] rounded-2xl p-4 border border-[var(--chhath-royal-blue)]/15 text-xs text-stone-700 space-y-1">
-          <div className="flex items-center gap-1.5 font-bold text-[var(--chhath-royal-blue)]">
-            <Lock className="w-3.5 h-3.5 text-[#2E7D32]" />
-            <span>{isEnglish ? 'Your privacy and security' : 'आपकी गोपनीयता और सुरक्षा'}</span>
-          </div>
-          <p className="text-[11px] leading-relaxed text-stone-600">
-            {isEnglish
-              ? 'Your mobile number is retained only to provide necessary assistance and safety services during Chhath. Private data is not shared for commercial purposes.'
-              : 'आपका मोबाइल नंबर केवल छठ महापर्व में आवश्यक सहायता व सुरक्षा हेतु सुरक्षित रखा जाता है। कोई भी निजी डेटा व्यावसायिक उद्देश्यों के लिए साझा नहीं किया जाता।'}
-          </p>
-        </div>
-
         {/* Dedicated Admin Portal Access */}
-        <div className="pt-2 pb-4 text-center">
+        <div className="pt-1 pb-2 text-center">
           <button
             type="button"
             onClick={() => navigate('admin-login')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-[var(--chhath-royal-blue)] text-xs font-black border border-amber-400/50 transition-all active:scale-95 shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[var(--chhath-royal-blue)] hover:bg-amber-500/10 text-xs font-bold transition-all"
           >
-            <Shield className="w-4 h-4 text-[var(--chhath-royal-blue)]" />
+            <Shield className="w-3.5 h-3.5 text-[var(--theme-secondary)]" />
             <span>
-              {isEnglish
-                ? 'Authorized Organizer? Administrator Login'
-                : 'अधिकृत संस्था व्यवस्थापक? प्रशासक लॉगिन यहाँ से करें'}
+              {isEnglish ? 'Admin Portal Login' : 'व्यवस्थापक पोर्टल लॉगिन'}
             </span>
           </button>
         </div>

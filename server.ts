@@ -34,13 +34,13 @@ app.use((_req, res, next) => {
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; " +
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://accounts.google.com; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; " +
         "font-src 'self' https://fonts.gstatic.com data:; " +
         "img-src 'self' data: blob: https:; " +
         "media-src 'self' data: blob: https://archive.org https:; " +
         "connect-src 'self' https:; " +
-        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https:; " +
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com https:; " +
         "object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
     );
   }

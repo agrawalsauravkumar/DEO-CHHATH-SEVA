@@ -26,45 +26,61 @@ import {
 
 interface AartiSlot {
   id: string;
-  name: string;
+  nameHi: string;
+  nameEn: string;
   time: string;
-  period: 'प्रातः' | 'दोपहर' | 'सायं' | 'रात्रि';
-  description: string;
+  periodHi: string;
+  periodEn: string;
+  descHi: string;
+  descEn: string;
 }
 
 const AARTI_TIMETABLE: AartiSlot[] = [
   {
     id: 'mangala',
-    name: 'मंगला आरती एवं सूर्योदय दर्शन',
+    nameHi: 'मंगला आरती एवं सूर्योदय दर्शन',
+    nameEn: 'Mangala Aarti & Sunrise Darshan',
     time: '05:00 AM',
-    period: 'प्रातः',
-    description: 'भगवान भास्कर के प्रथम दर्शन, गर्भगृह प्रक्षालन व वैदिक मंत्रोच्चार।',
+    periodHi: 'प्रातः',
+    periodEn: 'Morning',
+    descHi: 'भगवान भास्कर के प्रथम दर्शन, गर्भगृह प्रक्षालन व वैदिक मंत्रोच्चार।',
+    descEn: 'First sunrise darshan of Lord Surya, sanctum preparation and Vedic chants.',
   },
   {
     id: 'shringar',
-    name: 'शृंगार एवं राजभोग आरती',
+    nameHi: 'शृंगार एवं राजभोग आरती',
+    nameEn: 'Shringar & Rajbhog Aarti',
     time: '12:00 PM',
-    period: 'दोपहर',
-    description: 'भगवान भुवन भास्कर का दिव्य शृंगार व सात्विक भोग समर्पण।',
+    periodHi: 'दोपहर',
+    periodEn: 'Noon',
+    descHi: 'भगवान भुवन भास्कर का दिव्य शृंगार व सात्विक भोग समर्पण।',
+    descEn: 'Sacred adornment of the deity and pure satvik midday offering.',
   },
   {
     id: 'sandhya',
-    name: 'सांध्य महाआरती व दीपदान',
+    nameHi: 'सांध्य महाआरती व दीपदान',
+    nameEn: 'Sandhya Maha Aarti & Deepdan',
     time: '06:30 PM',
-    period: 'सायं',
-    description: 'सूर्यास्त के उपरांत 108 दीपों की पावन महाआरती व शंखघोष।',
+    periodHi: 'सायं',
+    periodEn: 'Evening',
+    descHi: 'सूर्यास्त के उपरांत 108 दीपों की पावन महाआरती व शंखघोष।',
+    descEn: 'Grand evening aarti with 108 lamps and conch sound after sunset.',
   },
   {
     id: 'shayan',
-    name: 'शयन आरती व पुष्पांजलि',
+    nameHi: 'शयन आरती व पुष्पांजलि',
+    nameEn: 'Shayan Aarti & Pushpanjali',
     time: '09:00 PM',
-    period: 'रात्रि',
-    description: 'नित्य दर्शन का समापन, शयन आरती एवं शांति पाठ।',
+    periodHi: 'रात्रि',
+    periodEn: 'Night',
+    descHi: 'नित्य दर्शन का समापन, शयन आरती एवं शांति पाठ।',
+    descEn: 'Closing of daily darshan, resting aarti and peace prayer.',
   },
 ];
 
 export const LiveDarshanScreen: React.FC = () => {
   const { navigate, language } = useApp();
+  const isEnglish = language === 'en';
   const [activeCamera, setActiveCamera] = useState<'TEMPLE' | 'KUND' | 'AARTI'>('TEMPLE');
   const [bellRinging, setBellRinging] = useState(false);
   const [shankhBlowing, setShankhBlowing] = useState(false);
@@ -222,7 +238,7 @@ export const LiveDarshanScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#07131D] text-slate-100 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="देव सूर्य मंदिर लाइव दर्शन" showBack />
+      <TopBar title={isEnglish ? 'Deo Surya Mandir Live Darshan' : 'देव सूर्य मंदिर लाइव दर्शन'} showBack />
 
       {/* Flower Shower Animation Layer */}
       {flowerShower && (
@@ -253,13 +269,15 @@ export const LiveDarshanScreen: React.FC = () => {
             </span>
             <div>
               <p className="text-xs font-black text-white flex items-center gap-1.5">
-                {liveStreamUrl ? 'सीधा प्रसारण • देवार्क धाम, औरंगाबाद' : 'दर्शन झलक • देवार्क धाम, औरंगाबाद'}
+                {liveStreamUrl
+                  ? isEnglish ? 'Live Broadcast • Deoark Dham, Aurangabad' : 'सीधा प्रसारण • देवार्क धाम, औरंगाबाद'
+                  : isEnglish ? 'Darshan View • Deoark Dham, Aurangabad' : 'दर्शन झलक • देवार्क धाम, औरंगाबाद'}
               </p>
               <p className="text-[10px] text-amber-300 font-bold">
                 {liveStreamUrl
-                  ? 'एडमिन पैनल से लाइव स्ट्रीम सक्रिय है'
-                  : 'डिजिटल ई-पूजा सक्रिय • लाइव स्ट्रीम लिंक एडमिन पैनल से जोड़ा जा सकता है'}
-                {jaiCount > 0 ? ` • आपका नमन: ${jaiCount}` : ''}
+                  ? isEnglish ? 'Live stream active from Admin Panel' : 'एडमिन पैनल से लाइव स्ट्रीम सक्रिय है'
+                  : isEnglish ? 'Digital e-Puja active • Live stream URL can be added via Admin Panel' : 'डिजिटल ई-पूजा सक्रिय • लाइव स्ट्रीम लिंक एडमिन पैनल से जोड़ा जा सकता है'}
+                {jaiCount > 0 ? (isEnglish ? ` • Your prayers: ${jaiCount}` : ` • आपका नमन: ${jaiCount}`) : ''}
               </p>
             </div>
           </div>
@@ -269,7 +287,7 @@ export const LiveDarshanScreen: React.FC = () => {
             className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold flex items-center gap-1 text-amber-200 transition-all active:scale-95"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>{copiedShare ? 'कॉपी हुआ!' : 'साझा करें'}</span>
+            <span>{copiedShare ? (isEnglish ? 'Copied!' : 'कॉपी हुआ!') : (isEnglish ? 'Share' : 'साझा करें')}</span>
           </button>
         </div>
 
@@ -278,7 +296,7 @@ export const LiveDarshanScreen: React.FC = () => {
           {liveStreamUrl ? (
             <iframe
               src={liveStreamUrl}
-              title="देव सूर्य मंदिर लाइव दर्शन"
+              title={isEnglish ? 'Deo Surya Mandir Live Darshan' : 'देव सूर्य मंदिर लाइव दर्शन'}
               className="w-full h-full border-0"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
@@ -289,7 +307,7 @@ export const LiveDarshanScreen: React.FC = () => {
               {activeCamera === 'TEMPLE' && (
                 <img
                   src="/images/chhath/deo-sun-temple.jpg"
-                  alt="देव सूर्य मंदिर मुख्य गर्भगृह"
+                  alt={isEnglish ? 'Deo Surya Mandir Main Sanctum' : 'देव सूर्य मंदिर मुख्य गर्भगृह'}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -297,7 +315,7 @@ export const LiveDarshanScreen: React.FC = () => {
               {activeCamera === 'KUND' && (
                 <img
                   src="/images/chhath/surya-kund-arghya.jpg"
-                  alt="सूर्य कुंड महातीर्थ पावन घाट"
+                  alt={isEnglish ? 'Surya Kund Mahatirth Sacred Ghat' : 'सूर्य कुंड महातीर्थ पावन घाट'}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -305,7 +323,7 @@ export const LiveDarshanScreen: React.FC = () => {
               {activeCamera === 'AARTI' && (
                 <img
                   src="/images/chhath/sandhya-arghya.jpg"
-                  alt="सांध्य व उषा महाआरती"
+                  alt={isEnglish ? 'Evening & Morning Maha Aarti' : 'सांध्य व उषा महाआरती'}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -317,7 +335,7 @@ export const LiveDarshanScreen: React.FC = () => {
             <div className="absolute bottom-14 left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center animate-bounce">
               <span className="text-4xl drop-shadow-[0_0_20px_rgba(255,180,0,1)]">🪔</span>
               <span className="text-[10px] bg-black/70 px-2 py-0.5 rounded-full text-amber-300 font-bold mt-1">
-                आपकी मनोकामना व दीप प्रज्वलित
+                {isEnglish ? 'Your prayer lamp is lit' : 'आपकी मनोकामना व दीप प्रज्वलित'}
               </span>
             </div>
           )}
@@ -329,12 +347,12 @@ export const LiveDarshanScreen: React.FC = () => {
           <div className="absolute top-3 left-3 flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-full bg-red-600/90 text-white text-[10px] font-black tracking-wider flex items-center gap-1.5 shadow-md">
               <Radio className="w-3 h-3 animate-pulse" />
-              LIVE HD
+              {liveStreamUrl ? 'LIVE HD' : 'DARSHAN'}
             </span>
             <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-amber-300 text-[10px] font-black border border-white/10">
-              {activeCamera === 'TEMPLE' && 'मुख्य पाषाण मंदिर गर्भगृह'}
-              {activeCamera === 'KUND' && 'सूर्य कुंड पावन अर्घ्य सरोवर'}
-              {activeCamera === 'AARTI' && 'सांध्य व उषा महाआरती मंच'}
+              {activeCamera === 'TEMPLE' && (isEnglish ? 'Main Stone Temple Sanctum' : 'मुख्य पाषाण मंदिर गर्भगृह')}
+              {activeCamera === 'KUND' && (isEnglish ? 'Surya Kund Sacred Arghya Pond' : 'सूर्य कुंड पावन अर्घ्य सरोवर')}
+              {activeCamera === 'AARTI' && (isEnglish ? 'Sandhya & Usha Aarti View' : 'सांध्य व उषा महाआरती मंच')}
             </span>
           </div>
 
@@ -342,11 +360,11 @@ export const LiveDarshanScreen: React.FC = () => {
           <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
             <div className="space-y-0.5">
               <p className="text-white text-sm sm:text-base font-black drop-shadow-md">
-                ॥ ॐ आदित्याय नमः • जय छठी मइया ॥
+                {isEnglish ? '॥ Om Adityaya Namah • Jai Chhathi Maiya ॥' : '॥ ॐ आदित्याय नमः • जय छठी मइया ॥'}
               </p>
               <p className="text-[11px] text-amber-200/90 font-semibold drop-shadow-xs flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
-                पश्चिमाभिमुख देवार्क धाम, देव (औरंगाबाद)
+                {isEnglish ? 'West-facing Deoark Dham, Deo (Aurangabad)' : 'पश्चिमाभिमुख देवार्क धाम, देव (औरंगाबाद)'}
               </p>
             </div>
 
@@ -359,7 +377,11 @@ export const LiveDarshanScreen: React.FC = () => {
               }`}
             >
               <Heart className={`w-3.5 h-3.5 ${userCheered ? 'fill-white' : 'fill-red-600'}`} />
-              <span>{userCheered ? 'जयकार समर्पित' : 'जय छठी मैया (नमन)'}</span>
+              <span>
+                {userCheered
+                  ? isEnglish ? 'Prayer Offered' : 'जयकार समर्पित'
+                  : isEnglish ? 'Jai Chhathi Maiya' : 'जय छठी मैया (नमन)'}
+              </span>
             </button>
           </div>
         </div>
@@ -374,7 +396,7 @@ export const LiveDarshanScreen: React.FC = () => {
                 : 'bg-[#0E1E2E] text-slate-300 border-white/10 hover:border-amber-400/40'
             }`}
           >
-            🏛️ सूर्य मंदिर गर्भगृह
+            {isEnglish ? '🏛️ Temple Sanctum' : '🏛️ सूर्य मंदिर गर्भगृह'}
           </button>
           <button
             onClick={() => setActiveCamera('KUND')}
@@ -384,7 +406,7 @@ export const LiveDarshanScreen: React.FC = () => {
                 : 'bg-[#0E1E2E] text-slate-300 border-white/10 hover:border-amber-400/40'
             }`}
           >
-            🌊 सूर्य कुंड सरोवर
+            {isEnglish ? '🌊 Surya Kund' : '🌊 सूर्य कुंड सरोवर'}
           </button>
           <button
             onClick={() => setActiveCamera('AARTI')}
@@ -394,7 +416,7 @@ export const LiveDarshanScreen: React.FC = () => {
                 : 'bg-[#0E1E2E] text-slate-300 border-white/10 hover:border-amber-400/40'
             }`}
           >
-            🌅 महाआरती मंच
+            {isEnglish ? '🌅 Maha Aarti' : '🌅 महाआरती मंच'}
           </button>
         </div>
 
@@ -403,9 +425,11 @@ export const LiveDarshanScreen: React.FC = () => {
           <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <h3 className="text-xs font-black text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              डिजिटल ई-पूजा एवं नमन अनुष्ठान
+              {isEnglish ? 'Digital E-Puja & Prayer Controls' : 'डिजिटल ई-पूजा एवं नमन अनुष्ठान'}
             </h3>
-            <span className="text-[10px] text-slate-400">श्रद्धापूर्वक स्पर्श करें</span>
+            <span className="text-[10px] text-slate-400">
+              {isEnglish ? 'Tap with devotion' : 'श्रद्धापूर्वक स्पर्श करें'}
+            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-2">
@@ -419,7 +443,7 @@ export const LiveDarshanScreen: React.FC = () => {
               }`}
             >
               <span className="text-2xl">🔔</span>
-              <span className="text-[10px] font-black">घंटी बजाएं</span>
+              <span className="text-[10px] font-black">{isEnglish ? 'Ring Bell' : 'घंटी बजाएं'}</span>
             </button>
 
             {/* Shankh Naad */}
@@ -432,7 +456,7 @@ export const LiveDarshanScreen: React.FC = () => {
               }`}
             >
               <span className="text-2xl">🐚</span>
-              <span className="text-[10px] font-black">शंखनाद</span>
+              <span className="text-[10px] font-black">{isEnglish ? 'Conch' : 'शंखनाद'}</span>
             </button>
 
             {/* Light Diya */}
@@ -448,7 +472,9 @@ export const LiveDarshanScreen: React.FC = () => {
               }`}
             >
               <span className="text-2xl">🪔</span>
-              <span className="text-[10px] font-black">{diyaLit ? 'दीप प्रज्वलित' : 'दीपदान'}</span>
+              <span className="text-[10px] font-black">
+                {diyaLit ? (isEnglish ? 'Diya Lit' : 'दीप प्रज्वलित') : (isEnglish ? 'Light Diya' : 'दीपदान')}
+              </span>
             </button>
 
             {/* Flower Shower */}
@@ -460,7 +486,7 @@ export const LiveDarshanScreen: React.FC = () => {
               className="p-3 rounded-2xl flex flex-col items-center justify-center gap-1 border border-white/10 bg-white/5 hover:bg-white/10 text-white transition-all active:scale-95"
             >
               <span className="text-2xl">🌸</span>
-              <span className="text-[10px] font-black">पुष्प अर्पण</span>
+              <span className="text-[10px] font-black">{isEnglish ? 'Flowers' : 'पुष्प अर्पण'}</span>
             </button>
           </div>
         </div>
@@ -470,10 +496,10 @@ export const LiveDarshanScreen: React.FC = () => {
           <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <h3 className="text-sm font-black text-white flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-400" />
-              दैनिक महाआरती समय सारणी
+              {isEnglish ? 'Daily Maha Aarti Schedule' : 'दैनिक महाआरती समय सारणी'}
             </h3>
             <span className="text-[11px] text-amber-300 font-bold bg-amber-400/20 px-2 py-0.5 rounded-full">
-              नित्य चार पहर
+              {isEnglish ? '4 Daily Slots' : 'नित्य चार पहर'}
             </span>
           </div>
 
@@ -485,13 +511,15 @@ export const LiveDarshanScreen: React.FC = () => {
               >
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-black text-amber-300">{aarti.name}</span>
+                    <span className="text-xs font-black text-amber-300">
+                      {isEnglish ? aarti.nameEn : aarti.nameHi}
+                    </span>
                     <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-bold">
-                      {aarti.period}
+                      {isEnglish ? aarti.periodEn : aarti.periodHi}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-normal">
-                    {aarti.description}
+                    {isEnglish ? aarti.descEn : aarti.descHi}
                   </p>
                 </div>
                 <span className="shrink-0 text-xs font-black text-white bg-amber-500/20 border border-amber-400/40 px-2.5 py-1 rounded-xl">
@@ -508,14 +536,14 @@ export const LiveDarshanScreen: React.FC = () => {
             onClick={() => navigate('surya-stotra')}
             className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-xs text-left shadow-md flex items-center justify-between active:scale-95 transition-all"
           >
-            <span>📜 आदित्य हृदय स्तोत्र पाठ</span>
+            <span>{isEnglish ? '📜 Aditya Hridaya Stotra' : '📜 आदित्य हृदय स्तोत्र पाठ'}</span>
             <span>➔</span>
           </button>
           <button
             onClick={() => navigate('sankalp')}
             className="p-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-[var(--chhath-royal-blue)] text-white font-black text-xs text-left shadow-md flex items-center justify-between active:scale-95 transition-all"
           >
-            <span>🙏 देवार्क दूरस्थ ई-संकल्प</span>
+            <span>{isEnglish ? '🙏 Remote E-Sankalp' : '🙏 देवार्क दूरस्थ ई-संकल्प'}</span>
             <span>➔</span>
           </button>
         </div>
