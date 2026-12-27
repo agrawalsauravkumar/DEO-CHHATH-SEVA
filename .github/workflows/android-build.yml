@@ -2,7 +2,7 @@ name: Build Android APK and AAB
 
 on:
   push:
-    branches: [ main, dev, fix/complete-app-restoration ]
+    branches: [ main, dev ]
   workflow_dispatch:
 
 jobs:
