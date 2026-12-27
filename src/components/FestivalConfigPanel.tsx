@@ -16,6 +16,7 @@ import {
   DEFAULT_SEVA_IMPACT,
   DonationConfig,
   FestivalConfig,
+  resolvePraharTheme,
   SevaImpactConfig,
 } from '../config/festivalConfig';
 import { applyAppTheme, FestivalConfigService } from '../services/FestivalConfigService';
@@ -141,7 +142,7 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
 
       <form onSubmit={handleSave} className="space-y-5 text-xs">
         {/* LIVE THEME STUDIO — ADMIN SELECTABLE */}
-        <section className="p-4 rounded-2xl bg-[#FAF4EA] border border-[#E7C266]/60 space-y-3">
+        <section className="p-4 rounded-2xl bg-[var(--theme-canvas)] border border-[#E7C266]/60 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h4 className="font-bold text-stone-900 text-sm flex items-center gap-2">
               <Palette className="w-4 h-4 text-[#C85518]" />
@@ -152,7 +153,7 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {APP_THEME_OPTIONS.map((theme) => {
               const isSelected = (config.activeTheme || 'sandstone-dawn') === theme.id;
               return (
@@ -160,11 +161,11 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
                   key={theme.id}
                   type="button"
                   onClick={() => {
-                    setConfig((prev) => ({ ...prev, activeTheme: theme.id as AppThemeId }));
-                    applyAppTheme(theme.id);
+                    setConfig((prev) => ({ ...prev, activeTheme: theme.id as AppThemeId, autoThemeByTime: false }));
+                    applyAppTheme(theme.id, false);
                   }}
                   className={`p-3 rounded-2xl border-2 text-left transition-all bg-white space-y-2 ${
-                    isSelected
+                    isSelected && !config.autoThemeByTime
                       ? 'border-[#C85518] shadow-md ring-2 ring-[#E7C266]/60'
                       : 'border-stone-200 hover:border-stone-400'
                   }`}
@@ -174,7 +175,7 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
                     <span className="w-6 h-6 rounded-full border border-black/10" style={{ background: theme.secondary }} />
                     <span className="w-6 h-6 rounded-full border border-black/10" style={{ background: theme.accent }} />
                     <span className="w-6 h-6 rounded-full border border-stone-300" style={{ background: theme.canvas }} />
-                    {isSelected && (
+                    {isSelected && !config.autoThemeByTime && (
                       <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
                         चयनित
                       </span>
@@ -188,6 +189,27 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
               );
             })}
           </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-[#E7C266]/70 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(config.autoThemeByTime)}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setConfig((prev) => ({ ...prev, autoThemeByTime: checked }));
+                applyAppTheme(config.activeTheme, checked);
+              }}
+              className="w-4 h-4 mt-0.5 accent-[#C85518]"
+            />
+            <span className="space-y-0.5">
+              <span className="font-bold text-stone-900 block">
+                प्रहर ऑटो-थीम चालू करें (सूर्य समय के अनुसार अपने-आप रंग बदलें)
+              </span>
+              <span className="text-[10px] text-stone-600 block">
+                सुबह 05–12: उषा प्रभात • दोपहर 12–16:30: देवार्क पाषाण • शाम/रात: संध्या अर्घ्य (अभी सक्रिय: <strong>{APP_THEME_OPTIONS.find((t) => t.id === resolvePraharTheme())?.nameHi}</strong>)
+              </span>
+            </span>
+          </label>
         </section>
 
         {/* HOME PAGE LIVE CMS CONTROLS */}

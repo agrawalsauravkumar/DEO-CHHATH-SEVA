@@ -30,18 +30,15 @@ export const ChhathLoadingScreen: React.FC<Props> = ({
         </p>
       </header>
 
-      {/* Center Motif: Transparent Emblem with Soft Sunrise Glow & Diya */}
+      {/* Center Motif: Logo with Diya & Wave Glow */}
       <main className="my-auto relative z-10 flex flex-col items-center space-y-5">
-        <div className="relative flex items-center justify-center">
-          <div className="w-32 h-32 rounded-full bg-amber-400/25 blur-2xl absolute animate-pulse pointer-events-none" />
-          <DeoChhathSevaLogo
-            size={120}
-            variant="emblem"
-            className="relative z-10 drop-shadow-[0_10px_28px_rgba(0,0,0,0.5)] animate-pulse"
-          />
+        <div className="relative">
+          <div className="w-28 h-28 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 p-1 shadow-2xl animate-pulse">
+            <DeoChhathSevaLogo size={104} className="drop-shadow-xl" />
+          </div>
 
           {/* Golden Diya Glow below logo */}
-          <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-2xl filter drop-shadow z-20">
+          <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-2xl filter drop-shadow">
             🪔
           </div>
         </div>

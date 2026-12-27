@@ -10,14 +10,19 @@ import {
   FestivalConfig,
   isValidAppTheme,
   isValidFestivalConfig,
+  resolvePraharTheme,
 } from '../config/festivalConfig';
 import { apiRequest } from './apiClient';
 
 const STORAGE_KEY = 'deo_festival_config_v1';
 export const FESTIVAL_CONFIG_UPDATED_EVENT = 'deo:festival-config-updated';
 
-export function applyAppTheme(themeId?: string): AppThemeId {
-  const safeTheme: AppThemeId = isValidAppTheme(themeId) ? themeId : 'sandstone-dawn';
+export function applyAppTheme(themeId?: string, autoByTime?: boolean): AppThemeId {
+  const safeTheme: AppThemeId = autoByTime
+    ? resolvePraharTheme()
+    : isValidAppTheme(themeId)
+      ? themeId
+      : 'sandstone-dawn';
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-theme', safeTheme);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -61,7 +66,7 @@ class FestivalConfigServiceManager {
       activeTheme: isValidAppTheme(config.activeTheme) ? config.activeTheme : 'sandstone-dawn',
     };
     this.cached = merged;
-    applyAppTheme(merged.activeTheme);
+    applyAppTheme(merged.activeTheme, merged.autoThemeByTime);
     if (typeof window !== 'undefined') {
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));

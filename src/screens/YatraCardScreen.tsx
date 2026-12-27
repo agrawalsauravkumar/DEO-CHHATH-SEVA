@@ -442,7 +442,7 @@ export const YatraCardScreen: React.FC = () => {
               {festival.days.map((d) => (
                 <div
                   key={d.key}
-                  className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-[#FAF4EA] p-3 text-xs sm:text-sm"
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-[var(--theme-canvas)] p-3 text-xs sm:text-sm"
                 >
                   <div>
                     <p className="font-bold text-stone-900">{isEnglish ? d.nameEn : d.nameHi}</p>

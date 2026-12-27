@@ -562,7 +562,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
             <div className="flex flex-col sm:flex-row items-center gap-4 bg-[#111A35] p-3.5 rounded-xl border border-amber-500/20 shadow-inner">
               <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0 rounded-xl overflow-hidden border border-amber-400/40 shadow-lg bg-slate-900 group">
                 <img
-                  src={currentTrack.coverUrl || '/branding/chhath-hero-banner.jpg'}
+                  src={currentTrack.coverUrl || '/images/chhath/surya-kund-arghya.jpg'}
                   alt={currentTrack.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                 />
@@ -907,7 +907,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                     >
                       <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-slate-900 border border-slate-700">
                         <img
-                          src={track.coverUrl || '/branding/chhath-hero-banner.jpg'}
+                          src={track.coverUrl || '/images/chhath/sandhya-arghya.jpg'}
                           alt={track.title}
                           className="w-full h-full object-cover"
                         />
@@ -1068,7 +1068,7 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
                     >
                       <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-slate-900 border border-slate-700">
                         <img
-                          src={track.coverUrl || '/branding/chhath-hero-banner.jpg'}
+                          src={track.coverUrl || '/images/chhath/sandhya-arghya.jpg'}
                           alt={track.title}
                           className="w-full h-full object-cover"
                         />

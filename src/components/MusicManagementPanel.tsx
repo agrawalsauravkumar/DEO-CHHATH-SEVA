@@ -259,7 +259,7 @@ export const MusicManagementPanel: React.FC<MusicManagementPanelProps> = ({ noti
         durationFormatted: '04:00',
         sizeFormatted: audioFile ? `${(audioFile.size / (1024 * 1024)).toFixed(1)} MB` : '4.5 MB',
         audioUrl: finalAudioUrl,
-        coverUrl: coverUrl.trim() || '/branding/chhath-hero-banner.jpg',
+        coverUrl: coverUrl.trim() || '/images/chhath/surya-kund-arghya.jpg',
         tagline: tagline.trim() || 'छठ महापर्व पावन गान',
         meaning: meaning.trim() || 'श्रद्धा और भक्ति का पावन समर्पण।',
         lyrics: lyricsArray,
@@ -628,7 +628,7 @@ export const MusicManagementPanel: React.FC<MusicManagementPanelProps> = ({ noti
                 <div className="flex items-center space-x-3 min-w-0 flex-1">
                   <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 border border-slate-700">
                     <img
-                      src={song.coverUrl || '/branding/chhath-hero-banner.jpg'}
+                      src={song.coverUrl || '/images/chhath/surya-kund-arghya.jpg'}
                       alt={song.title}
                       className="w-full h-full object-cover"
                     />

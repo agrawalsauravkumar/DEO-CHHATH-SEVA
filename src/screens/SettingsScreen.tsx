@@ -165,7 +165,7 @@ export const SettingsScreen: React.FC = () => {
                   }}
                   className={`min-h-[44px] px-3 rounded-xl text-xs font-bold border text-left flex items-center justify-between transition-all ${
                     language === l.code
-                      ? 'bg-[#FAF4EA] border-[#C85518] text-[#171D38]'
+                      ? 'bg-[var(--theme-canvas)] border-[#C85518] text-[#171D38]'
                       : available
                         ? 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
                         : 'bg-stone-100 border-stone-200 text-stone-500 cursor-not-allowed'

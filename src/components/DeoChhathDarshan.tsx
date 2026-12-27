@@ -36,7 +36,7 @@ export const DeoChhathDarshan: React.FC = () => {
   const galleryItems = [
     {
       id: 'temple',
-      src: '/images/chhath/deo-sun-temple.jpg',
+      src: '/images/chhath/deo-surya-mandir-golden-hour.jpg',
       title: isEnglish ? 'Deo Surya Mandir' : 'देव सूर्य मंदिर',
       badge: isEnglish ? '🚩 Ancient Stone Temple' : '🚩 प्राचीन पाषाण मंदिर',
       pills: isEnglish
@@ -182,7 +182,7 @@ export const DeoChhathDarshan: React.FC = () => {
                     src={item.src}
                     alt={item.title}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
 

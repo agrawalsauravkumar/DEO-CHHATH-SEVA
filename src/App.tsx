@@ -188,13 +188,14 @@ const MainRouter: React.FC = () => {
   const isEnglish = language === 'en';
 
   React.useEffect(() => {
-    applyAppTheme(FestivalConfigService.getConfig().activeTheme);
+    const initial = FestivalConfigService.getConfig();
+    applyAppTheme(initial.activeTheme, initial.autoThemeByTime);
     void FestivalConfigService.fetchPublicConfig().then((cfg) => {
-      applyAppTheme(cfg.activeTheme);
+      applyAppTheme(cfg.activeTheme, cfg.autoThemeByTime);
     });
     const handleConfigUpdate = (event: Event) => {
       const cfg = (event as CustomEvent<FestivalConfig>).detail;
-      if (cfg) applyAppTheme(cfg.activeTheme);
+      if (cfg) applyAppTheme(cfg.activeTheme, cfg.autoThemeByTime);
     };
     window.addEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, handleConfigUpdate);
     return () => {

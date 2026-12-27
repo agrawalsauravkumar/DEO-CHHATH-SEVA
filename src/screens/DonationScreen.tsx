@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { BrandFooter } from '../components/ChhathThemeComponents';
+import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/apiClient';
 import {
@@ -496,13 +497,9 @@ export const DonationScreen: React.FC = () => {
 
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex items-center gap-3.5 flex-1">
-              <img
-                src="/branding/deo-chhath-seva-emblem.png"
-                alt="DEO CHHATH SEVA"
-                width={68}
-                height={68}
-                className="h-[68px] w-[68px] shrink-0 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
-              />
+              <div className="rounded-2xl bg-white p-1.5 border border-[#E7C266]/70 shadow-md shrink-0">
+                <DeoChhathSevaLogo size={56} className="rounded-xl" />
+              </div>
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E7C266]/55 bg-white/10 px-3 py-0.5 text-[10px] sm:text-[11px] font-bold tracking-wider text-[#F3DC9B]">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -605,7 +602,7 @@ export const DonationScreen: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-3xl bg-[#FAF4EA] border border-[#E7C266]/70 p-5 text-left text-xs sm:text-sm space-y-2.5 max-w-md mx-auto">
+            <div className="rounded-3xl bg-[var(--theme-canvas)] border border-[#E7C266]/70 p-5 text-left text-xs sm:text-sm space-y-2.5 max-w-md mx-auto">
               <div className="flex justify-between gap-2 border-b border-stone-200 pb-2">
                 <span className="text-stone-500 font-bold">{isEnglish ? 'Reference ID' : 'संदर्भ क्रमांक'}</span>
                 <span className="font-mono font-bold text-stone-900">{confirmation.referenceCode}</span>
@@ -702,7 +699,7 @@ export const DonationScreen: React.FC = () => {
                         onClick={() => setSelectedCause(cause.id)}
                         className={`flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition-all ${
                           active
-                            ? 'border-[var(--theme-secondary)] bg-[#FAF4EA] shadow-xs ring-1 ring-[#E7C266]/60'
+                            ? 'border-[var(--theme-secondary)] bg-[var(--theme-canvas)] shadow-xs ring-1 ring-[#E7C266]/60'
                             : 'border-stone-200 bg-white hover:border-stone-300'
                         }`}
                       >

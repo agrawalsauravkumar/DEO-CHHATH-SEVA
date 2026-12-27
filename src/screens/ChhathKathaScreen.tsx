@@ -202,7 +202,7 @@ export const ChhathKathaScreen: React.FC = () => {
                 alt="छठ महापर्व सांध्य अर्घ्य"
                 loading="lazy"
                 onError={(e) => {
-                  e.currentTarget.src = '/branding/chhath-hero-banner.jpg';
+                  e.currentTarget.src = '/images/chhath/deo-sun-temple.jpg';
                 }}
                 className="w-full h-full object-cover"
               />

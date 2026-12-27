@@ -26,8 +26,12 @@ import type { FestivalConfig } from '../config/festivalConfig';
 import {
   ArrowRight,
   Bell,
+  ChevronLeft,
+  ChevronRight,
   HeartHandshake,
   MapPin,
+  Pause,
+  Play,
   Shield,
   Siren,
   UsersRound,
@@ -36,6 +40,144 @@ import {
   QrCode,
   Sparkles,
 } from 'lucide-react';
+
+interface HeroSlide {
+  src: string;
+  altHi: string;
+  altEn: string;
+  badgeHi: string;
+  badgeEn: string;
+  titleHi: string;
+  titleEn: string;
+  subtitleHi: string;
+  subtitleEn: string;
+  objectPosition: string;
+}
+
+const HERO_SLIDES: HeroSlide[] = [
+  {
+    src: '/images/chhath/deo-surya-mandir-golden-hour.jpg',
+    altHi: 'देव सूर्य मंदिर — स्वर्णिम प्रातः दर्शन (मूल मंदिर छायाचित्र का संवर्धित दृश्य)',
+    altEn: 'Deo Surya Mandir — Golden-hour view (enhanced from authentic temple photograph)',
+    badgeHi: 'देवार्क धाम • औरंगाबाद (बिहार)',
+    badgeEn: 'Deoark Dham • Aurangabad (Bihar)',
+    titleHi: 'देव छठ महापर्व सेवा २०२७',
+    titleEn: 'Deo Chhath Mahaparv Seva 2027',
+    subtitleHi: 'विश्व प्रसिद्ध सूर्य मंदिर एवं सूर्य कुंड महातीर्थ • रास्ता भी • सहायता भी • सेवा भी',
+    subtitleEn: 'Sacred Sun Temple & Surya Kund Mahatirth • Navigation • Help • Service',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/surya-kund-arghya.jpg',
+    altHi: 'सूर्य कुंड महातीर्थ में छठ व्रतियों का पावन सूर्योदय अर्घ्य',
+    altEn: 'Sacred sunrise arghya by Chhath vratis at Surya Kund Mahatirth',
+    badgeHi: 'सूर्य कुंड • पावन अर्घ्य सरोवर',
+    badgeEn: 'Surya Kund • Sacred Arghya Pond',
+    titleHi: 'उषा अर्घ्य • पावन सूर्योदय',
+    titleEn: 'Usha Arghya • Sacred Sunrise',
+    subtitleHi: 'देव के पवित्र सूर्य कुंड घाट पर श्रद्धा, आस्था और लोकपर्व का अद्भुत संगम',
+    subtitleEn: 'Devotion, faith and Chhath heritage on the sacred ghats of Surya Kund',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/chhath-vrati-sunrise-prayer.jpg',
+    altHi: 'पवित्र जल में खड़ी छठ व्रती द्वारा उगते सूर्य को सूप से अर्घ्य अर्पण',
+    altEn: 'Chhath vrati standing in calm sunrise water offering sacred bamboo soop arghya',
+    badgeHi: 'व्रती आराधना • निर्जला तपस्या',
+    badgeEn: 'Vrati Devotion • Sacred Fast',
+    titleHi: 'पावन अर्घ्य • उगते सूर्य को नमन',
+    titleEn: 'Sacred Offering • Rising Sun Prayer',
+    subtitleHi: '36 घंटे के अखंड निर्जला व्रत के बाद भगवान भास्कर को श्रद्धा-भरा प्रातः अर्घ्य',
+    subtitleEn: 'Heartfelt morning prayer to Lord Surya after the 36-hour sacred fast',
+    objectPosition: 'object-[50%_28%]',
+  },
+  {
+    src: '/images/chhath/chhath-daura-procession.jpg',
+    altHi: 'सिर पर बांस का दउरा लिए श्रद्धालुओं की पारंपरिक छठ घाट यात्रा',
+    altEn: 'Traditional Chhath Puja daura procession with devotees carrying bamboo baskets',
+    badgeHi: 'दउरा यात्रा • लोक उत्सव',
+    badgeEn: 'Daura Procession • Community Spirit',
+    titleHi: 'दउरा यात्रा • श्रद्धा की राह',
+    titleEn: 'Daura Procession • Path of Faith',
+    subtitleHi: 'गन्ना, फल और छठी मईया के लोकगीतों के साथ परिवार संग महापर्व की शोभायात्रा',
+    subtitleEn: 'Families walking together with sugarcane, fruits and Chhath folk songs',
+    objectPosition: 'object-[50%_30%]',
+  },
+  {
+    src: '/images/chhath/chhath-kharna-thekua.jpg',
+    altHi: 'खरना का रसियाव खीर, रोटी, बांस के सूप में शुद्ध ठेकुआ और कलश',
+    altEn: 'Traditional Kharna jaggery kheer, handmade roti, carved thekua and brass kalash',
+    badgeHi: 'खरना प्रसाद • शुद्ध सात्विक भोजन',
+    badgeEn: 'Kharna Prasad • Pure Satvik Offering',
+    titleHi: 'खरना व ठेकुआ • पावन महाप्रसाद',
+    titleEn: 'Kharna & Thekua • Sacred Prasad',
+    subtitleHi: 'मिट्टी की हांडी में गुड़ की खीर, केले के पत्ते पर रोटी और शुद्ध घी का ठेकुआ',
+    subtitleEn: 'Clay-pot jaggery kheer, flatbread on banana leaf and traditional golden thekua',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/chhath-arghya-bihar.jpg',
+    altHi: 'पारंपरिक छठ पूजा सामग्री — सूप, दउरा, ठेकुआ, फल और दीप',
+    altEn: 'Traditional Chhath Puja offerings — soop, daura, thekua, fruits and diya',
+    badgeHi: 'पावन सामग्री • लोक संस्कृति',
+    badgeEn: 'Sacred Offerings • Folk Heritage',
+    titleHi: 'सूप, दउरा व ऋतुफल अर्पण',
+    titleEn: 'Soop, Daura & Seasonal Fruits',
+    subtitleHi: 'शुद्धता, प्रकृति-पूजा और बिहार की अमूल्य छठ परंपरा का जीवंत रूप',
+    subtitleEn: 'Purity, nature worship and Bihar’s timeless Chhath Puja tradition',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/sandhya-arghya.jpg',
+    altHi: 'छठ महापर्व संध्या अर्घ्य — अस्ताचलगामी सूर्य को नमन',
+    altEn: 'Chhath Mahaparv Sandhya Arghya — offering prayers to the setting sun',
+    badgeHi: 'संध्या अर्घ्य • महापर्व दृश्य',
+    badgeEn: 'Sandhya Arghya • Sunset Devotion',
+    titleHi: 'संध्या अर्घ्य • डूबते सूर्य को प्रणाम',
+    titleEn: 'Sandhya Arghya • Setting Sun Prayer',
+    subtitleHi: 'घाटों पर जलते दीप, छठी मईया के लोकगीत और अस्ताचलगामी सूर्य की आराधना',
+    subtitleEn: 'Glowing diyas, traditional Chhath songs and evening prayers by the ghat',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/chhath-ghat-diyas-night.jpg',
+    altHi: 'संध्या के बाद सैंकड़ों मिट्टी के दीयों से जगमगाता प्राचीन छठ घाट',
+    altEn: 'Ancient Bihar Chhath ghat glowing with hundreds of clay diyas at twilight',
+    badgeHi: 'दीपोत्सव घाट • सांध्य सौंदर्य',
+    badgeEn: 'Ghat of Lights • Twilight Serenity',
+    titleHi: 'दीपोत्सव • जगमगाता छठ घाट',
+    titleEn: 'Festival of Lamps • Glowing Ghat',
+    subtitleHi: 'सीढ़ियों और शांत जल पर तैरते सैकड़ों मिट्टी के दीयों की अलौकिक आभा',
+    subtitleEn: 'Hundreds of earthen lamps illuminating the stone steps and sacred water',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/chhath-kosi-bharai.jpg',
+    altHi: 'छठ रात्रि कोसी भराई अनुष्ठान — पांच गन्ने, हाथी कोसी, अरिपन व दीये',
+    altEn: 'Traditional Chhath Puja Kosi Bharai night ritual with sugarcane canopy and clay elephant lamp',
+    badgeHi: 'कोसी भराई • रात्रि आराधना',
+    badgeEn: 'Kosi Bharai • Night Devotion',
+    titleHi: 'कोसी भराई • आंगन में भक्ति',
+    titleEn: 'Kosi Bharai • Family Devotion',
+    subtitleHi: 'पांच हरे गन्नों के मंडप तले हाथी कोसी, अरिपन और मंगल छठ गीतों का पावन संगम',
+    subtitleEn: 'Sacred sugarcane canopy, terracotta elephant kosi, aripan and evening Chhath geet',
+    objectPosition: 'object-center',
+  },
+  {
+    src: '/images/chhath/deo-surya-mandir-heritage.jpg',
+    altHi: 'देव सूर्य मंदिर का ऐतिहासिक 1800 ई. का चित्र (थॉमस डैनियल, Oriental Scenery)',
+    altEn: '1800 historical plate of Deo Surya Mandir by Thomas Daniell (Oriental Scenery)',
+    badgeHi: 'ऐतिहासिक धरोहर • 1800 ई.',
+    badgeEn: 'Heritage Plate • 1800 CE',
+    titleHi: 'अमर विरासत • देवार्क सूर्य मंदिर',
+    titleEn: 'Timeless Heritage • Deo Sun Temple',
+    subtitleHi: 'थॉमस डैनियल द्वारा वर्ष 1800 में अंकित देव सूर्य मंदिर का दुर्लभ ऐतिहासिक चित्र',
+    subtitleEn: 'Rare 1800 archival illustration of Deo Surya Mandir from Oriental Scenery',
+    objectPosition: 'object-[50%_22%]',
+  },
+];
+
+const HERO_SLIDE_INTERVAL_MS = 3500;
 
 export const HomeScreen: React.FC = () => {
   const {
@@ -57,6 +199,40 @@ export const HomeScreen: React.FC = () => {
   const [showSafetyBadgeModal, setShowSafetyBadgeModal] = useState<boolean>(false);
   const [showSolarCompassModal, setShowSolarCompassModal] = useState<boolean>(false);
   const [siteConfig, setSiteConfig] = useState<FestivalConfig>(() => FestivalConfigService.getConfig());
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
+  const [isHeroPaused, setIsHeroPaused] = useState<boolean>(false);
+  const [heroTouchStartX, setHeroTouchStartX] = useState<number | null>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleChange = (event: MediaQueryListEvent) => setPrefersReducedMotion(event.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (isHeroPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, HERO_SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [activeSlideIndex, isHeroPaused]);
+
+  const goToNextSlide = () => {
+    setActiveSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+  };
+
+  const goToPrevSlide = () => {
+    setActiveSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  };
+
+  const activeSlide = HERO_SLIDES[activeSlideIndex];
 
   useEffect(() => {
     const onConfigUpdate = (event: Event) => {
@@ -111,11 +287,9 @@ export const HomeScreen: React.FC = () => {
             aria-label={isEnglish ? 'About DEO CHHATH SEVA' : 'DEO CHHATH SEVA के बारे में'}
             className="home-brand-header__logo-button"
           >
-            <DeoChhathSevaLogo
-              size={48}
-              variant="emblem"
-              className="home-brand-header__logo drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
-            />
+            <div className="w-12 h-12 rounded-2xl bg-white/10 p-1 border border-[#FFD54F]/50 shadow-xs flex items-center justify-center backdrop-blur-xs">
+              <DeoChhathSevaLogo size={40} className="home-brand-header__logo rounded-xl" />
+            </div>
           </button>
           <div className="home-brand-header__identity">
             <h1>DEO CHHATH SEVA</h1>
@@ -194,39 +368,157 @@ export const HomeScreen: React.FC = () => {
           style={{ borderColor: 'var(--theme-border-accent)' }}
           className="relative overflow-hidden rounded-3xl border shadow-[0_16px_42px_rgba(23,29,56,0.24)] bg-[#171D38]"
         >
-          {/* Official High-Resolution Chhath Puja Heritage Photo Banner */}
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900">
-            <img
-              src="/branding/chhath-hero-banner.jpg"
-              alt="देव छठ महापर्व — भगवान भास्कर अर्घ्य एवं सूर्य मंदिर"
-              className="w-full h-full object-cover object-center"
-              loading="eager"
-            />
-            {/* Subtle Gradient Veil for Text Readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07172B] via-[#07172B]/40 to-transparent" />
+          {/* Auto-Rotating High-Resolution Chhath Puja Slideshow Carousel */}
+          <div
+            className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900 select-none group"
+            onTouchStart={(e) => {
+              setHeroTouchStartX(e.touches[0]?.clientX ?? null);
+            }}
+            onTouchCancel={() => {
+              setHeroTouchStartX(null);
+            }}
+            onTouchEnd={(e) => {
+              if (heroTouchStartX !== null) {
+                const endX = e.changedTouches[0]?.clientX ?? heroTouchStartX;
+                const deltaX = endX - heroTouchStartX;
+                if (deltaX <= -40) goToNextSlide();
+                else if (deltaX >= 40) goToPrevSlide();
+              }
+              setHeroTouchStartX(null);
+            }}
+            aria-roledescription="carousel"
+            aria-label={isEnglish ? 'Chhath Puja photo slideshow' : 'छठ पूजा मुख्य दर्शन स्लाइडशो'}
+          >
+            {HERO_SLIDES.map((slide, idx) => {
+              const isActive = idx === activeSlideIndex;
+              return (
+                <img
+                  key={slide.src}
+                  src={slide.src}
+                  alt={isEnglish ? slide.altEn : slide.altHi}
+                  loading="eager"
+                  decoding="async"
+                  aria-hidden={!isActive}
+                  className={`absolute inset-0 w-full h-full object-cover ${slide.objectPosition} ease-in-out ${
+                    isActive
+                      ? prefersReducedMotion
+                        ? 'opacity-100 scale-100 z-[1]'
+                        : 'opacity-100 scale-105 z-[1]'
+                      : 'opacity-0 scale-100 z-0 pointer-events-none'
+                  }`}
+                  style={
+                    prefersReducedMotion
+                      ? { transitionProperty: 'opacity', transitionDuration: '600ms' }
+                      : isActive
+                        ? { transitionProperty: 'opacity, transform', transitionDuration: '900ms, 4200ms' }
+                        : { transitionProperty: 'opacity, transform', transitionDuration: '900ms, 500ms' }
+                  }
+                />
+              );
+            })}
 
-            {/* Top Floating Badges */}
-            <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-              <span className="px-3 py-1 rounded-full bg-[var(--chhath-royal-blue)]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5">
+            {/* Subtle Gradient Veil for Crisp Text Readability */}
+            <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-t from-black/82 via-black/28 to-black/15" />
+
+            {/* Prev / Next Navigation Arrows */}
+            <button
+              type="button"
+              onClick={goToPrevSlide}
+              aria-label={isEnglish ? 'Previous photo' : 'पिछली तस्वीर'}
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-[4] w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 active:scale-95 text-[#FFD54F] border border-[#FFD54F]/40 flex items-center justify-center backdrop-blur-xs transition-all opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={goToNextSlide}
+              aria-label={isEnglish ? 'Next photo' : 'अगली तस्वीर'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-[4] w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 active:scale-95 text-[#FFD54F] border border-[#FFD54F]/40 flex items-center justify-center backdrop-blur-xs transition-all opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+
+            {/* Top Floating Badges + Manual Pause/Play Toggle */}
+            <div className="absolute top-3 left-3 right-3 z-[3] flex flex-wrap items-center justify-between gap-2">
+              <span className="pointer-events-none px-3 py-1 rounded-full bg-[var(--chhath-royal-blue)]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5 transition-all">
                 <span>🚩</span>
-                <span>{isEnglish ? 'Deoark Dham • Aurangabad (Bihar)' : 'देवार्क धाम • औरंगाबाद (बिहार)'}</span>
+                <span>{isEnglish ? activeSlide.badgeEn : activeSlide.badgeHi}</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-black/60 text-[#FFD54F] text-[11px] font-black border border-[#FFD54F]/40 backdrop-blur-xs">
-                ॥ जय छठी मईया ॥
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="pointer-events-none px-2.5 py-0.5 rounded-full bg-black/60 text-[#FFD54F] text-[11px] font-black border border-[#FFD54F]/40 backdrop-blur-xs">
+                  {activeSlideIndex + 1}/{HERO_SLIDES.length} • ॥ जय छठी मईया ॥
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsHeroPaused((prev) => !prev)}
+                  aria-label={
+                    isHeroPaused
+                      ? isEnglish
+                        ? 'Resume slideshow'
+                        : 'स्लाइडशो चालू करें'
+                      : isEnglish
+                        ? 'Pause slideshow'
+                        : 'स्लाइडशो रोकें'
+                  }
+                  className="w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 active:scale-95 text-[#FFD54F] border border-[#FFD54F]/50 flex items-center justify-center backdrop-blur-xs transition-all"
+                >
+                  {isHeroPaused ? <Play className="w-3 h-3 ml-0.5" /> : <Pause className="w-3 h-3" />}
+                </button>
+              </div>
             </div>
 
-            {/* Bottom Hero Overlay Content */}
-            <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
-              <h2 className="text-lg sm:text-2xl font-black text-[#FFF8E1] drop-shadow-md leading-tight">
-                {isEnglish ? 'Deo Chhath Mahaparv Seva 2027' : 'देव छठ महापर्व सेवा २०२७'}
-              </h2>
-              <p className="text-[11px] sm:text-xs text-amber-200 font-bold drop-shadow-sm mt-0.5">
-                {isEnglish
-                  ? 'Sacred Sun Temple & Surya Kund Mahatirth • Navigation • Help • Service'
-                  : 'विश्व प्रसिद्ध सूर्य मंदिर एवं सूर्य कुंड महातीर्थ • रास्ता भी • सहायता भी • सेवा भी'}
-              </p>
+            {/* Bottom Hero Overlay Content + Dot Indicators */}
+            <div className="absolute bottom-3 left-3.5 right-3.5 z-[3] flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-white">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-2xl font-black text-[#FFF8E1] drop-shadow-md leading-tight">
+                  {isEnglish ? activeSlide.titleEn : activeSlide.titleHi}
+                </h2>
+                <p className="text-[11px] sm:text-xs text-amber-200 font-bold drop-shadow-sm mt-0.5 line-clamp-2">
+                  {isEnglish ? activeSlide.subtitleEn : activeSlide.subtitleHi}
+                </p>
+              </div>
+
+              {/* Slide Progress Dots */}
+              <div
+                className="flex items-center gap-1 sm:gap-1.5 shrink-0 pb-0.5"
+                role="tablist"
+                aria-label={isEnglish ? 'Select hero slide' : 'मुख्य तस्वीर चुनें'}
+              >
+                {HERO_SLIDES.map((slide, idx) => {
+                  const isActive = idx === activeSlideIndex;
+                  return (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={
+                        isEnglish
+                          ? `Slide ${idx + 1} of ${HERO_SLIDES.length}`
+                          : `तस्वीर ${idx + 1} / ${HERO_SLIDES.length}`
+                      }
+                      onClick={() => setActiveSlideIndex(idx)}
+                      className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 border ${
+                        isActive
+                          ? 'w-5 sm:w-6 bg-[#FFD54F] border-[#FFF8E1] shadow-sm'
+                          : 'w-1.5 sm:w-2 bg-white/50 border-white/40 hover:bg-white/80'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Golden Auto-Advance Progress Bar */}
+            {!isHeroPaused && (
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] z-[4] bg-white/20 overflow-hidden pointer-events-none">
+                <div
+                  key={activeSlideIndex}
+                  className="hero-slide-progress-bar h-full w-full bg-gradient-to-r from-[#EA580C] via-[#FFD54F] to-[#FFF8E1]"
+                  style={{ animationDuration: `${HERO_SLIDE_INTERVAL_MS}ms` }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Devotional Welcome & Quick Action Bar */}
