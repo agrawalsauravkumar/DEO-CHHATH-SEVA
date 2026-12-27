@@ -92,6 +92,7 @@ adminRouter.put(
       verificationNoteHi: String(candidate.verificationNoteHi || '').trim().slice(0, 600),
       isTimingsVerified: Boolean(candidate.isTimingsVerified),
       activeTheme: isValidAppTheme(candidate.activeTheme) ? candidate.activeTheme : 'sandstone-dawn',
+      autoThemeByTime: Boolean(candidate.autoThemeByTime),
       showLiveDarshanBanner: candidate.showLiveDarshanBanner !== false,
       noticeTickerHi: String(candidate.noticeTickerHi || '').trim().slice(0, 260),
       noticeTickerEn: String(candidate.noticeTickerEn || '').trim().slice(0, 260),

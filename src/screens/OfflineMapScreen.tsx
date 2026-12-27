@@ -76,7 +76,7 @@ export const OfflineMapScreen: React.FC = () => {
 
       <main className="mx-auto flex max-w-3xl sm:max-w-4xl flex-col gap-4 p-4 sm:p-5">
         <section className="rounded-3xl border border-stone-200 bg-white p-5 text-center shadow-sm">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#FAF4EA] text-[#171D38]">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[var(--theme-canvas)] text-[#171D38]">
             {isReady ? (
               <CheckCircle2 className="h-8 w-8 text-green-600" />
             ) : !isOnline ? (

@@ -76,12 +76,11 @@ export const AboutScreen: React.FC = () => {
         >
           <ChhathSunriseBackdrop height={116} label={copy.heroImageAlt} />
           <div className="relative -mt-7 space-y-3 px-5 pb-6 text-center sm:px-8">
-            <div className="mx-auto inline-flex items-center justify-center">
+            <div className="mx-auto inline-flex rounded-full border-4 border-[#FFD54F] bg-[#FFF8E1] p-1 shadow-lg">
               <DeoChhathSevaLogo
-                size={112}
-                variant="emblem"
+                size={92}
                 alt={copy.logoAlt}
-                className="drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)] sm:h-32 sm:w-32"
+                className="rounded-full sm:h-28 sm:w-28"
               />
             </div>
             <div className="space-y-1">
@@ -307,28 +306,63 @@ export const AboutScreen: React.FC = () => {
           </div>
         </section>
 
-        {/* Authentic Deo Sun Temple Photo & Cultural Heritage */}
-        <div className="relative overflow-hidden rounded-3xl border-2 border-[#FFD54F] shadow-md">
-          <img
-            src="/images/chhath/deo-sun-temple.jpg"
-            alt="देव सूर्य मंदिर, औरंगाबाद, बिहार"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = '/branding/chhath-hero-banner.jpg';
-            }}
-            className="w-full h-52 object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4">
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#FFD54F] bg-[var(--chhath-royal-blue-dark)]/90 border border-[#FFD54F]/50 px-2 py-0.5 rounded-md">
-                पवित्र देवार्क धाम • औरंगाबाद, बिहार
-              </span>
-              <p className="text-white text-xs sm:text-sm font-bold drop-shadow-md mt-1 leading-snug">
-                विश्व का अद्वितीय पश्चिमाभिमुख 100 फीट ऊंचा ऐतिहासिक पाषाण सूर्य मंदिर
-              </p>
+        {/* Authentic Deo Sun Temple Photo & 1870 Rare Heritage Comparison */}
+        <section className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative overflow-hidden rounded-3xl border-2 border-[#FFD54F] shadow-md">
+              <img
+                src="/images/chhath/deo-surya-mandir-golden-hour.jpg"
+                alt="देव सूर्य मंदिर, औरंगाबाद, बिहार (वर्तमान)"
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.src = '/images/chhath/deo-sun-temple.jpg';
+                }}
+                className="w-full h-52 object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#FFD54F] bg-[var(--chhath-royal-blue-dark)]/90 border border-[#FFD54F]/50 px-2 py-0.5 rounded-md">
+                    {language === 'en' ? 'Present Day • Deoark Dham' : 'वर्तमान स्वरूप • देवार्क धाम'}
+                  </span>
+                  <p className="text-white text-xs sm:text-sm font-bold drop-shadow-md mt-1 leading-snug">
+                    {language === 'en'
+                      ? 'Historic west-facing 100 ft stone Sun Temple'
+                      : 'पश्चिमाभिमुख 100 फीट ऊंचा ऐतिहासिक पाषाण सूर्य मंदिर'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-3xl border-2 border-[#E7C266] shadow-md">
+              <img
+                src="/images/chhath/deo-surya-mandir-1870-wide.jpg"
+                alt="देव सूर्य मंदिर एवं देव राजमहल (1870 दुर्लभ ऐतिहासिक तस्वीर)"
+                loading="lazy"
+                className="w-full h-52 object-cover sepia-[0.12]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#F3DC9B] bg-black/80 border border-[#E7C266]/50 px-2 py-0.5 rounded-md">
+                    {language === 'en' ? 'Rare 1870 Archive' : 'दुर्लभ 1870 धरोहर'}
+                  </span>
+                  <p className="text-white text-xs sm:text-sm font-bold drop-shadow-md mt-1 leading-snug">
+                    {language === 'en'
+                      ? 'Deo Temple & Palace (Thomas Peppé, Public Domain)'
+                      : '150+ वर्ष पुराना मूल शिखर व राजमहल (Public Domain)'}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('gallery')}
+            className="w-full min-h-11 rounded-2xl border border-[#E7C266]/70 bg-white px-4 text-xs sm:text-sm font-bold text-stone-900 shadow-xs hover:bg-[var(--theme-canvas)] flex items-center justify-center gap-2"
+          >
+            <span>{language === 'en' ? 'View All 10 Authentic & 1800–1870 Heritage Photos →' : 'सभी 10 असली व 1800–1870 की दुर्लभ तस्वीरें देखें →'}</span>
+          </button>
+        </section>
 
         <BrandFooter language={language} />
 

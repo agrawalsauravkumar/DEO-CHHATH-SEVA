@@ -151,7 +151,7 @@ export const TeamScreen: React.FC = () => {
         <section className="mt-8 rounded-2xl border border-[#C99A2E]/35 bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FAF4EA] text-[#C85518]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--theme-canvas)] text-[#C85518]">
                 <ShieldCheck className="h-5 w-5" aria-hidden />
               </span>
               <div>

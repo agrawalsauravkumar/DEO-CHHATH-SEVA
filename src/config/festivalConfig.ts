@@ -3,7 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type AppThemeId = 'sandstone-dawn' | 'surya-kund-teal' | 'sandhya-arghya';
+export type AppThemeId =
+  | 'sandstone-dawn'
+  | 'surya-kund-teal'
+  | 'sandhya-arghya'
+  | 'usha-prabhat';
 
 export interface AppThemeOption {
   id: AppThemeId;
@@ -47,13 +51,43 @@ export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
     accent: '#ECC875',
     canvas: '#FBF3E8',
   },
+  {
+    id: 'usha-prabhat',
+    nameHi: 'उषा अर्घ्य स्वर्ण प्रभात',
+    nameEn: 'Usha Arghya Golden Dawn',
+    descriptionHi: 'गहरा मंदिर कांस्य, उदीयमान सिंदूर, स्वर्ण आभा व धूप-अनुकूल मोती कैनवास',
+    primary: '#3E2314',
+    secondary: '#D44E15',
+    accent: '#DFA428',
+    canvas: '#FFFBF2',
+  },
 ];
 
 export const VALID_APP_THEMES: readonly AppThemeId[] = [
   'sandstone-dawn',
   'surya-kund-teal',
   'sandhya-arghya',
+  'usha-prabhat',
 ];
+
+export function resolvePraharTheme(date: Date = new Date()): AppThemeId {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(date);
+    const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '12');
+    const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+    const totalMinutes = hour * 60 + minute;
+    if (totalMinutes >= 300 && totalMinutes < 720) return 'usha-prabhat';     // 05:00 – 11:59
+    if (totalMinutes >= 720 && totalMinutes < 990) return 'sandstone-dawn';   // 12:00 – 16:29
+    return 'sandhya-arghya';                                                  // 16:30 – 04:59
+  } catch {
+    return 'sandstone-dawn';
+  }
+}
 
 export function isValidAppTheme(value: unknown): value is AppThemeId {
   return typeof value === 'string' && VALID_APP_THEMES.includes(value as AppThemeId);
@@ -153,6 +187,7 @@ export interface FestivalConfig {
   liveStreamUrl: string;
   controlRoomPhone: string;
   activeTheme?: AppThemeId;
+  autoThemeByTime?: boolean;
   showLiveDarshanBanner?: boolean;
   noticeTickerHi?: string;
   noticeTickerEn?: string;
@@ -175,6 +210,7 @@ export const DEFAULT_FESTIVAL_CONFIG: FestivalConfig = {
   liveStreamUrl: '',
   controlRoomPhone: '06186-224200',
   activeTheme: 'sandstone-dawn',
+  autoThemeByTime: false,
   showLiveDarshanBanner: true,
   noticeTickerHi: '',
   noticeTickerEn: '',

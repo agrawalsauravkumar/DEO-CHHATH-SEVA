@@ -294,7 +294,7 @@ export const AccommodationScreen: React.FC = () => {
                 {item.facilities.map((fac, i) => (
                   <span
                     key={i}
-                    className="text-[10px] bg-[#FAF4EA] text-stone-800 px-2 py-0.5 rounded-md border border-[#E7C266]/60 font-semibold"
+                    className="text-[10px] bg-[var(--theme-canvas)] text-stone-800 px-2 py-0.5 rounded-md border border-[#E7C266]/60 font-semibold"
                   >
                     ✓ {fac}
                   </span>

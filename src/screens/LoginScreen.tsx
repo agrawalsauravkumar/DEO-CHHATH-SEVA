@@ -211,11 +211,7 @@ export const LoginScreen: React.FC = () => {
         {/* Brand & Organization Title Card */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[var(--chhath-royal-blue)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-5 border-2 border-[#FFB52E]/70 shadow-xl space-y-2 text-center">
           <div aria-hidden="true" className="absolute -top-12 -right-10 h-36 w-36 rounded-full border border-[#FFB52E]/25 bg-[radial-gradient(circle,#FFB52E55,transparent_68%)]" />
-          <DeoChhathSevaLogo
-            size={84}
-            variant="emblem"
-            className="mx-auto drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-          />
+          <DeoChhathSevaLogo size={68} className="mx-auto drop-shadow-lg" />
           <h2 className="text-xl font-black tracking-tight text-white">DEO CHHATH SEVA</h2>
           <p className="text-xs font-black text-[#FFB52E]">
             {isEnglish

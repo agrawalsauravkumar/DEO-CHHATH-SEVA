@@ -164,6 +164,52 @@ html[data-theme="sandhya-arghya"] {
   --chhath-text-muted: #7F6769;
 }
 
+html[data-theme="usha-prabhat"] {
+  /* Theme 4: Usha Arghya Golden Dawn (Sunlight-crisp & Sacred) */
+  --chhath-royal-blue: #3E2314;
+  --chhath-royal-blue-dark: #28150B;
+  --chhath-river-blue: #5B331C;
+  --chhath-river-blue-light: #8A4A1F;
+
+  --chhath-sunrise-saffron: #D44E15;
+  --chhath-deep-saffron: #AC3A0B;
+  --chhath-golden-yellow: #DFA428;
+  --chhath-gold-light: #F7DFA0;
+  --chhath-brass: #C68A18;
+
+  --chhath-cream: #FFFBF2;
+  --chhath-cream-soft: #FFFFFF;
+  --chhath-white: #FFFFFF;
+  --chhath-page: #FFFBF2;
+  --app-shell-bg: #FFFBF2;
+
+  --chhath-deep-red: #B4232E;
+  --chhath-emergency-red: #B4232E;
+  --chhath-leaf-green: #1A6847;
+
+  --theme-primary: #3E2314;
+  --theme-secondary: #D44E15;
+  --theme-accent: #DFA428;
+  --theme-canvas: #FFFBF2;
+
+  --theme-header-bg: linear-gradient(135deg, #2B170C 0%, #4E2813 50%, #9E3F14 100%);
+  --theme-header-glow-1: rgba(247, 204, 88, 0.36);
+  --theme-header-glow-2: rgba(212, 78, 21, 0.28);
+  --theme-hero-bg: linear-gradient(135deg, #3A1F10 0%, #7C3412 52%, #C95615 100%);
+  --theme-voice-bg: linear-gradient(135deg, #4B2814 0%, #8C4116 55%, #3E2314 100%);
+  --theme-vrati-bg: linear-gradient(90deg, #3E2314 0%, #8E3F12 55%, #4F2A14 100%);
+  --theme-live-bg: linear-gradient(90deg, #3E2314 0%, #A94414 55%, #DFA428 100%);
+  --theme-nav-bg: rgba(48, 26, 14, 0.96);
+  --theme-sidebar-bg: linear-gradient(180deg, #28150B 0%, #3E2314 58%, #633318 100%);
+  --theme-border-accent: rgba(223, 164, 40, 0.72);
+
+  --chhath-card-bg: #FFFFFF;
+  --chhath-card-border: rgba(198, 138, 24, 0.34);
+  --chhath-text: #23160E;
+  --chhath-text-secondary: #523B2D;
+  --chhath-text-muted: #7F685A;
+}
+
 body, button, input, select, textarea {
   font-family: var(--font-global);
 }
@@ -327,4 +373,21 @@ body, button, input, select, textarea {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--chhath-sunrise-saffron);
+}
+
+/* Home Hero Slideshow Progress Bar */
+@keyframes heroSlideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-slide-progress-bar {
+  transform-origin: left center;
+  animation-name: heroSlideProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
