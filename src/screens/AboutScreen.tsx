@@ -360,7 +360,7 @@ export const AboutScreen: React.FC = () => {
             onClick={() => navigate('gallery')}
             className="w-full min-h-11 rounded-2xl border border-[#E7C266]/70 bg-white px-4 text-xs sm:text-sm font-bold text-stone-900 shadow-xs hover:bg-[var(--theme-canvas)] flex items-center justify-center gap-2"
           >
-            <span>{language === 'en' ? 'View All 10 Authentic & 1800–1870 Heritage Photos →' : 'सभी 10 असली व 1800–1870 की दुर्लभ तस्वीरें देखें →'}</span>
+            <span>{language === 'en' ? 'View All 15 Chhath, Temple & 1800–1870 Heritage Photos →' : 'सभी 15 छठ पर्व, मंदिर व 1800–1870 की दुर्लभ तस्वीरें देखें →'}</span>
           </button>
         </section>
 
