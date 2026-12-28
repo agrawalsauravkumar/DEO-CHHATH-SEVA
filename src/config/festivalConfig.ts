@@ -7,25 +7,31 @@ export type AppThemeId =
   | 'sandstone-dawn'
   | 'surya-kund-teal'
   | 'sandhya-arghya'
-  | 'usha-prabhat';
+  | 'usha-prabhat'
+  | 'ratra-deepotsav'
+  | 'genda-utsav'
+  | 'kashi-kesar';
 
 export interface AppThemeOption {
   id: AppThemeId;
   nameHi: string;
   nameEn: string;
   descriptionHi: string;
+  descriptionEn: string;
   primary: string;
   secondary: string;
   accent: string;
   canvas: string;
+  isDark?: boolean;
 }
 
 export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
   {
     id: 'sandstone-dawn',
     nameHi: 'देवार्क पाषाण व सिंदूर सूर्योदय',
-    nameEn: 'Deoark Sandstone & Vermilion Dawn',
+    nameEn: 'Deoark Sandstone Dawn',
     descriptionHi: 'मिडनाइट इंडिगो, मंदिर पत्थर टेराकोटा और एंटीक पीतल (डिफ़ॉल्ट)',
+    descriptionEn: 'Midnight indigo, temple terracotta & antique brass (default)',
     primary: '#171D38',
     secondary: '#C85518',
     accent: '#E7C266',
@@ -34,8 +40,9 @@ export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
   {
     id: 'surya-kund-teal',
     nameHi: 'सूर्य कुंड नीर व स्वर्ण कलश',
-    nameEn: 'Surya Kund Teal & Gold Kalash',
+    nameEn: 'Surya Kund Teal',
     descriptionHi: 'पावन सरोवर जेड-टीएल, प्रभात ताम्र और स्वच्छ मिस्ट आइवरी',
+    descriptionEn: 'Sacred pond jade-teal, dawn copper & soft mist ivory',
     primary: '#0C3B42',
     secondary: '#B86F1A',
     accent: '#DFBE6F',
@@ -44,8 +51,9 @@ export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
   {
     id: 'sandhya-arghya',
     nameHi: 'संध्या अर्घ्य रॉयल केसर',
-    nameEn: 'Sandhya Arghya Royal Saffron',
+    nameEn: 'Sandhya Arghya Saffron',
     descriptionHi: 'गोधूलि प्लम-मैरून, अस्ताचल केसर और उष्ण रेत पृष्ठभूमि',
+    descriptionEn: 'Twilight plum-maroon, sunset saffron & warm sand canvas',
     primary: '#3B1829',
     secondary: '#CF5F1C',
     accent: '#ECC875',
@@ -54,12 +62,47 @@ export const APP_THEME_OPTIONS: readonly AppThemeOption[] = [
   {
     id: 'usha-prabhat',
     nameHi: 'उषा अर्घ्य स्वर्ण प्रभात',
-    nameEn: 'Usha Arghya Golden Dawn',
-    descriptionHi: 'गहरा मंदिर कांस्य, उदीयमान सिंदूर, स्वर्ण आभा व धूप-अनुकूल मोती कैनवास',
+    nameEn: 'Usha Golden Dawn',
+    descriptionHi: 'गहरा मंदिर कांस्य, उदीयमान सिंदूर व धूप-अनुकूल मोती कैनवास',
+    descriptionEn: 'Deep temple bronze, sunrise vermilion & sunlit ivory canvas',
     primary: '#3E2314',
     secondary: '#D44E15',
     accent: '#DFA428',
     canvas: '#FFFBF2',
+  },
+  {
+    id: 'ratra-deepotsav',
+    nameHi: 'रात्रि दीपोत्सव (डार्क मोड)',
+    nameEn: 'Ratra Deepotsav (Dark)',
+    descriptionHi: 'गहरी निशा नील, दिया एम्बर और आँखों को सुकून देने वाला नाइट मोड',
+    descriptionEn: 'Deep midnight indigo, diya amber & eye-friendly night mode',
+    primary: '#0C0F1D',
+    secondary: '#F59E0B',
+    accent: '#F3DC9B',
+    canvas: '#0A0E1B',
+    isDark: true,
+  },
+  {
+    id: 'genda-utsav',
+    nameHi: 'गेंदा व आम्रपल्लव उत्सव',
+    nameEn: 'Marigold & Mango Leaf',
+    descriptionHi: 'तोरण आम्रपल्लव हरा, ताज़ा गेंदा केसरिया और हल्दी स्वर्ण',
+    descriptionEn: 'Festive mango-leaf emerald, marigold orange & turmeric gold',
+    primary: '#0F4C3A',
+    secondary: '#D96B16',
+    accent: '#EAB308',
+    canvas: '#F4F8F2',
+  },
+  {
+    id: 'kashi-kesar',
+    nameHi: 'देवार्क कुमकुम राजसी',
+    nameEn: 'Deoark Royal Kumkum',
+    descriptionHi: 'राजसी कुमकुम सिंदूरी, मंदिर स्वर्ण और कोमल गुलाब-आइवरी',
+    descriptionEn: 'Royal kumkum crimson, temple gold & soft rose-ivory',
+    primary: '#5C1420',
+    secondary: '#C99A2E',
+    accent: '#ECC875',
+    canvas: '#FDF4F0',
   },
 ];
 
@@ -68,6 +111,9 @@ export const VALID_APP_THEMES: readonly AppThemeId[] = [
   'surya-kund-teal',
   'sandhya-arghya',
   'usha-prabhat',
+  'ratra-deepotsav',
+  'genda-utsav',
+  'kashi-kesar',
 ];
 
 export function resolvePraharTheme(date: Date = new Date()): AppThemeId {
@@ -81,9 +127,10 @@ export function resolvePraharTheme(date: Date = new Date()): AppThemeId {
     const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '12');
     const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
     const totalMinutes = hour * 60 + minute;
-    if (totalMinutes >= 300 && totalMinutes < 720) return 'usha-prabhat';     // 05:00 – 11:59
-    if (totalMinutes >= 720 && totalMinutes < 990) return 'sandstone-dawn';   // 12:00 – 16:29
-    return 'sandhya-arghya';                                                  // 16:30 – 04:59
+    if (totalMinutes >= 300 && totalMinutes < 720) return 'usha-prabhat';     // 05:00 – 11:59 IST
+    if (totalMinutes >= 720 && totalMinutes < 990) return 'sandstone-dawn';   // 12:00 – 16:29 IST
+    if (totalMinutes >= 990 && totalMinutes < 1200) return 'sandhya-arghya';  // 16:30 – 19:59 IST
+    return 'ratra-deepotsav';                                                 // 20:00 – 04:59 IST (Dark Mode)
   } catch {
     return 'sandstone-dawn';
   }

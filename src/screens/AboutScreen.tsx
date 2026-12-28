@@ -19,7 +19,6 @@ import {
   Target,
 } from 'lucide-react';
 import { BrandFooter } from '../components/ChhathThemeComponents';
-import { ChhathSunriseBackdrop } from '../components/ChhathSunriseBackdrop';
 import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
 import { TopBar } from '../components/TopBar';
 import { useApp } from '../context/AppContext';
@@ -28,7 +27,7 @@ import { getAboutTranslations } from '../locales/about';
 const focusIcons = [BookOpen, HeartPulse, HeartHandshake, GraduationCap, Leaf, UsersRound];
 
 export const AboutScreen: React.FC = () => {
-  const { language, setLanguage, navigate } = useApp();
+  const { language, navigate } = useApp();
   const copy = getAboutTranslations(language);
   const isEnglish = language === 'en';
 
@@ -37,67 +36,93 @@ export const AboutScreen: React.FC = () => {
       <TopBar title={copy.title} showBack />
 
       <main className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:space-y-5 sm:p-6">
-        <div
-          className="flex justify-end"
-          role="group"
-          aria-label={isEnglish ? 'About Us language' : 'परिचय की भाषा'}
-        >
-          <button
-            type="button"
-            lang="hi"
-            aria-pressed={!isEnglish}
-            onClick={() => setLanguage('hi')}
-            className={`min-h-11 rounded-l-xl border px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)] ${
-              !isEnglish
-                ? 'border-[var(--chhath-river-blue)] bg-[var(--chhath-river-blue)] text-white'
-                : 'border-[var(--chhath-river-blue)]/30 bg-white text-[var(--chhath-river-blue)]'
-            }`}
-          >
-            हिन्दी
-          </button>
-          <button
-            type="button"
-            lang="en"
-            aria-pressed={isEnglish}
-            onClick={() => setLanguage('en')}
-            className={`min-h-11 rounded-r-xl border border-l-0 px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)] ${
-              isEnglish
-                ? 'border-[var(--chhath-river-blue)] bg-[var(--chhath-river-blue)] text-white'
-                : 'border-[var(--chhath-river-blue)]/30 bg-white text-[var(--chhath-river-blue)]'
-            }`}
-          >
-            English
-          </button>
-        </div>
-
+        {/* Premium Full-Bleed Heritage Hero */}
         <section
-          className="relative isolate overflow-hidden rounded-3xl border border-[#FFD54F] bg-[var(--chhath-river-blue)] text-white shadow-lg"
+          className="relative isolate overflow-hidden rounded-[2rem] border border-[var(--theme-border-accent)] text-white shadow-[0_18px_48px_rgba(10,14,27,0.32)]"
+          style={{ background: 'var(--theme-hero-bg)' }}
           aria-labelledby="foundation-name"
         >
-          <ChhathSunriseBackdrop height={116} label={copy.heroImageAlt} />
-          <div className="relative -mt-7 space-y-3 px-5 pb-6 text-center sm:px-8">
-            <div className="mx-auto inline-flex rounded-full border-4 border-[#FFD54F] bg-[var(--theme-canvas)] p-1 shadow-lg">
-              <DeoChhathSevaLogo
-                size={92}
-                alt={copy.logoAlt}
-                className="rounded-full sm:h-28 sm:w-28"
-              />
+          {/* Real Deo Surya Mandir Golden-Hour Backdrop */}
+          <img
+            src="/images/chhath/deo-surya-mandir-golden.jpg"
+            alt={copy.heroImageAlt}
+            loading="eager"
+            onError={(e) => {
+              e.currentTarget.src = '/images/chhath/surya-kund-arghya.jpg';
+            }}
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-center scale-[1.03]"
+          />
+
+          {/* Seamless Multi-Stop Theme Gradient Scrim (Zero Hard Seam) */}
+          <div
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(10,14,27,0.42) 0%, rgba(12,16,32,0.72) 48%, rgba(12,16,32,0.92) 100%)',
+            }}
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -top-16 left-1/2 -z-10 h-56 w-56 -translate-x-1/2 rounded-full blur-3xl opacity-40"
+            style={{ background: 'var(--theme-accent)' }}
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-2 rounded-[1.55rem] border border-white/15"
+            aria-hidden="true"
+          />
+
+          <div className="relative flex flex-col items-center px-5 pt-7 pb-7 text-center sm:px-8 sm:pt-9 sm:pb-9 space-y-4">
+            {/* Subtle Sacred Top Pill */}
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DC9B]/50 bg-black/45 px-3.5 py-1 text-[11px] font-bold tracking-wide text-[#F3DC9B] backdrop-blur-md">
+              <span aria-hidden="true">ॐ</span>
+              <span>{isEnglish ? 'Deoark Dham • Official Seva Initiative' : 'देवार्क धाम • समर्पित जनसेवा पहल'}</span>
             </div>
-            <div className="space-y-1">
-              <p className="text-xs font-black uppercase tracking-widest text-[#FFD54F]">
+
+            {/* Glowing Golden Medallion Logo */}
+            <div className="relative">
+              <div
+                className="pointer-events-none absolute -inset-2.5 rounded-full blur-xl opacity-50"
+                style={{ background: 'var(--theme-accent)' }}
+                aria-hidden="true"
+              />
+              <div className="relative rounded-full border-[3px] border-[#F3DC9B] bg-white p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)]" data-theme-preserve-light="true">
+                <DeoChhathSevaLogo
+                  size={96}
+                  alt={copy.logoAlt}
+                  className="rounded-full sm:h-28 sm:w-28"
+                />
+              </div>
+            </div>
+
+            {/* Typography Hierarchy */}
+            <div className="max-w-2xl space-y-2">
+              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#F3DC9B] drop-shadow-sm">
                 {copy.appName}
               </p>
-              <h1 id="foundation-name" className="break-words text-xl font-black sm:text-2xl">
+              <h1
+                id="foundation-name"
+                className="break-words text-2xl font-black tracking-tight text-white drop-shadow-md sm:text-3xl"
+              >
                 {copy.organization}
               </h1>
-              <p className="text-xs font-bold text-[#FFF8E1]">{copy.serviceInitiative}</p>
-              <p className="text-sm font-semibold leading-relaxed text-[#FFF8E1] sm:text-base">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-100/90 sm:text-sm">
+                {copy.serviceInitiative}
+              </p>
+              <p className="mx-auto max-w-xl text-sm font-medium leading-relaxed text-[#FFF8E8]/95 sm:text-base">
                 {copy.tagline}
               </p>
-              <p className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-[#FFD54F] sm:text-sm">
-                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </div>
+
+            {/* Bottom Metadata Pills */}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DC9B]/45 bg-black/45 px-3.5 py-1.5 text-xs font-bold text-[#F3DC9B] backdrop-blur-md">
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {copy.location}
-              </p>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-md">
+                {copy.serviceTagline}
+              </span>
             </div>
           </div>
         </section>

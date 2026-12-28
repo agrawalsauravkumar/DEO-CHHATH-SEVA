@@ -153,7 +153,7 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             {APP_THEME_OPTIONS.map((theme) => {
               const isSelected = (config.activeTheme || 'sandstone-dawn') === theme.id;
               return (
@@ -175,6 +175,11 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
                     <span className="w-6 h-6 rounded-full border border-black/10" style={{ background: theme.secondary }} />
                     <span className="w-6 h-6 rounded-full border border-black/10" style={{ background: theme.accent }} />
                     <span className="w-6 h-6 rounded-full border border-stone-300" style={{ background: theme.canvas }} />
+                    {theme.isDark && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-950 text-amber-300 border border-amber-300/40">
+                        डार्क
+                      </span>
+                    )}
                     {isSelected && !config.autoThemeByTime && (
                       <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
                         चयनित
@@ -203,10 +208,10 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
             />
             <span className="space-y-0.5">
               <span className="font-bold text-stone-900 block">
-                प्रहर ऑटो-थीम चालू करें (सूर्य समय के अनुसार अपने-आप रंग बदलें)
+                4-प्रहर ऑटो-थीम चालू करें (समय के अनुसार दिन से रात डार्क मोड तक)
               </span>
               <span className="text-[10px] text-stone-600 block">
-                सुबह 05–12: उषा प्रभात • दोपहर 12–16:30: देवार्क पाषाण • शाम/रात: संध्या अर्घ्य (अभी सक्रिय: <strong>{APP_THEME_OPTIONS.find((t) => t.id === resolvePraharTheme())?.nameHi}</strong>)
+                सुबह 05–12: उषा प्रभात • दोपहर 12–16:30: देवार्क पाषाण • शाम 16:30–20: संध्या अर्घ्य • रात 20–05: रात्रि दीपोत्सव (डार्क मोड) (अभी सक्रिय: <strong>{APP_THEME_OPTIONS.find((t) => t.id === resolvePraharTheme())?.nameHi}</strong>)
               </span>
             </span>
           </label>
@@ -408,7 +413,7 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
             </label>
           </div>
           <p className="text-[11px] text-amber-900 font-medium">
-            केवल संस्था के सत्यापित आधिकारिक UPI ID और बैंक विवरण ही दर्ज करें। ऑनलाइन भुगतान (Razorpay) के लिए <strong>RAZORPAY_KEY_ID</strong> और <strong>RAZORPAY_KEY_SECRET</strong> को केवल सर्वर एनवायरनमेंट (Render / .env) में सुरक्षित रखें — यहाँ कभी Secret Key न डालें।
+            केवल संस्था के सत्यापित आधिकारिक UPI ID और बैंक विवरण ही दर्ज करें। ऑनलाइन भुगतान (Razorpay) के लिए <strong>RAZORPAY_KEY_ID</strong> और <strong>RAZORPAY_KEY_SECRET</strong> को केवल सर्वर एनवायरनमेंट (AWS / .env) में सुरक्षित रखें — यहाँ कभी Secret Key न डालें।
           </p>
 
           {donationCfg.qrImageUrl && (

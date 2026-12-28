@@ -8,9 +8,11 @@ import { AppProvider, useApp } from './context/AppContext';
 import { BottomNav } from './components/BottomNav';
 import { ChhathFloatingSOS } from './components/ChhathFloatingSOS';
 import {
-  applyAppTheme,
+  applyEffectiveTheme,
   FESTIVAL_CONFIG_UPDATED_EVENT,
   FestivalConfigService,
+  getUserThemePreference,
+  USER_THEME_UPDATED_EVENT,
 } from './services/FestivalConfigService';
 import type { FestivalConfig } from './config/festivalConfig';
 
@@ -188,18 +190,33 @@ const MainRouter: React.FC = () => {
   const isEnglish = language === 'en';
 
   React.useEffect(() => {
-    const initial = FestivalConfigService.getConfig();
-    applyAppTheme(initial.activeTheme, initial.autoThemeByTime);
+    const applyCurrentTheme = (cfg?: FestivalConfig) => {
+      applyEffectiveTheme(cfg || FestivalConfigService.getConfig());
+    };
+    applyCurrentTheme();
     void FestivalConfigService.fetchPublicConfig().then((cfg) => {
-      applyAppTheme(cfg.activeTheme, cfg.autoThemeByTime);
+      applyCurrentTheme(cfg);
     });
     const handleConfigUpdate = (event: Event) => {
       const cfg = (event as CustomEvent<FestivalConfig>).detail;
-      if (cfg) applyAppTheme(cfg.activeTheme, cfg.autoThemeByTime);
+      applyCurrentTheme(cfg);
     };
+    const handleUserThemeUpdate = () => {
+      applyCurrentTheme();
+    };
+    const praharTimer = window.setInterval(() => {
+      const pref = getUserThemePreference();
+      const cfg = FestivalConfigService.getConfig();
+      if (pref === 'auto' || (pref === 'official' && cfg.autoThemeByTime)) {
+        applyCurrentTheme(cfg);
+      }
+    }, 60_000);
     window.addEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, handleConfigUpdate);
+    window.addEventListener(USER_THEME_UPDATED_EVENT, handleUserThemeUpdate);
     return () => {
+      window.clearInterval(praharTimer);
       window.removeEventListener(FESTIVAL_CONFIG_UPDATED_EVENT, handleConfigUpdate);
+      window.removeEventListener(USER_THEME_UPDATED_EVENT, handleUserThemeUpdate);
     };
   }, []);
 
