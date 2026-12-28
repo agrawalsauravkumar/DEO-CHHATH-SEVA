@@ -604,7 +604,7 @@ export const AdminDashboardScreen: React.FC = () => {
       {/* ============================================================ */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Top Header Bar */}
-        <header className="bg-gradient-to-r from-[#FFFDF9] via-[#FAF4EA] to-[#FFFDF9] border-b border-[#E7C266]/55 px-4 sm:px-6 py-3 sticky top-0 z-20 shadow-xs flex items-center justify-between gap-3">
+        <header className="bg-gradient-to-r from-[var(--chhath-card-bg)] via-[var(--theme-canvas)] to-[var(--chhath-card-bg)] border-b border-[#E7C266]/55 px-4 sm:px-6 py-3 sticky top-0 z-20 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

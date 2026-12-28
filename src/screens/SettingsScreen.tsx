@@ -12,6 +12,8 @@ import {
   Moon,
   RotateCcw,
   Sparkles,
+  ShieldCheck,
+  ChevronRight,
 } from 'lucide-react';
 import { LanguageCode } from '../types';
 import { isLanguageAvailable } from '../utils/languageSupport';
@@ -384,6 +386,29 @@ export const SettingsScreen: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('privacy-policy')}
+          className="w-full bg-white border border-stone-200 rounded-2xl p-4 shadow-xs flex items-center justify-between gap-3 text-left hover:border-[var(--theme-secondary)] transition-colors"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm font-bold text-stone-900">
+                {isEnglish ? 'Privacy Policy & Data Safety' : 'गोपनीयता नीति व डेटा सुरक्षा'}
+              </h4>
+              <p className="text-xs text-stone-500 truncate">
+                {isEnglish
+                  ? 'How your GPS, account & donation data stay protected'
+                  : 'GPS, खाता व दान जानकारी की सुरक्षा व हटाने की प्रक्रिया'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+        </button>
 
         <div className="text-center text-xs text-stone-500 pt-3 space-y-3">
           <div className="space-y-1">

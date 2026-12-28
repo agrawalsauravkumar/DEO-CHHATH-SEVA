@@ -40,6 +40,7 @@ function validateDonorPayload(body: Record<string, unknown>) {
   const email = String(body.email || '').trim().slice(0, 160);
   const city = String(body.city || '').trim().slice(0, 120);
   const panRaw = String(body.pan || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  const wants80gReceipt = Boolean(body.wants80gReceipt);
   const amountRaw = Number(body.amountInr);
   const amountInr = Number.isFinite(amountRaw) ? Math.round(amountRaw) : 0;
   const purpose = ALLOWED_PURPOSES.has(String(body.purpose || '')) ? String(body.purpose) : 'general';
@@ -56,6 +57,9 @@ function validateDonorPayload(body: Record<string, unknown>) {
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false as const, error: 'कृपया वैध ईमेल पता दर्ज करें या खाली छोड़ दें।' };
+  }
+  if (wants80gReceipt && !panRaw) {
+    return { ok: false as const, error: '80G रसीद के लिए PAN नंबर दर्ज करना अनिवार्य है (उदा. ABCDE1234F)।' };
   }
   if (panRaw && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panRaw)) {
     return { ok: false as const, error: 'PAN नंबर अमान्य है (उदा. ABCDE1234F) या इसे खाली छोड़ दें।' };

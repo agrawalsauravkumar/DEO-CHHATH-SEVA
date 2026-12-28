@@ -654,6 +654,7 @@ html[data-theme="ratra-deepotsav"] .text-blue-900 {
 }
 
 html[data-theme="ratra-deepotsav"] .text-\[var\(--chhath-river-blue\)\],
+html[data-theme="ratra-deepotsav"] .text-\[var\(--chhath-royal-blue\)\],
 html[data-theme="ratra-deepotsav"] .text-\[var\(--theme-primary\)\] {
   color: #F3DC9B !important;
 }
@@ -744,4 +745,57 @@ html[data-theme="ratra-deepotsav"] [data-theme-preserve-light="true"] {
   animation-name: heroSlideProgress;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
+}
+
+/* ========================================================
+   SUBTLE PRAHAR AMBIENCE LAYER (GPU-friendly, non-blocking)
+   ======================================================== */
+.prahar-ambience {
+  background: radial-gradient(circle at 50% -10%, rgba(231, 194, 102, 0.08), transparent 46%);
+}
+
+html[data-theme="usha-prabhat"] .prahar-ambience {
+  background:
+    radial-gradient(ellipse at 50% -8%, rgba(247, 204, 88, 0.16), transparent 48%),
+    radial-gradient(circle at 85% 6%, rgba(212, 78, 21, 0.08), transparent 36%);
+}
+
+html[data-theme="sandhya-arghya"] .prahar-ambience {
+  background:
+    radial-gradient(ellipse at 20% -5%, rgba(207, 95, 28, 0.13), transparent 44%),
+    radial-gradient(circle at 85% 8%, rgba(236, 200, 117, 0.12), transparent 36%);
+}
+
+html[data-theme="genda-utsav"] .prahar-ambience {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(234, 179, 8, 0.1), transparent 40%),
+    radial-gradient(circle at 90% 4%, rgba(217, 107, 22, 0.08), transparent 38%);
+}
+
+html[data-theme="kashi-kesar"] .prahar-ambience {
+  background:
+    radial-gradient(circle at 50% -8%, rgba(201, 154, 46, 0.12), transparent 46%),
+    radial-gradient(circle at 10% 10%, rgba(92, 20, 32, 0.06), transparent 38%);
+}
+
+@keyframes gentleStarTwinkle {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+html[data-theme="ratra-deepotsav"] .prahar-ambience {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(243, 220, 155, 0.14) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 18%, rgba(243, 220, 155, 0.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 8%, rgba(253, 230, 138, 0.15) 0 1.2px, transparent 2.4px),
+    radial-gradient(circle at 88% 30%, rgba(243, 220, 155, 0.1) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% -10%, rgba(245, 158, 11, 0.12), transparent 50%),
+    radial-gradient(circle at 85% 95%, rgba(43, 168, 156, 0.08), transparent 40%);
+  animation: gentleStarTwinkle 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="ratra-deepotsav"] .prahar-ambience {
+    animation: none;
+  }
 }

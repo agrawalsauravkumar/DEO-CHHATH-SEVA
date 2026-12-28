@@ -17,6 +17,7 @@ const SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   search: 'स्थान खोजें',
   map: 'देव सेवा नक्शा',
   navigation: 'दिशा निर्देश',
+  'navigation-preview': 'मार्ग पूर्वावलोकन',
   parking: 'पार्किंग स्थल',
   'save-parking': 'मेरी गाड़ी कहाँ है',
   'my-parking': 'मेरी गाड़ी',
@@ -41,6 +42,11 @@ const SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   language: 'भाषा चुनें',
   'location-permission': 'लोकेशन अनुमति',
   'offline-map': 'ऑफलाइन नक्शा डाउनलोड',
+  login: 'लॉगिन',
+  profile: 'मेरी प्रोफ़ाइल',
+  'session-expired': 'सत्र समाप्त',
+  offline: 'ऑफ़लाइन स्थिति',
+  error: 'त्रुटि',
   'chhath-katha': 'छठ व्रत कथा व गीत',
   'prasad-camps': 'निःशुल्क प्रसाद शिविर',
   'live-darshan': 'देव सूर्य मंदिर लाइव दर्शन',
@@ -48,6 +54,12 @@ const SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   sankalp: 'देवार्क धाम दूरस्थ ई-संकल्प',
   accommodation: 'रैन बसेरा व धर्मशाला',
   'puja-samagri': 'पूजा सामग्री दर व निःशुल्क शिविर',
+  donation: 'सेवा सहयोग एवं दान',
+  'how-to-reach': 'देव कैसे पहुँचें',
+  gallery: 'देवार्क धाम गैलरी',
+  'yatra-card': 'छठ यात्रा कार्ड',
+  feedback: 'प्रतिक्रिया एवं सुझाव',
+  'privacy-policy': 'गोपनीयता नीति व डेटा सुरक्षा',
 };
 
 const ENGLISH_SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
@@ -55,6 +67,7 @@ const ENGLISH_SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   search: 'Find a place',
   map: 'Deo service map',
   navigation: 'Directions',
+  'navigation-preview': 'Route preview',
   parking: 'Parking',
   'save-parking': 'Save my parking',
   'my-parking': 'My parking',
@@ -91,6 +104,12 @@ const ENGLISH_SCREEN_TITLES: Partial<Record<ScreenId, string>> = {
   sankalp: 'Devotee Virtual Sankalp',
   accommodation: 'Dharamshala & Shelters',
   'puja-samagri': 'Puja Materials & Free Camps',
+  donation: 'Seva Sahyog & Donation',
+  'how-to-reach': 'How to Reach Deo',
+  gallery: 'Deoark Dham Gallery',
+  'yatra-card': 'Chhath Yatra Card',
+  feedback: 'Feedback & Suggestions',
+  'privacy-policy': 'Privacy Policy & Data Safety',
 };
 
 export const TopBar: React.FC<Props> = ({ title, subtitle, showBack, onBack }) => {

@@ -627,7 +627,7 @@ export const LoginScreen: React.FC = () => {
         )}
 
         {!isOnline && (
-          <section className="rounded-2xl border-2 border-[#F47B20]/50 bg-gradient-to-br from-[#FFF7E5] to-white p-4 shadow-sm">
+          <section className="rounded-2xl border-2 border-[#F47B20]/50 bg-gradient-to-br from-[var(--theme-canvas)] to-[var(--chhath-card-bg)] p-4 shadow-sm">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F47B20]/15 text-[#8D4A1F]">
                 <WifiOff className="h-5 w-5" />

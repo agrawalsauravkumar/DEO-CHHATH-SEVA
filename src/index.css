@@ -143,14 +143,14 @@ img {
 .home-brand-header {
   position: relative;
   overflow: hidden;
-  padding: 0.9rem 1rem 0.8rem;
-  color: var(--chhath-white);
+  padding: 0.7rem 1rem 0.6rem;
+  color: #FFFDF9;
   background:
     radial-gradient(circle at 90% 10%, var(--theme-header-glow-1, rgba(200, 85, 24, 0.34)), transparent 11rem),
     radial-gradient(circle at 10% 90%, var(--theme-header-glow-2, rgba(18, 97, 101, 0.32)), transparent 10rem),
     var(--theme-header-bg, linear-gradient(135deg, #12172E 0%, #171D38 55%, #232B52 100%));
   border-bottom: 1.5px solid var(--theme-border-accent, rgba(231, 194, 102, 0.65));
-  box-shadow: 0 8px 28px rgba(15, 19, 38, 0.32);
+  box-shadow: 0 8px 28px rgba(15, 19, 38, 0.28);
 }
 
 .map-screen__header-inner {
@@ -170,7 +170,7 @@ img {
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  max-width: 64rem;
+  max-width: 68rem;
   margin: 0 auto;
 }
 
@@ -187,8 +187,8 @@ img {
 }
 
 .home-brand-header__logo {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
 }
 
@@ -199,18 +199,19 @@ img {
 
 .home-brand-header__identity h1 {
   margin: 0;
-  font-size: clamp(1.1rem, 2.5vw, 1.45rem);
+  color: #FFFDF9;
+  font-size: clamp(1.08rem, 2.3vw, 1.38rem);
   font-weight: 900;
-  line-height: 1.2;
+  line-height: 1.18;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .home-brand-header__identity p {
-  margin: 0.16rem 0 0;
-  color: var(--chhath-cream);
-  font-size: clamp(0.75rem, 1.8vw, 0.88rem);
-  font-weight: 700;
+  margin: 0.14rem 0 0;
+  color: rgba(255, 248, 232, 0.92);
+  font-size: clamp(0.72rem, 1.6vw, 0.82rem);
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -218,50 +219,85 @@ img {
 
 .home-brand-header__identity span {
   display: block;
-  margin-top: 0.12rem;
+  margin-top: 0.1rem;
   color: var(--chhath-golden-yellow, #E7C266);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
 .home-account-button {
-  min-height: 44px;
+  min-height: 40px;
   flex: 0 0 auto;
-  padding: 0.5rem 0.9rem;
+  padding: 0.45rem 0.95rem;
   color: #171D38;
   background: linear-gradient(135deg, #F3DC9B 0%, #E7C266 100%);
-  border: 1px solid rgba(201, 154, 46, 0.9);
-  border-radius: 0.9rem;
+  border: 1px solid rgba(243, 220, 155, 0.9);
+  border-radius: 0.85rem;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(201, 154, 46, 0.32);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+
+.home-account-button:hover {
+  filter: brightness(1.06);
+}
+
+.home-account-button:active {
+  transform: scale(0.97);
 }
 
 .home-brand-header__status {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   width: 100%;
-  max-width: 64rem;
-  min-height: 34px;
-  margin: 0.4rem auto 0;
-  color: #FFD54F;
-  font-size: 0.75rem;
+  max-width: 68rem;
+  min-height: 30px;
+  margin: 0.55rem auto 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(243, 220, 155, 0.18);
+  color: #F3DC9B;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
+/* Integrated translucent status badge inside dark Home header */
+.home-brand-header__status .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  color: #A7F3D0 !important;
+  border-color: rgba(110, 231, 183, 0.4) !important;
+  border-radius: 9999px;
+  padding: 0.18rem 0.65rem;
+}
+
+.home-brand-header__status .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+  color: #FDE68A !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  border-radius: 9999px;
+  padding: 0.18rem 0.65rem;
+}
+
 .home-brand-header__location {
-  display: flex;
+  display: inline-flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: flex-end;
   gap: 0.35rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: 9999px;
+  background: rgba(243, 220, 155, 0.12);
+  border: 1px solid rgba(243, 220, 155, 0.32);
+  color: #FDE68A;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-align: right;
   word-break: keep-all;
   white-space: nowrap;
@@ -829,33 +865,36 @@ img {
   }
 }
 
-/* Desktop & Wide Viewport Experience: Spacious, balanced layout preserving narrow inner containers */
+/* Desktop & Wide Viewport Experience: True full-bleed modern website header + spacious centered content */
 @media (min-width: 1024px) {
   .app-shell {
     width: 100%;
-    max-width: 72rem;
-    margin-inline: auto;
-    border-inline: 1px solid rgba(255, 181, 46, 0.35);
-    box-shadow: 0 8px 40px rgba(6, 59, 92, 0.08);
+    max-width: 100%;
+    margin-inline: 0;
+    border-inline: 0;
+    box-shadow: none;
   }
 
-  .app-shell nav[aria-label="मुख्य नेविगेशन"] {
-    max-width: 38rem;
+  .app-shell nav[aria-label="मुख्य नेविगेशन"],
+  .app-shell nav[aria-label="Main navigation"] {
+    max-width: 28rem;
     margin-inline: auto;
-    border-radius: 1.35rem 1.35rem 0 0;
-    box-shadow: 0 -8px 32px rgba(6, 59, 92, 0.16);
+    bottom: 1rem;
+    border-radius: 9999px;
+    border: 1px solid var(--theme-border-accent, rgba(231, 194, 102, 0.55));
+    box-shadow: 0 14px 40px rgba(10, 14, 27, 0.36);
   }
 
   .home-brand-header__top,
   .home-brand-header__status {
-    max-width: 68rem;
-    padding-inline: 0.5rem;
+    max-width: 72rem;
+    padding-inline: 1rem;
   }
 
   .home-content {
     gap: 1.85rem;
     width: 100%;
-    max-width: 68rem;
+    max-width: 72rem;
     padding: 1.75rem 2rem calc(8.75rem + env(safe-area-inset-bottom));
   }
 

@@ -79,18 +79,18 @@ export const AboutScreen: React.FC = () => {
               <span>{isEnglish ? 'Deoark Dham • Official Seva Initiative' : 'देवार्क धाम • समर्पित जनसेवा पहल'}</span>
             </div>
 
-            {/* Glowing Golden Medallion Logo */}
+            {/* Original Uncropped Logo in Soft Squircle Golden Frame */}
             <div className="relative">
               <div
-                className="pointer-events-none absolute -inset-2.5 rounded-full blur-xl opacity-50"
+                className="pointer-events-none absolute -inset-2 rounded-[2rem] blur-xl opacity-45"
                 style={{ background: 'var(--theme-accent)' }}
                 aria-hidden="true"
               />
-              <div className="relative rounded-full border-[3px] border-[#F3DC9B] bg-white p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)]" data-theme-preserve-light="true">
+              <div className="relative rounded-3xl border-[3px] border-[#F3DC9B] bg-white p-2 shadow-[0_10px_30px_rgba(0,0,0,0.45)]" data-theme-preserve-light="true">
                 <DeoChhathSevaLogo
-                  size={96}
+                  size={104}
                   alt={copy.logoAlt}
-                  className="rounded-full sm:h-28 sm:w-28"
+                  className="rounded-2xl sm:h-28 sm:w-28"
                 />
               </div>
             </div>

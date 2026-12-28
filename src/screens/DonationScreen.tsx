@@ -161,6 +161,7 @@ export const DonationScreen: React.FC = () => {
   const [email, setEmail] = useState<string>('');
   const [city, setCity] = useState<string>('');
   const [pan, setPan] = useState<string>('');
+  const [wants80gReceipt, setWants80gReceipt] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<ManualMode>('UPI');
   const [utrRef, setUtrRef] = useState<string>('');
   const [message, setMessage] = useState<string>('');
@@ -273,6 +274,9 @@ export const DonationScreen: React.FC = () => {
     }
   };
 
+  const normalizedPan = pan.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  const isPanFormatValid = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedPan);
+
   const validateFields = () => {
     const trimmedName = donorName.trim();
     const digits = phone.replace(/[^\d]/g, '');
@@ -289,6 +293,22 @@ export const DonationScreen: React.FC = () => {
           : 'कृपया वैध 10-अंकों का मोबाइल नंबर दर्ज करें।',
       };
     }
+    if (wants80gReceipt && !normalizedPan) {
+      return {
+        ok: false as const,
+        error: isEnglish
+          ? 'PAN number is mandatory for an 80G receipt (e.g. ABCDE1234F).'
+          : '80G रसीद के लिए PAN नंबर दर्ज करना अनिवार्य है (जैसे: ABCDE1234F)।',
+      };
+    }
+    if (normalizedPan && !isPanFormatValid) {
+      return {
+        ok: false as const,
+        error: isEnglish
+          ? 'Please enter a valid 10-character PAN number (e.g. ABCDE1234F).'
+          : 'कृपया वैध 10-अक्षर PAN नंबर दर्ज करें (जैसे: ABCDE1234F)।',
+      };
+    }
     if (effectiveAmount < 1) {
       return { ok: false as const, error: isEnglish ? 'Please enter a valid amount.' : 'कृपया वैध राशि चुनें या लिखें।' };
     }
@@ -299,7 +319,8 @@ export const DonationScreen: React.FC = () => {
         phone: normalizedPhone,
         email: email.trim() || undefined,
         city: city.trim() || undefined,
-        pan: pan.trim().toUpperCase() || undefined,
+        pan: normalizedPan || undefined,
+        wants80gReceipt,
         amountInr: effectiveAmount,
         purpose: selectedCause,
         message: message.trim() || undefined,
@@ -706,6 +727,7 @@ export const DonationScreen: React.FC = () => {
                 setConfirmation(null);
                 setUtrRef('');
                 setMessage('');
+                setWants80gReceipt(false);
                 setSubmitError('');
               }}
               className="text-xs font-bold text-[var(--theme-secondary)] underline underline-offset-4"
@@ -850,7 +872,7 @@ export const DonationScreen: React.FC = () => {
               {/* ---------------- TAB A: RAZORPAY ONLINE ---------------- */}
               {activePaymentTab === 'RAZORPAY' && (
                 <form onSubmit={(e) => void handleRazorpayPay(e)} className="space-y-4">
-                  <div className="rounded-2xl border border-stone-200 bg-gradient-to-br from-[#FAF4EA] to-white p-4 space-y-2.5">
+                  <div className="rounded-2xl border border-stone-200 bg-gradient-to-br from-[var(--theme-canvas)] to-[var(--chhath-card-bg)] p-4 space-y-2.5">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
                         <CreditCard className="h-5 w-5 text-[var(--theme-secondary)]" aria-hidden="true" />
@@ -884,8 +906,8 @@ export const DonationScreen: React.FC = () => {
                         <AlertCircle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
                         <span>
                           {isEnglish
-                            ? 'Razorpay gateway will activate automatically once RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are added in the server environment. Meanwhile, use the "QR Code / UPI" tab.'
-                            : 'सर्वर एनवायरनमेंट में RAZORPAY_KEY_ID और RAZORPAY_KEY_SECRET जोड़ते ही ऑनलाइन भुगतान तुरंत चालू हो जाएगा। तब तक कृपया "QR कोड / UPI" टैब का उपयोग करें।'}
+                            ? 'Online card/UPI checkout is temporarily unavailable. Please use the "QR Code / UPI" or Bank Transfer tab to support our seva.'
+                            : 'ऑनलाइन पेमेंट सेवा अभी अस्थायी रूप से उपलब्ध नहीं है। तब तक कृपया "QR कोड / UPI" या बैंक ट्रांसफर टैब का उपयोग करें।'}
                         </span>
                       </div>
                     )}
@@ -944,18 +966,75 @@ export const DonationScreen: React.FC = () => {
                         className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-medium text-stone-900"
                       />
                     </div>
+                    <div className="sm:col-span-2">
+                      <label
+                        className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                          wants80gReceipt
+                            ? 'border-amber-400 bg-amber-50/90'
+                            : 'border-stone-200 bg-stone-50 hover:bg-stone-100'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={wants80gReceipt}
+                          onChange={(e) => {
+                            setWants80gReceipt(e.target.checked);
+                            setSubmitError('');
+                          }}
+                          className="mt-0.5 h-4 w-4 accent-[#C85518] shrink-0"
+                        />
+                        <span className="space-y-0.5">
+                          <span className="block text-xs sm:text-sm font-bold text-stone-900">
+                            {isEnglish
+                              ? 'I need an 80G tax-exemption receipt (PAN required)'
+                              : 'मुझे 80G टैक्स-छूट रसीद चाहिए (PAN अनिवार्य होगा)'}
+                          </span>
+                          <span className="block text-[11px] text-stone-600">
+                            {isEnglish
+                              ? 'Leave unchecked for a standard seva receipt. Check this box to provide your mandatory PAN number.'
+                              : 'सामान्य रसीद के लिए इसे खाली छोड़ दें। 80G रसीद के लिए इसे चुनकर PAN नंबर भरना अनिवार्य है।'}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
                     <div>
                       <label className="font-bold text-stone-700 block mb-1">
-                        {isEnglish ? 'PAN (optional, 80G receipt)' : 'PAN नंबर (वैकल्पिक, रसीद हेतु)'}
+                        {wants80gReceipt
+                          ? isEnglish ? 'PAN Number (Required for 80G) *' : 'PAN नंबर (80G रसीद हेतु अनिवार्य) *'
+                          : isEnglish ? 'PAN Number (optional)' : 'PAN नंबर (वैकल्पिक)'}
                       </label>
                       <input
                         type="text"
                         maxLength={10}
+                        required={wants80gReceipt}
                         value={pan}
-                        onChange={(e) => setPan(e.target.value.toUpperCase())}
+                        onChange={(e) => {
+                          setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
+                          setSubmitError('');
+                        }}
                         placeholder="ABCDE1234F"
-                        className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-mono uppercase font-medium text-stone-900"
+                        aria-invalid={wants80gReceipt && !isPanFormatValid}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 font-mono uppercase font-medium text-stone-900 ${
+                          wants80gReceipt
+                            ? isPanFormatValid
+                              ? 'border-emerald-500 bg-emerald-50/40'
+                              : 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-400/50'
+                            : 'border-stone-300 bg-stone-50'
+                        }`}
                       />
+                      {wants80gReceipt && (
+                        <p
+                          className={`mt-1 text-[11px] font-bold ${
+                            isPanFormatValid ? 'text-emerald-700' : 'text-amber-800'
+                          }`}
+                        >
+                          {isPanFormatValid
+                            ? isEnglish ? '✓ Valid PAN format' : '✓ वैध PAN फ़ॉर्मेट'
+                            : isEnglish
+                              ? 'Enter valid 10-character PAN (e.g. ABCDE1234F)'
+                              : 'वैध 10-अक्षर PAN दर्ज करें (जैसे: ABCDE1234F)'}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="font-bold text-stone-700 block mb-1">
@@ -1009,7 +1088,7 @@ export const DonationScreen: React.FC = () => {
               {activePaymentTab === 'QR_UPI' && (
                 <div className="space-y-5">
                   {/* Premium QR Showcase Pedestal */}
-                  <div className="rounded-3xl border border-[#E7C266]/70 bg-gradient-to-b from-[#FAF4EA] to-white p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
+                  <div className="rounded-3xl border border-[#E7C266]/70 bg-gradient-to-b from-[var(--theme-canvas)] to-[var(--chhath-card-bg)] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
                     <div className="relative shrink-0 rounded-2xl bg-white p-3.5 shadow-[0_10px_30px_rgba(23,29,56,0.12)] border border-stone-200">
                       {/* Decorative golden corners */}
                       <span aria-hidden="true" className="absolute top-1.5 left-1.5 h-3.5 w-3.5 border-t-2 border-l-2 border-[#C85518] rounded-tl-md" />
@@ -1094,7 +1173,7 @@ export const DonationScreen: React.FC = () => {
 
                   {/* Official Bank Transfer Details (NEFT / IMPS / RTGS) */}
                   {hasBankDetails && (
-                    <div className="rounded-3xl border-2 border-[#E7C266]/70 bg-gradient-to-br from-[#FFFDF9] via-[#FAF4EA] to-white p-4 sm:p-5 space-y-3.5 shadow-sm">
+                    <div className="rounded-3xl border-2 border-[#E7C266]/70 bg-gradient-to-br from-[var(--chhath-card-bg)] via-[var(--theme-canvas)] to-[var(--chhath-card-bg)] p-4 sm:p-5 space-y-3.5 shadow-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-primary)] text-[#F3DC9B] shadow-xs">
@@ -1289,14 +1368,73 @@ export const DonationScreen: React.FC = () => {
                         placeholder={isEnglish ? 'UTR / Transaction ID (optional)' : 'UTR / ट्रांज़ैक्शन नंबर (वैकल्पिक)'}
                         className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-mono font-medium text-stone-900"
                       />
-                      <input
-                        type="text"
-                        maxLength={10}
-                        value={pan}
-                        onChange={(e) => setPan(e.target.value.toUpperCase())}
-                        placeholder={isEnglish ? 'PAN (optional, receipt)' : 'PAN नंबर (वैकल्पिक, रसीद हेतु)'}
-                        className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-mono uppercase font-medium text-stone-900"
-                      />
+                      <label
+                        className={`sm:col-span-2 flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
+                          wants80gReceipt
+                            ? 'border-amber-400 bg-amber-50/90'
+                            : 'border-stone-200 bg-stone-50 hover:bg-stone-100'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={wants80gReceipt}
+                          onChange={(e) => {
+                            setWants80gReceipt(e.target.checked);
+                            setSubmitError('');
+                          }}
+                          className="mt-0.5 h-4 w-4 accent-[#C85518] shrink-0"
+                        />
+                        <span className="space-y-0.5">
+                          <span className="block text-xs sm:text-sm font-bold text-stone-900">
+                            {isEnglish
+                              ? 'I need an 80G tax-exemption receipt (PAN required)'
+                              : 'मुझे 80G टैक्स-छूट रसीद चाहिए (PAN अनिवार्य होगा)'}
+                          </span>
+                          <span className="block text-[11px] text-stone-600">
+                            {isEnglish
+                              ? 'Leave unchecked for a standard seva receipt.'
+                              : 'सामान्य रसीद के लिए इसे खाली छोड़ दें।'}
+                          </span>
+                        </span>
+                      </label>
+                      <div>
+                        <input
+                          type="text"
+                          maxLength={10}
+                          required={wants80gReceipt}
+                          value={pan}
+                          onChange={(e) => {
+                            setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
+                            setSubmitError('');
+                          }}
+                          placeholder={
+                            wants80gReceipt
+                              ? isEnglish ? 'PAN Number * (Required for 80G)' : 'PAN नंबर * (80G हेतु अनिवार्य)'
+                              : isEnglish ? 'PAN (optional)' : 'PAN नंबर (वैकल्पिक)'
+                          }
+                          aria-invalid={wants80gReceipt && !isPanFormatValid}
+                          className={`w-full rounded-xl border px-3.5 py-2.5 font-mono uppercase font-medium text-stone-900 ${
+                            wants80gReceipt
+                              ? isPanFormatValid
+                                ? 'border-emerald-500 bg-emerald-50/40'
+                                : 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-400/50'
+                              : 'border-stone-300 bg-stone-50'
+                          }`}
+                        />
+                        {wants80gReceipt && (
+                          <p
+                            className={`mt-1 text-[11px] font-bold ${
+                              isPanFormatValid ? 'text-emerald-700' : 'text-amber-800'
+                            }`}
+                          >
+                            {isPanFormatValid
+                              ? isEnglish ? '✓ Valid PAN format' : '✓ वैध PAN फ़ॉर्मेट'
+                              : isEnglish
+                                ? 'Enter valid 10-character PAN (e.g. ABCDE1234F)'
+                                : 'वैध 10-अक्षर PAN दर्ज करें (जैसे: ABCDE1234F)'}
+                          </p>
+                        )}
+                      </div>
                       <input
                         type="text"
                         value={message}

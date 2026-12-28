@@ -46,6 +46,7 @@ export type ScreenId =
   | 'gallery'
   | 'yatra-card'
   | 'feedback'
+  | 'privacy-policy'
   | 'admin-login'
   | 'admin-dashboard';
 

@@ -35,9 +35,9 @@ export const BottomNav: React.FC = () => {
         background: 'var(--theme-nav-bg)',
         borderColor: 'var(--theme-border-accent)',
       }}
-      className="fixed bottom-0 left-0 right-0 z-40 mx-auto max-w-lg md:max-w-2xl backdrop-blur-md border-t border-x-0 sm:border-x sm:rounded-t-3xl shadow-[0_-12px_36px_rgba(15,19,38,0.3)] pb-[env(safe-area-inset-bottom)] select-none"
+      className="fixed bottom-0 md:bottom-4 left-0 right-0 z-40 mx-auto max-w-none md:max-w-md backdrop-blur-md border-t md:border md:rounded-full shadow-[0_-12px_36px_rgba(15,19,38,0.3)] md:shadow-[0_14px_40px_rgba(10,14,27,0.38)] pb-[env(safe-area-inset-bottom)] md:pb-0 select-none"
     >
-      <div className="grid grid-cols-4 items-center min-h-[68px] px-2">
+      <div className="grid grid-cols-4 items-center min-h-[64px] md:min-h-[60px] px-2 md:px-3">
         {navItems.map((item) => {
           const isActive =
             currentScreen === item.id ||
@@ -65,6 +65,17 @@ export const BottomNav: React.FC = () => {
                 'water',
                 'chhath-katha',
                 'prasad-camps',
+                'live-darshan',
+                'surya-stotra',
+                'sankalp',
+                'accommodation',
+                'puja-samagri',
+                'donation',
+                'how-to-reach',
+                'gallery',
+                'yatra-card',
+                'feedback',
+                'privacy-policy',
                 'profile',
                 'senior-mode',
               ].includes(currentScreen));

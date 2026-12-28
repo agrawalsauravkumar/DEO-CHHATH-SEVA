@@ -163,14 +163,17 @@ const YatraCardScreen = React.lazy(() =>
 const FeedbackScreen = React.lazy(() =>
   import('./screens/FeedbackScreen').then(({ FeedbackScreen }) => ({ default: FeedbackScreen }))
 );
+const PrivacyPolicyScreen = React.lazy(() =>
+  import('./screens/PrivacyPolicyScreen').then(({ PrivacyPolicyScreen }) => ({ default: PrivacyPolicyScreen }))
+);
 
 const ScreenLoadingFallback = () => (
   <div
-    className="flex min-h-[50vh] items-center justify-center px-4 text-center font-bold text-[#063B5C]"
+    className="flex min-h-[50vh] items-center justify-center px-4 text-center font-bold text-[var(--chhath-text)]"
     role="status"
     aria-live="polite"
   >
-    सेवा लोड हो रही है…
+    Loading… / सेवा लोड हो रही है…
   </div>
 );
 
@@ -237,10 +240,17 @@ const MainRouter: React.FC = () => {
     );
   }
 
+  // Full-bleed edge-to-edge Splash experience (split website hero on desktop, native app launch on mobile)
+  if (currentScreen === 'splash') {
+    return (
+      <React.Suspense fallback={<ScreenLoadingFallback />}>
+        <SplashScreen />
+      </React.Suspense>
+    );
+  }
+
   const renderScreen = () => {
     switch (currentScreen) {
-      case 'splash':
-        return <SplashScreen />;
       case 'language':
         return <LanguageScreen />;
       case 'location-permission':
@@ -358,17 +368,19 @@ const MainRouter: React.FC = () => {
         return <YatraCardScreen />;
       case 'feedback':
         return <FeedbackScreen />;
+      case 'privacy-policy':
+        return <PrivacyPolicyScreen />;
       default:
         return <HomeScreen />;
     }
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FFF8E1] flex justify-center px-0 py-0 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <div className="app-shell w-full max-w-4xl min-h-[100dvh] relative flex flex-col bg-[#FFF8E1] border-x border-[#FFD54F]/40 shadow-xl">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,213,79,0.14),transparent_25%),linear-gradient(180deg,rgba(255,255,255,0.06),transparent_30%)]" />
+    <div className="min-h-[100dvh] bg-[var(--chhath-cream)] w-full font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <div className="app-shell w-full min-h-[100dvh] relative flex flex-col bg-[var(--chhath-cream)]">
+        <div className="prahar-ambience pointer-events-none fixed inset-0 z-0" aria-hidden="true" />
         <div className="relative z-10 flex min-h-[100dvh] flex-col">
-          {currentUser?.authMode === 'offline' && currentScreen !== 'splash' && (
+          {currentUser?.authMode === 'offline' && (
             <div
               className="flex items-center justify-center gap-2 border-b border-amber-400 bg-amber-100 px-3 py-2 text-center text-xs font-bold text-amber-950"
               role="status"
@@ -380,7 +392,7 @@ const MainRouter: React.FC = () => {
               </button>
             </div>
           )}
-          {currentScreen !== 'splash' && (!isOnline || networkStatus === 'SYNCING' || networkStatus === 'SYNC_ERROR' || networkRecovered) && (
+          {(!isOnline || networkStatus === 'SYNCING' || networkStatus === 'SYNC_ERROR' || networkRecovered) && (
             <div
               className={`flex min-h-10 items-center justify-center gap-2 px-3 py-1.5 text-center text-xs font-bold border-b transition-all ${
                 !isOnline

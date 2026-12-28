@@ -18,6 +18,8 @@ import { ChhathSolarCompassModal } from '../components/ChhathSolarCompassModal';
 import { ChhathSafetySection } from '../components/ChhathSafetySection';
 import { ChhathCrowdStatusWidget, ChhathSevaImpactWidget } from '../components/ChhathCrowdImpactWidgets';
 import { QuickVoiceAssistant } from '../components/QuickVoiceAssistant';
+import { ChhathCountdownStrip } from '../components/ChhathCountdownStrip';
+import { InstallAppBanner } from '../components/InstallAppBanner';
 import {
   FESTIVAL_CONFIG_UPDATED_EVENT,
   FestivalConfigService,
@@ -38,6 +40,9 @@ import {
   ShoppingBag,
   Music,
   QrCode,
+  Car,
+  IdCard,
+  Image as ImageIcon,
   Sparkles,
 } from 'lucide-react';
 
@@ -287,8 +292,8 @@ export const HomeScreen: React.FC = () => {
             aria-label={isEnglish ? 'About DEO CHHATH SEVA' : 'DEO CHHATH SEVA के बारे में'}
             className="home-brand-header__logo-button"
           >
-            <div className="w-12 h-12 rounded-2xl bg-white/10 p-1 border border-[#FFD54F]/50 shadow-xs flex items-center justify-center backdrop-blur-xs">
-              <DeoChhathSevaLogo size={40} className="home-brand-header__logo rounded-xl" />
+            <div className="w-12 h-12 rounded-2xl bg-white p-0.5 border-2 border-[#F3DC9B] shadow-[0_4px_14px_rgba(0,0,0,0.3)] flex items-center justify-center overflow-hidden" data-theme-preserve-light="true">
+              <DeoChhathSevaLogo size={44} className="home-brand-header__logo rounded-xl" />
             </div>
           </button>
           <div className="home-brand-header__identity">
@@ -343,9 +348,53 @@ export const HomeScreen: React.FC = () => {
               : isEnglish ? 'GPS location off • Tap to enable' : 'जीपीएस स्थान बंद • चालू करें'}
           </button>
         </div>
+        {/* Desktop Website Top Navbar (hidden on Mobile / Android App) */}
+        <nav
+          aria-label={isEnglish ? 'Website navigation' : 'वेबसाइट नेविगेशन'}
+          className="hidden lg:flex items-center justify-between gap-2 w-full max-w-[72rem] mx-auto mt-2 pt-2 px-4 border-t border-[#F3DC9B]/15 text-xs font-bold"
+        >
+          <div className="flex items-center gap-1">
+            {[
+              { id: 'home' as const, label: isEnglish ? 'Home' : 'होम' },
+              { id: 'map' as const, label: isEnglish ? 'Live Map' : 'नक्शा' },
+              { id: 'announcements' as const, label: isEnglish ? 'Muhurat & Alerts' : 'अर्घ्य मुहूर्त' },
+              { id: 'gallery' as const, label: isEnglish ? 'Heritage Gallery' : 'गैलरी' },
+              { id: 'yatra-card' as const, label: isEnglish ? 'Yatra Card' : 'यात्रा कार्ड' },
+              { id: 'donation' as const, label: isEnglish ? 'Donate' : 'सेवा सहयोग' },
+              { id: 'help' as const, label: isEnglish ? 'Help' : 'सहायता' },
+              { id: 'about' as const, label: isEnglish ? 'About' : 'परिचय' },
+              { id: 'privacy-policy' as const, label: isEnglish ? 'Privacy' : 'गोपनीयता' },
+            ].map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => navigate(link.id)}
+                className={`px-3 py-1.5 rounded-full transition-all ${
+                  link.id === 'home'
+                    ? 'bg-[#F3DC9B]/20 text-[#FDE68A] border border-[#F3DC9B]/45'
+                    : link.id === 'donation'
+                      ? 'text-[#FDE68A] hover:bg-[#F59E0B]/20'
+                      : 'text-amber-50/85 hover:text-[#FDE68A] hover:bg-white/10'
+                }`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('settings')}
+            className="px-3 py-1.5 rounded-full border border-white/20 bg-white/[0.06] text-[#F3DC9B] hover:bg-white/15 transition-all"
+          >
+            {isEnglish ? '🎨 Themes & Settings' : '🎨 थीम व सेटिंग्स'}
+          </button>
+        </nav>
       </header>
 
       <main className="home-content">
+        {/* Web-only smart Install App banner (auto-hidden inside Android app / installed PWA) */}
+        <InstallAppBanner language={language} />
+
         {/* Admin-controlled optional urgent festival notice ticker */}
         {((isEnglish ? siteConfig.noticeTickerEn : siteConfig.noticeTickerHi) || siteConfig.noticeTickerHi) && (
           <div
@@ -440,13 +489,13 @@ export const HomeScreen: React.FC = () => {
 
             {/* Top Floating Badges + Manual Pause/Play Toggle */}
             <div className="absolute top-3 left-3 right-3 z-[3] flex flex-wrap items-center justify-between gap-2">
-              <span className="pointer-events-none px-3 py-1 rounded-full bg-[var(--chhath-royal-blue)]/90 text-[#FFD54F] border border-[#FFD54F]/70 text-xs font-black shadow-md backdrop-blur-xs flex items-center gap-1.5 transition-all">
+              <span className="pointer-events-none px-3 py-1 rounded-full bg-black/65 text-[#F3DC9B] border border-[#F3DC9B]/60 text-xs font-bold shadow-md backdrop-blur-md flex items-center gap-1.5 transition-all">
                 <span>🚩</span>
                 <span>{isEnglish ? activeSlide.badgeEn : activeSlide.badgeHi}</span>
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="pointer-events-none px-2.5 py-0.5 rounded-full bg-black/60 text-[#FFD54F] text-[11px] font-black border border-[#FFD54F]/40 backdrop-blur-xs">
-                  {activeSlideIndex + 1}/{HERO_SLIDES.length} • ॥ जय छठी मईया ॥
+                <span className="pointer-events-none px-3 py-1 rounded-full bg-black/65 text-[#F3DC9B] text-[11px] font-bold border border-[#F3DC9B]/55 backdrop-blur-md shadow-md">
+                  {activeSlideIndex + 1}/{HERO_SLIDES.length} • {isEnglish ? 'Jai Chhathi Maiya' : '॥ जय छठी मईया ॥'}
                 </span>
                 <button
                   type="button"
@@ -460,9 +509,9 @@ export const HomeScreen: React.FC = () => {
                         ? 'Pause slideshow'
                         : 'स्लाइडशो रोकें'
                   }
-                  className="w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 active:scale-95 text-[#FFD54F] border border-[#FFD54F]/50 flex items-center justify-center backdrop-blur-xs transition-all"
+                  className="w-7 h-7 rounded-full bg-black/75 hover:bg-black/90 active:scale-95 text-[#F3DC9B] border border-[#F3DC9B]/70 shadow-md flex items-center justify-center backdrop-blur-md transition-all"
                 >
-                  {isHeroPaused ? <Play className="w-3 h-3 ml-0.5" /> : <Pause className="w-3 h-3" />}
+                  {isHeroPaused ? <Play className="w-3.5 h-3.5 ml-0.5" /> : <Pause className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
@@ -581,6 +630,82 @@ export const HomeScreen: React.FC = () => {
               </button>
             </div>
           </div>
+        </section>
+
+        <ChhathCountdownStrip
+          config={siteConfig}
+          language={language}
+          onOpenSchedule={() => navigate('announcements')}
+        />
+
+        {/* Modern Bento Quick Hub */}
+        <section
+          aria-label={isEnglish ? 'Quick highlights' : 'मुख्य आकर्षण'}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        >
+          <button
+            type="button"
+            onClick={() => navigate('gallery')}
+            className="col-span-2 relative overflow-hidden rounded-3xl border border-[#E7C266]/65 min-h-[144px] text-left group shadow-md"
+          >
+            <img
+              src="/images/chhath/deo-surya-mandir-golden.jpg"
+              alt={isEnglish ? 'Deo Surya Mandir Heritage Gallery' : 'देव सूर्य मंदिर विरासत गैलरी'}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15" />
+            <div className="relative z-10 h-full p-4 flex flex-col justify-between text-white">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-black/55 border border-[#F3DC9B]/55 px-2.5 py-0.5 text-[10px] font-bold text-[#F3DC9B] backdrop-blur-xs">
+                <ImageIcon className="w-3 h-3" aria-hidden="true" />
+                <span>{isEnglish ? '15 Heritage Photos' : '15 ऐतिहासिक तस्वीरें'}</span>
+              </span>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-[#FFFDF2] leading-tight">
+                  {isEnglish ? 'Deoark Dham Gallery' : 'देवार्क धाम दर्शनीय गैलरी'}
+                </h3>
+                <p className="text-[11px] text-amber-100/90 mt-0.5">
+                  {isEnglish ? '1800–1870 rare archives & Chhath Puja visuals' : '1800–1870 की दुर्लभ धरोहर व छठ महापर्व झलकियाँ'}
+                </p>
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('yatra-card')}
+            className="rounded-3xl border border-[#E7C266]/60 bg-white p-4 text-left shadow-xs hover:border-[var(--theme-secondary)] active:scale-[0.98] transition-all flex flex-col justify-between gap-3"
+          >
+            <span className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <IdCard className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-stone-900 leading-snug">
+                {isEnglish ? 'Chhath Yatra Card' : 'छठ यात्रा कार्ड'}
+              </h3>
+              <p className="text-[11px] text-stone-500 mt-0.5 leading-snug">
+                {isEnglish ? 'Download & share on WhatsApp' : 'डाउनलोड करें व WhatsApp पर भेजें'}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('parking')}
+            className="rounded-3xl border border-[#E7C266]/60 bg-white p-4 text-left shadow-xs hover:border-[var(--theme-secondary)] active:scale-[0.98] transition-all flex flex-col justify-between gap-3"
+          >
+            <span className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <Car className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-stone-900 leading-snug">
+                {isEnglish ? 'Parking & Shuttle' : 'पार्किंग व शटल'}
+              </h3>
+              <p className="text-[11px] text-stone-500 mt-0.5 leading-snug">
+                {isEnglish ? 'Save car spot & ghat routes' : 'गाड़ी सेव करें व घाट मार्ग पाएँ'}
+              </p>
+            </div>
+          </button>
         </section>
 
         <button
@@ -978,6 +1103,15 @@ export const HomeScreen: React.FC = () => {
         </button>
 
         <BrandFooter className="pt-5 pb-2" language={language} />
+        <div className="text-center pb-2">
+          <button
+            type="button"
+            onClick={() => navigate('privacy-policy')}
+            className="text-[11px] font-semibold text-stone-500 hover:text-[var(--theme-secondary)] underline underline-offset-4 transition-colors"
+          >
+            {isEnglish ? 'Privacy Policy & Data Safety' : 'गोपनीयता नीति व डेटा सुरक्षा'}
+          </button>
+        </div>
       </main>
 
       <LocationPermissionModal
