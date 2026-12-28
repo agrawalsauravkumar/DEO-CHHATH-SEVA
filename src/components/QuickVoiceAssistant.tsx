@@ -175,7 +175,7 @@ export const QuickVoiceAssistant: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(targetScreen)}
-              className="w-full py-2 px-3 rounded-xl bg-[var(--chhath-river-blue)] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="w-full py-2 px-3 rounded-xl bg-[var(--chhath-river-blue)] hover:bg-[var(--theme-primary)] text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <span>{isEnglish ? 'Open matching service now' : 'संबंधित सेवा अभी खोलें'}</span>
               <ArrowRight className="w-3.5 h-3.5" />

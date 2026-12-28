@@ -249,13 +249,13 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
       )}
       {loading && <p className="py-6 text-center text-sm font-semibold text-stone-600" role="status">टीम सूची लोड हो रही है…</p>}
       {!loading && !loadError && members.length === 0 && (
-        <p className="rounded-xl bg-[#FFF7E5] p-5 text-center text-sm font-semibold text-stone-700">अभी कोई टीम सदस्य नहीं है। पहला सदस्य जोड़ें।</p>
+        <p className="rounded-xl bg-[var(--theme-canvas)] p-5 text-center text-sm font-semibold text-stone-700">अभी कोई टीम सदस्य नहीं है। पहला सदस्य जोड़ें।</p>
       )}
 
       {!loading && members.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-stone-200">
           <table className="w-full min-w-[620px] border-collapse text-left text-sm">
-            <thead className="bg-[#FFF7E5] text-[var(--chhath-royal-blue)]">
+            <thead className="bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)]">
               <tr>
                 <th className="p-3 font-black">सदस्य</th>
                 <th className="p-3 font-black">स्थिति</th>
@@ -349,7 +349,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
               <input type="checkbox" checked={isDemo} onChange={(event) => setIsDemo(event.currentTarget.checked)} className="h-5 w-5 accent-[var(--chhath-royal-blue)]" />
               यह केवल डेमो प्रोफ़ाइल है
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--chhath-royal-blue)]/20 bg-[#FFF7E5] p-3 text-sm font-semibold leading-relaxed text-stone-700">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--chhath-royal-blue)]/20 bg-[var(--theme-canvas)] p-3 text-sm font-semibold leading-relaxed text-stone-700">
               <input
                 type="checkbox"
                 checked={photoPermissionConfirmed}
@@ -365,7 +365,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                 alt="फोटो का पूर्वावलोकन"
                 className="aspect-[4/5] w-20 rounded-xl border border-stone-200 object-cover"
               />
-              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--chhath-royal-blue)]/40 bg-[#FFF7E5] px-3 text-sm font-bold text-[var(--chhath-royal-blue)]">
+              <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--chhath-royal-blue)]/40 bg-[var(--theme-canvas)] px-3 text-sm font-bold text-[var(--chhath-royal-blue)]">
                 <ImagePlus className="h-4 w-4" aria-hidden />
                 {photo ? photo.name : 'फोटो चुनें (JPG, PNG, WebP; अधिकतम 5 MB)'}
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} className="sr-only" />

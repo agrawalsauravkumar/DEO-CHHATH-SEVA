@@ -176,7 +176,7 @@ export const SuryaStotraScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--theme-canvas)] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title={isEnglish ? 'Aditya Hridaya Stotra & Mantras' : 'आदित्य हृदय स्तोत्र व मंत्र'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
@@ -292,7 +292,7 @@ export const SuryaStotraScreen: React.FC = () => {
                   {v.sanskrit}
                 </p>
 
-                <p className="text-xs sm:text-sm text-stone-700 bg-[#FFF8E1] p-3 rounded-2xl border border-amber-200 leading-relaxed font-medium">
+                <p className="text-xs sm:text-sm text-stone-700 bg-[var(--theme-canvas)] p-3 rounded-2xl border border-amber-200 leading-relaxed font-medium">
                   <strong>{isEnglish ? 'Meaning (Hindi):' : 'सरल अर्थ:'}</strong> {v.hindi}
                 </p>
               </div>
@@ -347,7 +347,7 @@ export const SuryaStotraScreen: React.FC = () => {
                   className="bg-white p-3.5 rounded-2xl border border-amber-300 shadow-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-[var(--chhath-river-blue)] bg-[#FFF8E1] px-2 py-0.5 rounded-lg border border-amber-200">
+                    <span className="text-xs font-black text-[var(--chhath-river-blue)] bg-[var(--theme-canvas)] px-2 py-0.5 rounded-lg border border-amber-200">
                       {isEnglish ? `Step ${item.step}` : `चरण ${item.step}`}
                     </span>
                     <span className="text-[11px] font-bold text-stone-600">

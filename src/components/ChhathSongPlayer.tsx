@@ -412,8 +412,16 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
   const handleSaveMp3ToDevice = async (track: ChhathSongTrack) => {
     try {
       await AudioCacheService.saveMp3ToDevice(track);
+      setDownloadErrors((prev) => {
+        const next = { ...prev };
+        delete next[track.id];
+        return next;
+      });
     } catch {
-      alert('डिवाइस में डाउनलोड असफल रहा। कृपया इंटरनेट कनेक्शन जांचें।');
+      setDownloadErrors((prev) => ({
+        ...prev,
+        [track.id]: 'डिवाइस में डाउनलोड असफल रहा। कृपया इंटरनेट कनेक्शन जांचें।',
+      }));
     }
   };
 

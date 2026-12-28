@@ -10,6 +10,7 @@ import {
   Download,
   HeartHandshake,
   MailCheck,
+  Printer,
   RefreshCw,
   Search,
   XCircle,
@@ -17,6 +18,15 @@ import {
 import { apiRequest } from '../services/apiClient';
 import { apiUrl } from '../services/apiUrl';
 import { AdminService } from '../services/AdminService';
+import { printDonationReceipt } from '../utils/donationReceipt';
+
+const PURPOSE_LABELS_EN: Record<string, string> = {
+  general: 'General Seva & Mela Support',
+  prasad: 'Free Prasad & Soop',
+  water: 'Clean Water & Sanitation',
+  medical: 'Medical & First Aid Camp',
+  shelter: 'Shelter & Pilgrim Helpdesk',
+};
 
 type DonationStatus = 'PENDING_VERIFICATION' | 'VERIFIED' | 'RECEIPT_SENT' | 'REJECTED';
 
@@ -334,6 +344,33 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
                       </td>
                       <td className="p-3 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              printDonationReceipt({
+                                referenceCode: d.referenceCode,
+                                donorName: d.donorName,
+                                phone: d.phone,
+                                email: d.email || undefined,
+                                city: d.city || undefined,
+                                pan: d.pan || undefined,
+                                amountInr: Number(d.amountInr),
+                                purposeLabelHi: PURPOSE_LABELS[d.purpose] || d.purpose,
+                                purposeLabelEn: PURPOSE_LABELS_EN[d.purpose] || d.purpose,
+                                paymentMode: d.paymentMode,
+                                paymentId: d.paymentMode === 'RAZORPAY' ? d.utrReference || undefined : undefined,
+                                utrReference: d.utrReference || undefined,
+                                message: d.message || undefined,
+                                status: d.status,
+                                createdAt: d.createdAt,
+                                bankAccountSummary: 'State Bank of India (SBI) • A/C: 45515098565 • IFSC: SBIN0012605',
+                              })
+                            }
+                            className="px-2 py-1 rounded-lg bg-[var(--theme-primary)] hover:brightness-110 text-[#F3DC9B] text-[10px] font-bold flex items-center gap-1"
+                            title="1-पेज आधिकारिक PDF रसीद प्रिंट/डाउनलोड करें"
+                          >
+                            <Printer className="w-3 h-3" /> PDF रसीद
+                          </button>
                           {d.status !== 'VERIFIED' && (
                             <button
                               type="button"

@@ -49,6 +49,7 @@ export const ChhathSafetyBadgeModal: React.FC<{ isOpen: boolean; onClose: () => 
 
   const [isGenerated, setIsGenerated] = useState<boolean>(false);
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
+  const [badgeError, setBadgeError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Simple pure-canvas 2D QR pattern generator
@@ -114,9 +115,10 @@ export const ChhathSafetyBadgeModal: React.FC<{ isOpen: boolean; onClose: () => 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!badgeData.personName.trim() || !badgeData.primaryPhone.trim()) {
-      alert('कृपया नाम और प्राथमिक फोन नंबर अवश्य भरें।');
+      setBadgeError('कृपया नाम और प्राथमिक फोन नंबर अवश्य भरें।');
       return;
     }
+    setBadgeError(null);
     try {
       localStorage.setItem('deo_chhath_safety_badge_v1', JSON.stringify(badgeData));
     } catch {
@@ -175,6 +177,12 @@ export const ChhathSafetyBadgeModal: React.FC<{ isOpen: boolean; onClose: () => 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {!isGenerated ? (
             <form onSubmit={handleSave} className="space-y-3.5">
+              {badgeError && (
+                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{badgeError}</span>
+                </div>
+              )}
               <div className="bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <span>

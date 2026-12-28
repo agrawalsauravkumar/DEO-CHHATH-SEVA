@@ -132,9 +132,20 @@ donationsRouter.post(
     });
 
     if (!orderResponse.ok) {
-      console.error('[Razorpay Order Error]', orderResponse.status);
+      const errBody = (await orderResponse.json().catch(() => null)) as {
+        error?: { code?: string; description?: string };
+      } | null;
+      console.error(
+        '[Razorpay Order Error]',
+        orderResponse.status,
+        errBody?.error?.code || '',
+        errBody?.error?.description || ''
+      );
       return res.status(502).json({
-        error: 'ऑनलाइन भुगतान ऑर्डर तैयार नहीं हो सका। कृपया कुछ देर बाद प्रयास करें या QR कोड से सहयोग करें।',
+        error:
+          orderResponse.status === 401
+            ? 'Razorpay API कुंजी अमान्य है। कृपया व्यवस्थापक से जाँच कराएँ।'
+            : 'ऑनलाइन भुगतान ऑर्डर तैयार नहीं हो सका। कृपया कुछ देर बाद प्रयास करें या QR कोड से सहयोग करें।',
       });
     }
 
@@ -245,6 +256,76 @@ donationsRouter.post(
       status: 'VERIFIED',
       createdAt: existing.createdAt,
     });
+  })
+);
+
+// Optional server-to-server Razorpay Webhook (auto-verifies payments even if donor closes tab)
+donationsRouter.post(
+  '/razorpay/webhook',
+  asyncHandler(async (req, res) => {
+    const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+    if (!webhookSecret) {
+      return res.status(503).json({ error: 'Webhook secret not configured' });
+    }
+
+    const signature = String(req.headers['x-razorpay-signature'] || '').trim();
+    const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+    if (!signature || !rawBody) {
+      return res.status(400).json({ error: 'Missing webhook signature or payload' });
+    }
+
+    const expectedHex = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(rawBody)
+      .digest('hex');
+    const expectedBuf = Buffer.from(expectedHex, 'utf8');
+    const providedBuf = Buffer.from(signature, 'utf8');
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      return res.status(400).json({ error: 'Invalid webhook signature' });
+    }
+
+    const event = String(req.body?.event || '');
+    const paymentEntity = req.body?.payload?.payment?.entity as
+      | { id?: string; order_id?: string; amount?: number; notes?: { referenceCode?: string } }
+      | undefined;
+    if (event === 'payment.captured' || event === 'order.paid') {
+      const refCode = String(paymentEntity?.notes?.referenceCode || '').trim();
+      const orderId = String(paymentEntity?.order_id || '').trim();
+      const paymentId = String(paymentEntity?.id || '').trim();
+      const existing = refCode
+        ? await repository.getDonationByReference(refCode)
+        : orderId
+          ? await repository.getDonationByOrderId(orderId)
+          : null;
+      const amountMatches =
+        paymentEntity?.amount === undefined ||
+        existing === null ||
+        Number(paymentEntity.amount) === existing.amountInr * 100;
+      if (
+        existing &&
+        amountMatches &&
+        existing.status !== 'VERIFIED' &&
+        (!orderId || !existing.utrReference || existing.utrReference === orderId)
+      ) {
+        await repository.updateDonationStatus(
+          existing.id,
+          'VERIFIED',
+          `Razorpay webhook (${event}): ${paymentId || orderId}`
+        );
+        await repository.logAudit({
+          userName: 'Razorpay Webhook',
+          action: 'DONATION_RAZORPAY_WEBHOOK_VERIFIED',
+          entity: 'Donation',
+          entityId: existing.referenceCode,
+          newValueSummary: `INR ${existing.amountInr} verified via ${event}`,
+        });
+      }
+    }
+
+    return res.json({ received: true });
   })
 );
 

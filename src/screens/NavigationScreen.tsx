@@ -179,7 +179,7 @@ export const NavigationScreen: React.FC = () => {
 
   if (!destination || !destinationCoordinates) {
     return (
-      <main className="min-h-screen bg-[#FFF7E5] p-6 text-center">
+      <main className="min-h-screen bg-[var(--theme-canvas)] p-6 text-center">
         <h1 className="text-xl font-black text-[var(--chhath-royal-blue)]">गंतव्य उपलब्ध नहीं है</h1>
         <p className="mt-2 text-sm text-stone-700">सत्यापित स्थान खोजकर फिर से मार्ग चुनें।</p>
         <button onClick={() => navigate('search')} className="mt-4 min-h-[48px] rounded-xl bg-[var(--chhath-royal-blue)] px-5 font-bold text-white">

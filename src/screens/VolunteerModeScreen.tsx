@@ -31,7 +31,9 @@ export const VolunteerModeScreen: React.FC = () => {
     setSelectedMapItem,
     isOnline,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   const [volunteer, setVolunteer] = useState<Volunteer | undefined>(() =>
     VolunteerService.getVolunteerProfile()
@@ -208,14 +210,18 @@ export const VolunteerModeScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="⚡ Volunteer Mode Dashboard" showBack />
+      <TopBar title={isEnglish ? '⚡ Volunteer Mode' : '⚡ स्वयंसेवक मोड डैशबोर्ड'} showBack />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 space-y-4">
         {/* Offline Guard Banner */}
         {!isOnline && (
           <div className="bg-amber-50 border border-amber-300 text-amber-950 p-3 rounded-2xl text-xs font-bold flex items-center gap-2">
             <WifiOff className="w-4 h-4 text-amber-800 shrink-0" />
-            <span>Offline Mode • Live sync इंटरनेट कनेक्शन के बिना संभव नहीं है।</span>
+            <span>
+              {isEnglish
+                ? 'Offline Mode • Live sync requires an internet connection.'
+                : 'Offline Mode • Live sync इंटरनेट कनेक्शन के बिना संभव नहीं है।'}
+            </span>
           </div>
         )}
 
@@ -232,10 +238,12 @@ export const VolunteerModeScreen: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-[10px] font-black uppercase tracking-wider text-stone-400 block">
-                ड्यूटी स्थिति (Availability)
+                {isEnglish ? 'Duty Availability' : 'ड्यूटी स्थिति (Availability)'}
               </span>
               <h3 className="text-base font-black text-stone-900">
-                {isAvailable ? '🟢 मैं सहायता के लिए उपलब्ध हूँ' : '🔴 अभी उपलब्ध नहीं हूँ'}
+                {isAvailable
+                  ? isEnglish ? '🟢 Available for Assistance' : '🟢 मैं सहायता के लिए उपलब्ध हूँ'
+                  : isEnglish ? '🔴 Currently Unavailable' : '🔴 अभी उपलब्ध नहीं हूँ'}
               </h3>
             </div>
 
@@ -247,14 +255,20 @@ export const VolunteerModeScreen: React.FC = () => {
                   : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
               }`}
             >
-              {isAvailable ? 'ON (उपलब्ध)' : 'OFF (अनुपलब्ध)'}
+              {isAvailable
+                ? isEnglish ? 'ON (Available)' : 'ON (उपलब्ध)'
+                : isEnglish ? 'OFF (Unavailable)' : 'OFF (अनुपलब्ध)'}
             </button>
           </div>
 
           <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
             <div className="flex items-center gap-1.5 font-bold">
               <MapPin className="w-3.5 h-3.5 text-amber-700" />
-              <span>सेवा क्षेत्र: {volunteer?.serviceArea || 'सूर्य मंदिर पूर्वी द्वार'}</span>
+              <span>
+                {isEnglish
+                  ? `Service Area: ${volunteer?.serviceArea || 'Sun Temple East Gate'}`
+                  : `सेवा क्षेत्र: ${volunteer?.serviceArea || 'सूर्य मंदिर पूर्वी द्वार'}`}
+              </span>
             </div>
             <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
               ✅ VERIFIED
@@ -264,9 +278,13 @@ export const VolunteerModeScreen: React.FC = () => {
           {/* Location Permission Toggle per Requirement 7 */}
           <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
             <div className="space-y-0.5">
-              <span className="font-bold text-stone-800 block">स्थान साझाकरण (Location Sharing)</span>
+              <span className="font-bold text-stone-800 block">
+                {isEnglish ? 'Location Sharing' : 'स्थान साझाकरण (Location Sharing)'}
+              </span>
               <span className="text-[11px] text-stone-500 block leading-tight">
-                “आपकी location केवल सहायता समन्वय के लिए साझा की जाएगी।”
+                {isEnglish
+                  ? '“Your location is shared only for assistance coordination.”'
+                  : '“आपकी location केवल सहायता समन्वय के लिए साझा की जाएगी।”'}
               </span>
             </div>
 
@@ -278,7 +296,9 @@ export const VolunteerModeScreen: React.FC = () => {
                   : 'bg-stone-200 text-stone-600'
               }`}
             >
-              {volunteer?.locationSharingEnabled ? 'सक्रिय' : 'बंद'}
+              {volunteer?.locationSharingEnabled
+                ? isEnglish ? 'Active' : 'सक्रिय'
+                : isEnglish ? 'Off' : 'बंद'}
             </button>
           </div>
         </div>
@@ -293,7 +313,7 @@ export const VolunteerModeScreen: React.FC = () => {
               activeTab === 'NEW' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            <span>🔔 नए ({openRequests.length})</span>
+            <span>{isEnglish ? `🔔 New (${openRequests.length})` : `🔔 नए (${openRequests.length})`}</span>
             {openRequests.length > 0 && (
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 animate-ping" />
             )}
@@ -304,7 +324,7 @@ export const VolunteerModeScreen: React.FC = () => {
               activeTab === 'ACTIVE' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            <span>⚡ सक्रिय ({assignedRequests.length})</span>
+            <span>{isEnglish ? `⚡ Active (${assignedRequests.length})` : `⚡ सक्रिय (${assignedRequests.length})`}</span>
           </button>
           <button
             onClick={() => setActiveTab('COMPLETED')}

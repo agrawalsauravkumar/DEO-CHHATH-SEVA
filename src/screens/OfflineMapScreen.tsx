@@ -239,7 +239,7 @@ export const OfflineMapScreen: React.FC = () => {
         </div>
 
         {/* GPS Independent Guidance */}
-        <section className="rounded-2xl border border-[var(--chhath-royal-blue)]/20 bg-[#FFF7E5] p-4 text-sm text-[var(--chhath-royal-blue)] space-y-1">
+        <section className="rounded-2xl border border-[var(--chhath-royal-blue)]/20 bg-[var(--theme-canvas)] p-4 text-sm text-[var(--chhath-royal-blue)] space-y-1">
           <h2 className="font-black flex items-center gap-1.5">
             <MapPin className="h-4 w-4" />
             <span>GPS बिना इंटरनेट के भी काम करता है</span>

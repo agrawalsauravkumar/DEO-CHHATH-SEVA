@@ -277,7 +277,7 @@ export const ChhathKathaScreen: React.FC = () => {
             </div>
 
             {/* Arghya Significance Banner */}
-            <div className="bg-[#FFF7E5] border border-[#FFB52E]/60 p-4 rounded-2xl text-xs space-y-1.5 text-stone-900">
+            <div className="bg-[var(--theme-canvas)] border border-[#FFB52E]/60 p-4 rounded-2xl text-xs space-y-1.5 text-stone-900">
               <span className="font-black text-[var(--chhath-royal-blue)] flex items-center gap-1.5 text-sm">
                 <Sparkles className="w-4 h-4 text-[#F47B20]" />
                 {isEnglish ? 'What Makes Chhath Puja Unique:' : 'छठ पूजा की अद्वितीय विशेषता:'}

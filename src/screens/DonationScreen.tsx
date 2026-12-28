@@ -39,6 +39,7 @@ import {
   FESTIVAL_CONFIG_UPDATED_EVENT,
   FestivalConfigService,
 } from '../services/FestivalConfigService';
+import { printDonationReceipt } from '../utils/donationReceipt';
 
 const PRESET_AMOUNTS = [101, 251, 501, 1100, 2100] as const;
 
@@ -191,6 +192,12 @@ export const DonationScreen: React.FC = () => {
   const donation: DonationConfig = {
     ...DEFAULT_DONATION_CONFIG,
     ...(config.donation || {}),
+    payeeName: config.donation?.payeeName?.trim() || DEFAULT_DONATION_CONFIG.payeeName,
+    bankName: config.donation?.bankName?.trim() || DEFAULT_DONATION_CONFIG.bankName,
+    accountHolder: config.donation?.accountHolder?.trim() || DEFAULT_DONATION_CONFIG.accountHolder,
+    accountNumber: config.donation?.accountNumber?.trim() || DEFAULT_DONATION_CONFIG.accountNumber,
+    ifscCode: config.donation?.ifscCode?.trim() || DEFAULT_DONATION_CONFIG.ifscCode,
+    contactEmail: config.donation?.contactEmail?.trim() || DEFAULT_DONATION_CONFIG.contactEmail,
   };
 
   const hasValidUpi = isValidUpiId(donation.upiId);
@@ -640,11 +647,38 @@ export const DonationScreen: React.FC = () => {
             <div className="flex flex-wrap justify-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-stone-300 bg-white px-4 text-xs sm:text-sm font-bold text-stone-800 hover:bg-stone-50"
+                onClick={() =>
+                  printDonationReceipt({
+                    referenceCode: confirmation.referenceCode,
+                    donorName: donorName.trim() || '-',
+                    phone: phone.trim(),
+                    email: email.trim() || undefined,
+                    city: city.trim() || undefined,
+                    pan: pan.trim().toUpperCase() || undefined,
+                    amountInr: confirmation.amountInr,
+                    purposeLabelHi: activeCause.labelHi,
+                    purposeLabelEn: activeCause.labelEn,
+                    paymentMode: confirmation.paymentMode,
+                    paymentId: confirmation.paymentId,
+                    utrReference: utrRef.trim() || undefined,
+                    message: message.trim() || undefined,
+                    status: confirmation.status,
+                    createdAt: confirmation.createdAt,
+                    organizationName: donation.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION',
+                    contactEmail: donation.contactEmail,
+                    contactPhone: donation.contactPhone,
+                    bankAccountSummary: hasBankDetails
+                      ? `${donation.bankName || 'Bank'} • A/C: ${donation.accountNumber} • IFSC: ${donation.ifscCode}`
+                      : undefined,
+                    noteHi: donation.taxBenefitNoteHi,
+                    noteEn: donation.taxBenefitNoteEn,
+                  })
+                }
+                style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-xs sm:text-sm font-bold text-[#F3DC9B] shadow-md hover:brightness-110 transition-all"
               >
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>{isEnglish ? 'Print Receipt' : 'रसीद प्रिंट करें'}</span>
+                <span>{isEnglish ? 'Download / Print PDF (1 Page)' : 'आधिकारिक PDF रसीद (1 पेज)'}</span>
               </button>
               <a
                 href={mailtoUrl}
@@ -1058,61 +1092,128 @@ export const DonationScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Bank Transfer Details (if configured) */}
+                  {/* Official Bank Transfer Details (NEFT / IMPS / RTGS) */}
                   {hasBankDetails && (
-                    <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 space-y-2.5">
-                      <h3 className="text-xs sm:text-sm font-bold text-stone-900 flex items-center gap-1.5">
-                        <Building2 className="h-4 w-4 text-[var(--theme-primary)]" aria-hidden="true" />
-                        <span>{isEnglish ? 'Bank Transfer (NEFT / IMPS / RTGS)' : 'बैंक ट्रांसफर (NEFT / IMPS / RTGS)'}</span>
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                        <div className="rounded-xl bg-white border border-stone-200 p-2.5">
-                          <span className="text-[10px] font-bold text-stone-500 block">
-                            {isEnglish ? 'Account Holder' : 'खाताधारक'}
+                    <div className="rounded-3xl border-2 border-[#E7C266]/70 bg-gradient-to-br from-[#FFFDF9] via-[#FAF4EA] to-white p-4 sm:p-5 space-y-3.5 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--theme-primary)] text-[#F3DC9B] shadow-xs">
+                            <Building2 className="h-4 w-4" aria-hidden="true" />
                           </span>
-                          <span className="font-bold text-stone-900">{donation.accountHolder}</span>
+                          <div>
+                            <h3 className="text-xs sm:text-sm font-black text-stone-900 leading-tight">
+                              {isEnglish ? 'Direct Bank Transfer (NEFT / IMPS / RTGS)' : 'सीधा बैंक ट्रांसफर (NEFT / IMPS / RTGS)'}
+                            </h3>
+                            <p className="text-[10px] sm:text-[11px] font-semibold text-stone-500">
+                              {isEnglish ? 'Official Foundation Bank Account' : 'संस्था का आधिकारिक बैंक खाता'}
+                            </p>
+                          </div>
                         </div>
-                        {donation.bankName && (
-                          <div className="rounded-xl bg-white border border-stone-200 p-2.5">
-                            <span className="text-[10px] font-bold text-stone-500 block">
-                              {isEnglish ? 'Bank' : 'बैंक'}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopy(
+                              'bank-all',
+                              [
+                                `Account Holder: ${donation.accountHolder}`,
+                                donation.bankName ? `Bank: ${donation.bankName}` : '',
+                                donation.accountNumber ? `Account No: ${donation.accountNumber}` : '',
+                                donation.ifscCode ? `IFSC Code: ${donation.ifscCode}` : '',
+                                donation.branchName ? `Branch: ${donation.branchName}` : '',
+                              ]
+                                .filter(Boolean)
+                                .join('\n')
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--theme-primary)] hover:brightness-110 px-3 py-1.5 text-[11px] font-bold text-[#F3DC9B] shadow-xs transition-all"
+                        >
+                          {copiedKey === 'bank-all' ? (
+                            <><Check className="h-3.5 w-3.5" /> {isEnglish ? 'All Copied!' : 'सब कॉपी!'}</>
+                          ) : (
+                            <><Copy className="h-3.5 w-3.5" /> {isEnglish ? 'Copy All' : 'सब कॉपी करें'}</>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200 p-3">
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+                              {isEnglish ? 'Account Holder' : 'खाताधारक का नाम'}
                             </span>
-                            <span className="font-bold text-stone-900">{donation.bankName}</span>
+                            <span className="font-black text-stone-900 break-words">{donation.accountHolder}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopy('holder', donation.accountHolder)}
+                            aria-label="Copy account holder name"
+                            className="shrink-0 p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700"
+                          >
+                            {copiedKey === 'holder' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                          </button>
+                        </div>
+
+                        {donation.bankName && (
+                          <div className="rounded-xl bg-white border border-stone-200 p-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+                              {isEnglish ? 'Bank Name' : 'बैंक का नाम'}
+                            </span>
+                            <span className="font-black text-stone-900">{donation.bankName}</span>
+                            {donation.branchName && (
+                              <span className="block text-[10px] text-stone-500 mt-0.5">{donation.branchName}</span>
+                            )}
                           </div>
                         )}
+
                         {donation.accountNumber && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200 p-2.5">
-                            <div>
-                              <span className="text-[10px] font-bold text-stone-500 block">
-                                {isEnglish ? 'Account No.' : 'खाता संख्या'}
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#E7C266]/80 p-3 shadow-2xs">
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#C85518] block">
+                                {isEnglish ? 'Account Number' : 'खाता संख्या (Account No.)'}
                               </span>
-                              <span className="font-mono font-bold text-stone-900">{donation.accountNumber}</span>
+                              <span className="font-mono text-sm font-black text-stone-900 tracking-wide">
+                                {donation.accountNumber}
+                              </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => void handleCopy('acc', donation.accountNumber)}
-                              className="p-1.5 rounded-lg bg-stone-100"
+                              aria-label="Copy account number"
+                              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-950"
                             >
-                              {copiedKey === 'acc' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                              {copiedKey === 'acc' ? <><Check className="h-3.5 w-3.5 text-emerald-600" /> {isEnglish ? 'Copied' : 'कॉपी'}</> : <><Copy className="h-3.5 w-3.5" /> {isEnglish ? 'Copy' : 'कॉपी'}</>}
                             </button>
                           </div>
                         )}
+
                         {donation.ifscCode && (
-                          <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200 p-2.5">
-                            <div>
-                              <span className="text-[10px] font-bold text-stone-500 block">IFSC</span>
-                              <span className="font-mono font-bold text-stone-900">{donation.ifscCode}</span>
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#E7C266]/80 p-3 shadow-2xs">
+                            <div className="min-w-0">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#C85518] block">
+                                {isEnglish ? 'IFSC Code' : 'IFSC कोड'}
+                              </span>
+                              <span className="font-mono text-sm font-black text-stone-900 tracking-wider">
+                                {donation.ifscCode}
+                              </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => void handleCopy('ifsc', donation.ifscCode)}
-                              className="p-1.5 rounded-lg bg-stone-100"
+                              aria-label="Copy IFSC code"
+                              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-950"
                             >
-                              {copiedKey === 'ifsc' ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                              {copiedKey === 'ifsc' ? <><Check className="h-3.5 w-3.5 text-emerald-600" /> {isEnglish ? 'Copied' : 'कॉपी'}</> : <><Copy className="h-3.5 w-3.5" /> {isEnglish ? 'Copy' : 'कॉपी'}</>}
                             </button>
                           </div>
                         )}
                       </div>
+
+                      <p className="text-[10px] sm:text-[11px] text-stone-600 leading-relaxed">
+                        {isEnglish
+                          ? 'After completing your bank transfer, enter your UTR / Transaction Reference number in the form below to generate your official receipt.'
+                          : 'बैंक ट्रांसफर पूरा होने के बाद नीचे दिए गए फ़ॉर्म में अपना UTR / ट्रांज़ैक्शन नंबर भरकर अपनी आधिकारिक रसीद प्राप्त करें।'}
+                      </p>
                     </div>
                   )}
 

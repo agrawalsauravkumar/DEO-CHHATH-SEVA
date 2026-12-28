@@ -130,10 +130,10 @@ export const DEFAULT_DONATION_CONFIG: DonationConfig = {
   upiId: '',
   payeeName: 'NEXTGEN DEVBHOOMI FOUNDATION',
   qrImageUrl: '',
-  bankName: '',
+  bankName: 'State Bank of India (SBI)',
   accountHolder: 'NEXTGEN DEVBHOOMI FOUNDATION',
-  accountNumber: '',
-  ifscCode: '',
+  accountNumber: '45515098565',
+  ifscCode: 'SBIN0012605',
   branchName: '',
   taxBenefitNoteHi:
     'सभी तीर्थ सेवाएँ पूर्णतः निःशुल्क हैं। सेवा सहयोग पूरी तरह स्वैच्छिक है। आधिकारिक रसीद / 80G विवरण संस्था द्वारा सत्यापन के बाद यहाँ साझा किए जाएँगे।',

@@ -41,7 +41,8 @@ import {
 } from 'lucide-react';
 
 export const FamilyScreen: React.FC = () => {
-  const { navigate, deviceLocation, isOnline, startNavigation } = useApp();
+  const { navigate, deviceLocation, isOnline, startNavigation, language } = useApp();
+  const isEnglish = language === 'en';
 
   // Active section tab: MEMBERS | SHARING | MAP | LOST_FLOW | ALERTS
   const [activeTab, setActiveTab] = useState<'MEMBERS' | 'SHARING' | 'MAP' | 'LOST_FLOW' | 'ALERTS'>(
@@ -256,10 +257,10 @@ export const FamilyScreen: React.FC = () => {
 
   if (!FAMILY_SAFETY_BACKEND_AVAILABLE) {
     return (
-      <div className="min-h-screen bg-[#FFF7E5] px-4 py-8 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-        <TopBar title="मेरा परिवार" showBack />
+      <div className="min-h-screen bg-[var(--theme-canvas)] px-4 py-8 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+        <TopBar title={isEnglish ? 'My Family' : 'मेरा परिवार'} showBack />
         <main className="mx-auto mt-6 max-w-lg rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-6 text-center shadow-lg">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#FFF7E5] text-3xl">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--theme-canvas)] text-3xl">
             👨‍👩‍👧
           </div>
           <h1 className="text-xl font-black text-[var(--chhath-royal-blue)]">
@@ -338,7 +339,7 @@ export const FamilyScreen: React.FC = () => {
         {/* ======================================================== */}
         {!group ? (
           <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-4 text-center">
-            <div className="w-14 h-14 bg-[#FFF7E5] text-[var(--chhath-royal-blue)] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[var(--chhath-royal-blue)]/15">
+            <div className="w-14 h-14 bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[var(--chhath-royal-blue)]/15">
               👨👩👧
             </div>
             <div className="space-y-1">
@@ -361,7 +362,7 @@ export const FamilyScreen: React.FC = () => {
 
               <button
                 onClick={() => setShowJoinModal(true)}
-                className="min-h-[48px] bg-white hover:bg-[#FFF7E5]/50 active:scale-95 text-[var(--chhath-royal-blue)] border-2 border-[var(--chhath-royal-blue)]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                className="min-h-[48px] bg-white hover:bg-[var(--theme-canvas)]/50 active:scale-95 text-[var(--chhath-royal-blue)] border-2 border-[var(--chhath-royal-blue)]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
               >
                 <span>🔑 कोड से जुड़ें</span>
               </button>
@@ -385,7 +386,7 @@ export const FamilyScreen: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={handleCopyCode}
-                  className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[var(--chhath-royal-blue)]/20"
+                  className="min-h-[38px] px-3 bg-[var(--theme-canvas)] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[var(--chhath-royal-blue)]/20"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'कॉपी हुआ' : 'कोड कॉपी'}</span>
@@ -539,7 +540,7 @@ export const FamilyScreen: React.FC = () => {
                         <h4 className="text-base font-black text-stone-900">
                           {mem.name} {isMe && '(आप)'}
                         </h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF7E5] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20">
                           {mem.role === 'OWNER' ? 'समूह संचालक' : 'सदस्य'}
                         </span>
                       </div>
@@ -580,7 +581,7 @@ export const FamilyScreen: React.FC = () => {
                     {mem.locationSharingEnabled && mem.lastLatitude ? (
                       <button
                         onClick={() => handleNavigateToMember(mem)}
-                        className="min-h-[38px] px-3 bg-[#FFF7E5] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[var(--chhath-royal-blue)]/20 active:scale-95"
+                        className="min-h-[38px] px-3 bg-[var(--theme-canvas)] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[var(--chhath-royal-blue)]/20 active:scale-95"
                       >
                         <Navigation className="w-3.5 h-3.5 text-[var(--chhath-royal-blue)]" />
                         <span>इस सदस्य तक रास्ता</span>
@@ -624,7 +625,7 @@ export const FamilyScreen: React.FC = () => {
         {group && activeTab === 'SHARING' && (
           <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[#FFF7E5] text-[var(--chhath-royal-blue)] flex items-center justify-center text-xl shrink-0 border border-[var(--chhath-royal-blue)]/15">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] flex items-center justify-center text-xl shrink-0 border border-[var(--chhath-royal-blue)]/15">
                 📍
               </div>
               <div>
@@ -726,7 +727,7 @@ export const FamilyScreen: React.FC = () => {
                   .map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-[#FFF7E5]/70 border border-[var(--chhath-royal-blue)]/20 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--theme-canvas)]/70 border border-[var(--chhath-royal-blue)]/20 text-xs"
                     >
                       <div>
                         <span className="font-black text-stone-900 block">{m.name}</span>
@@ -1080,7 +1081,7 @@ export const FamilyScreen: React.FC = () => {
       {showConsentModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-[#FFF7E5] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
+            <div className="w-12 h-12 bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
               🔒
             </div>
 
@@ -1091,7 +1092,7 @@ export const FamilyScreen: React.FC = () => {
               <p className="text-xs text-stone-600 leading-relaxed">
                 “आपकी location केवल इस family group के approved members को दिखाई जाएगी।”
               </p>
-              <p className="text-[11px] text-[var(--chhath-royal-blue)] font-bold bg-[#FFF7E5] border border-[var(--chhath-royal-blue)]/20 p-2 rounded-xl">
+              <p className="text-[11px] text-[var(--chhath-royal-blue)] font-bold bg-[var(--theme-canvas)] border border-[var(--chhath-royal-blue)]/20 p-2 rounded-xl">
                 अवधि: {selectedDuration === 15 ? '15 मिनट' : selectedDuration === 60 ? '1 घंटा' : selectedDuration === 240 ? '4 घंटे' : 'आज तक'}
               </p>
             </div>

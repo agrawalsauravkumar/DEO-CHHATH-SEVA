@@ -70,7 +70,7 @@ export const LanguageScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF7E5]/60 flex flex-col justify-between font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--theme-canvas)]/60 flex flex-col justify-between font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title={isEnglish ? 'Select Language' : 'भाषा चयन / Select Language'} showBack />
 
       <main className="flex-1 max-w-2xl sm:max-w-3xl mx-auto w-full p-4 sm:p-5 space-y-4">
@@ -118,7 +118,7 @@ export const LanguageScreen: React.FC = () => {
                   isSelected
                     ? 'border-[var(--chhath-royal-blue)] bg-white shadow-md ring-2 ring-[var(--chhath-royal-blue)]/20'
                     : isAvailable
-                    ? 'border-stone-200 bg-white hover:border-[#FFB52E] hover:bg-[#FFF7E5]/30 shadow-2xs active:scale-98'
+                    ? 'border-stone-200 bg-white hover:border-[#FFB52E] hover:bg-[var(--theme-canvas)]/30 shadow-2xs active:scale-98'
                     : 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 text-stone-800 shadow-2xs cursor-pointer'
                 }`}
               >
@@ -154,7 +154,7 @@ export const LanguageScreen: React.FC = () => {
         </div>
 
         {/* Audio helper notice with warm Ivory / Cream card */}
-        <div className="bg-[#FFF7E5] border-2 border-[#FFB52E]/70 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-950 shadow-2xs">
+        <div className="bg-[var(--theme-canvas)] border-2 border-[#FFB52E]/70 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-950 shadow-2xs">
           <Volume2 className="w-4 h-4 text-[#F47B20] shrink-0 mt-0.5" />
           <span>
             {isEnglish ? (

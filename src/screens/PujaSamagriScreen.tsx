@@ -232,7 +232,7 @@ export const PujaSamagriScreen: React.FC = () => {
                         {item.unit} • {item.notes}
                       </p>
                     </div>
-                    <span className="shrink-0 font-black text-[var(--chhath-river-blue)] bg-[#FFF8E1] border border-amber-300 px-3 py-1 rounded-xl text-xs sm:text-sm">
+                    <span className="shrink-0 font-black text-[var(--chhath-river-blue)] bg-[var(--theme-canvas)] border border-amber-300 px-3 py-1 rounded-xl text-xs sm:text-sm">
                       {item.adminRate}
                     </span>
                   </div>
@@ -268,7 +268,7 @@ export const PujaSamagriScreen: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="space-y-1 bg-[#FFF8E1] p-3 rounded-2xl border border-amber-200 text-xs">
+                <div className="space-y-1 bg-[var(--theme-canvas)] p-3 rounded-2xl border border-amber-200 text-xs">
                   <span className="font-bold text-stone-700 block">उपलब्ध सामग्री:</span>
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {camp.itemsOffered.map((it, i) => (
@@ -288,7 +288,7 @@ export const PujaSamagriScreen: React.FC = () => {
 
                 <button
                   onClick={() => handleNavigate(camp.name, camp.lat, camp.lng)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[var(--chhath-river-blue)] hover:bg-[#07476F] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                  className="w-full py-2.5 px-3 rounded-xl bg-[var(--chhath-river-blue)] hover:bg-[var(--theme-primary)] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
                 >
                   <Navigation className="w-3.5 h-3.5" />
                   <span>शिविर का रास्ता देखें (GPS)</span>

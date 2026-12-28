@@ -91,7 +91,8 @@ function parsePublicReport(value: unknown): LostFoundReport | null {
 }
 
 export const LostFoundScreen: React.FC = () => {
-  const { navigate, deviceLocation, isOnline } = useApp();
+  const { navigate, deviceLocation, isOnline, language } = useApp();
+  const isEnglish = language === 'en';
 
   // Active view: MENU | FORM | LIST | DETAIL
   const [currentView, setCurrentView] = useState<'MENU' | 'FORM' | 'LIST' | 'DETAIL'>('MENU');
@@ -423,7 +424,7 @@ export const LostFoundScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-100/70 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="खोया-पाया सहायता" showBack />
+      <TopBar title={isEnglish ? 'Lost & Found Help' : 'खोया-पाया सहायता'} showBack />
 
       {/* Toast Notice */}
       {toastMessage && (

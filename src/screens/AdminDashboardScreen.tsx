@@ -98,7 +98,8 @@ type AdminTab =
   | 'feedback';
 
 export const AdminDashboardScreen: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, language } = useApp();
+  const isEnglish = language === 'en';
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
@@ -411,7 +412,7 @@ export const AdminDashboardScreen: React.FC = () => {
 
   if (isValidatingSession) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#FFF7E5] p-6 text-center">
+      <main className="grid min-h-screen place-items-center bg-[var(--theme-canvas)] p-6 text-center">
         <p className="text-sm font-bold text-[var(--chhath-royal-blue)]">प्रशासनिक सत्र सत्यापित हो रहा है…</p>
       </main>
     );
@@ -419,7 +420,7 @@ export const AdminDashboardScreen: React.FC = () => {
 
   if (!hasAdminAccess) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#FFF7E5] p-6 text-center">
+      <main className="grid min-h-screen place-items-center bg-[var(--theme-canvas)] p-6 text-center">
         <section className="max-w-md rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-7 shadow-xl">
           <DeoChhathSevaLogo size={72} className="mx-auto mb-4" />
           <h1 className="text-xl font-black text-[var(--chhath-royal-blue)]">व्यवस्थापक प्रवेश आवश्यक</h1>
@@ -739,7 +740,7 @@ export const AdminDashboardScreen: React.FC = () => {
                 ].map((c, idx) => (
                   <div
                     key={idx}
-                    className="space-y-2 rounded-2xl border border-[var(--chhath-royal-blue)]/15 bg-[#FFF7E5] p-3.5 shadow-sm"
+                    className="space-y-2 rounded-2xl border border-[var(--chhath-royal-blue)]/15 bg-[var(--theme-canvas)] p-3.5 shadow-sm"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xl">{c.icon}</span>
@@ -1538,7 +1539,7 @@ export const AdminDashboardScreen: React.FC = () => {
                     className={`rounded-xl border p-3 text-xs font-bold space-y-1 ${
                       (healthInfo?.database?.state || healthInfo?.database?.connectionState) === 'CONNECTED'
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : 'border-[#8D6E63]/30 bg-[#FFF7E5] text-[var(--chhath-royal-blue)]'
+                        : 'border-[#8D6E63]/30 bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)]'
                     }`}
                   >
                     <div>
@@ -1602,7 +1603,7 @@ export const AdminDashboardScreen: React.FC = () => {
           {(activeTab === 'analytics' || activeTab === 'notifications') && (
             <section className="rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-6 shadow-sm">
               <div className="flex items-start gap-3">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FFF7E5] text-2xl">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--theme-canvas)] text-2xl">
                   {activeTab === 'analytics' ? '📊' : '🔔'}
                 </div>
                 <div>
@@ -1612,7 +1613,7 @@ export const AdminDashboardScreen: React.FC = () => {
                   <p className="mt-1 text-sm leading-relaxed text-stone-700">
                     अधिकृत उत्पादन डेटा स्रोत उपलब्ध नहीं है। इस पृष्ठ पर कोई लाइव आंकड़ा या सूचना प्रदर्शित नहीं की जा रही है।
                   </p>
-                  <span className="mt-3 inline-flex rounded-full border border-[#8D6E63]/30 bg-[#FFF7E5] px-3 py-1 text-xs font-black text-[var(--chhath-royal-blue)]">
+                  <span className="mt-3 inline-flex rounded-full border border-[#8D6E63]/30 bg-[var(--theme-canvas)] px-3 py-1 text-xs font-black text-[var(--chhath-royal-blue)]">
                     Data unavailable
                   </span>
                 </div>

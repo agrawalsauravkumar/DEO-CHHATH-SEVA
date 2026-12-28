@@ -56,6 +56,7 @@ export const SankalpScreen: React.FC = () => {
   const [activeSankalp, setActiveSankalp] = useState<SankalpRecord | null>(null);
   const [showCertificate, setShowCertificate] = useState(false);
   const [shareSuccess, setShareSuccess] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Load saved sankalp if exists
   useEffect(() => {
@@ -74,9 +75,10 @@ export const SankalpScreen: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !city.trim()) {
-      alert(isEnglish ? 'Please enter your name and city.' : 'कृपया अपना नाम और शहर का नाम अवश्य दर्ज करें।');
+      setFormError(isEnglish ? 'Please enter your name and city.' : 'कृपया अपना नाम और शहर का नाम अवश्य दर्ज करें।');
       return;
     }
+    setFormError(null);
 
     const newRecord: SankalpRecord = {
       id: `DEO-SKLP-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -133,7 +135,7 @@ export const SankalpScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8E1] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div className="min-h-screen bg-[var(--theme-canvas)] text-stone-900 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title={isEnglish ? 'Deoark Dham Remote E-Sankalp' : 'देवार्क धाम दूरस्थ ई-संकल्प'} showBack />
 
       <main className="flex-1 max-w-2xl mx-auto w-full p-4 sm:p-6 space-y-5">
@@ -194,7 +196,7 @@ export const SankalpScreen: React.FC = () => {
                     : '“प्रमाणित किया जाता है कि भगवान भुवन भास्कर के पावन देव सूर्य मंदिर एवं सूर्य कुंड महातीर्थ के निमित्त निम्नलिखित यजमान का ई-संकल्प श्रद्धापूर्वक समर्पित किया गया है।”'}
                 </p>
 
-                <div className="bg-[#FFF8E1] p-4 rounded-2xl border border-amber-300/80 space-y-2 text-xs sm:text-sm">
+                <div className="bg-[var(--theme-canvas)] p-4 rounded-2xl border border-amber-300/80 space-y-2 text-xs sm:text-sm">
                   <div className="flex justify-between border-b border-amber-200 pb-1.5">
                     <span className="font-bold text-stone-600">{isEnglish ? 'Devotee:' : 'यजमान (Devotee):'}</span>
                     <span className="font-black text-[var(--chhath-river-blue)] text-base">{activeSankalp.name}</span>
@@ -289,6 +291,12 @@ export const SankalpScreen: React.FC = () => {
                   : 'यह सेवा पूर्णतः निःशुल्क एवं श्रद्धा-आधारित है'}
               </p>
             </div>
+
+            {formError && (
+              <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800">
+                {formError}
+              </div>
+            )}
 
             <div className="space-y-3 text-xs sm:text-sm">
               <div>

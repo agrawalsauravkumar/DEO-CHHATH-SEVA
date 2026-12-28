@@ -1942,6 +1942,20 @@ class DataRepository {
     return this.donations.find((d) => d.referenceCode === referenceCode) || null;
   }
 
+  public async getDonationByOrderId(orderId: string): Promise<DonationRecord | null> {
+    const rows = await executeQuery<DonationRecord>(
+      `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
+         phone, email, city, pan, amount_inr AS "amountInr", purpose,
+         payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+         verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM donations WHERE payment_mode = 'RAZORPAY' AND utr_reference = $1 LIMIT 1`,
+      [orderId]
+    );
+    if (rows !== null) return rows[0] || null;
+    return this.donations.find((d) => d.paymentMode === 'RAZORPAY' && d.utrReference === orderId) || null;
+  }
+
   public async updateDonationStatus(
     idOrRef: string,
     status: DonationStatus,

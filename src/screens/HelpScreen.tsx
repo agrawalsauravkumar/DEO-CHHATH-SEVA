@@ -33,7 +33,9 @@ export const HelpScreen: React.FC = () => {
     setSelectedMapItem,
     isOnline,
     navigate,
+    language,
   } = useApp();
+  const isEnglish = language === 'en';
 
   // Active view section
   const [activeSection, setActiveSection] = useState<'MAIN' | 'REQUEST' | 'VOLUNTEERS' | 'POINTS'>('MAIN');
@@ -243,7 +245,7 @@ export const HelpScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-50 pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="🆘 सहायता" showBack />
+      <TopBar title={isEnglish ? '🆘 Help & Assistance' : '🆘 सहायता'} showBack />
       <DataFreshnessNotice />
 
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-5">
@@ -255,7 +257,7 @@ export const HelpScreen: React.FC = () => {
           </div>
         )}
 
-        {/* View Switcher: सहायता मेनू | अनुरोध भेजें | स्वयंसेवक दल | सहायता केंद्र */}
+        {/* View Switcher */}
         <div className="grid grid-cols-4 gap-1 bg-stone-200/80 p-1 rounded-2xl text-xs font-bold">
           <button
             onClick={() => setActiveSection('MAIN')}
@@ -263,7 +265,7 @@ export const HelpScreen: React.FC = () => {
               activeSection === 'MAIN' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            🆘 मेनू
+            {isEnglish ? '🆘 Menu' : '🆘 मेनू'}
           </button>
           <button
             onClick={() => setActiveSection('REQUEST')}
@@ -271,7 +273,7 @@ export const HelpScreen: React.FC = () => {
               activeSection === 'REQUEST' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            📝 अनुरोध
+            {isEnglish ? '📝 Request' : '📝 अनुरोध'}
           </button>
           <button
             onClick={() => setActiveSection('VOLUNTEERS')}
@@ -279,7 +281,7 @@ export const HelpScreen: React.FC = () => {
               activeSection === 'VOLUNTEERS' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            🙋 स्वयंसेवक
+            {isEnglish ? '🙋 Team' : '🙋 स्वयंसेवक'}
           </button>
           <button
             onClick={() => setActiveSection('POINTS')}
@@ -287,7 +289,7 @@ export const HelpScreen: React.FC = () => {
               activeSection === 'POINTS' ? 'bg-white text-stone-900 shadow-xs font-black' : 'text-stone-600'
             }`}
           >
-            📍 केंद्र
+            {isEnglish ? '📍 Desks' : '📍 केंद्र'}
           </button>
         </div>
 
@@ -307,10 +309,12 @@ export const HelpScreen: React.FC = () => {
                 </span>
                 <div className="text-left">
                   <span className="text-lg sm:text-xl font-black text-white block leading-tight">
-                    आपातकालीन सहायता (SOS)
+                    {isEnglish ? 'Emergency Assistance (SOS)' : 'आपातकालीन सहायता (SOS)'}
                   </span>
                   <span className="text-xs text-red-100 font-medium block mt-0.5">
-                    तुरंत 108 मेडिकल, 112 पुलिस व अलार्म सायरन
+                    {isEnglish
+                      ? 'Instant 108 Medical, 112 Police & safety alarm'
+                      : 'तुरंत 108 मेडिकल, 112 पुलिस व अलार्म सायरन'}
                   </span>
                 </div>
               </div>

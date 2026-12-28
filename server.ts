@@ -20,8 +20,15 @@ const argumentPort = portArgumentIndex >= 0 ? Number(process.argv[portArgumentIn
 const PORT = Number(process.env.PORT || argumentPort || 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
-// Express Middlewares
-app.use(express.json({ limit: '2mb' }));
+// Express Middlewares (capture rawBody for cryptographic webhook verification)
+app.use(
+  express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  })
+);
 
 // Security response headers (compatible with fonts, OSM map tiles, live stream embeds & offline audio)
 app.use((_req, res, next) => {

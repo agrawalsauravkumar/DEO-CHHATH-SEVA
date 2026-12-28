@@ -33,7 +33,7 @@ export const AboutScreen: React.FC = () => {
   const isEnglish = language === 'en';
 
   return (
-    <div lang={language} className="min-h-screen bg-[#FFF8E1] pb-[calc(8.5rem+env(safe-area-inset-bottom))] font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+    <div lang={language} className="min-h-screen bg-[var(--theme-canvas)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] font-['Noto_Sans_Devanagari','Inter',sans-serif]">
       <TopBar title={copy.title} showBack />
 
       <main className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:space-y-5 sm:p-6">
@@ -76,7 +76,7 @@ export const AboutScreen: React.FC = () => {
         >
           <ChhathSunriseBackdrop height={116} label={copy.heroImageAlt} />
           <div className="relative -mt-7 space-y-3 px-5 pb-6 text-center sm:px-8">
-            <div className="mx-auto inline-flex rounded-full border-4 border-[#FFD54F] bg-[#FFF8E1] p-1 shadow-lg">
+            <div className="mx-auto inline-flex rounded-full border-4 border-[#FFD54F] bg-[var(--theme-canvas)] p-1 shadow-lg">
               <DeoChhathSevaLogo
                 size={92}
                 alt={copy.logoAlt}
@@ -113,7 +113,7 @@ export const AboutScreen: React.FC = () => {
           <p className="text-right text-xs font-black text-stone-600">
             {copy.appPurposeAttribution}
           </p>
-          <p className="rounded-2xl bg-[#FFF8E1] px-3 py-2 text-sm font-black text-[var(--chhath-river-blue)]">
+          <p className="rounded-2xl bg-[var(--theme-canvas)] px-3 py-2 text-sm font-black text-[var(--chhath-river-blue)]">
             {copy.serviceTagline}
           </p>
         </section>
@@ -124,7 +124,7 @@ export const AboutScreen: React.FC = () => {
             {copy.services.map((service, index) => (
               <div
                 key={service}
-                className="flex min-h-12 items-center gap-2 rounded-xl border border-stone-200 bg-[#FFF8E1]/50 p-3 text-sm font-bold leading-5 text-stone-800"
+                className="flex min-h-12 items-center gap-2 rounded-xl border border-stone-200 bg-[var(--theme-canvas)]/50 p-3 text-sm font-bold leading-5 text-stone-800"
               >
                 <span className="text-lg" aria-hidden="true">
                   {['🧭', '🅿️', '🛺', '🚑', '🚻', '💧', '🆘', '👨‍👩‍👧', '🔎', '🙋'][index]}
@@ -172,7 +172,7 @@ export const AboutScreen: React.FC = () => {
               <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl ${
                   index === 0
-                    ? 'bg-[#FFF8E1] text-[#8D6E63]'
+                    ? 'bg-[var(--theme-canvas)] text-[#8D6E63]'
                     : index === 1
                       ? 'bg-red-50 text-[#E53935]'
                       : 'bg-green-50 text-[#2E7D32]'
@@ -202,7 +202,7 @@ export const AboutScreen: React.FC = () => {
               return (
                 <li
                   key={area}
-                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-[var(--chhath-river-blue)]/10 bg-[#FFF8E1]/70 p-3 text-sm font-semibold leading-6 text-stone-800"
+                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-[var(--chhath-river-blue)]/10 bg-[var(--theme-canvas)]/70 p-3 text-sm font-semibold leading-6 text-stone-800"
                 >
                   <Icon
                     className="h-5 w-5 shrink-0 text-[#2E7D32]"
@@ -253,7 +253,7 @@ export const AboutScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('team')}
-              className="min-h-12 rounded-2xl border border-[var(--chhath-river-blue)]/25 bg-white px-4 font-black text-[var(--chhath-river-blue)] transition-colors hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
+              className="min-h-12 rounded-2xl border border-[var(--chhath-river-blue)]/25 bg-white px-4 font-black text-[var(--chhath-river-blue)] transition-colors hover:bg-[var(--theme-canvas)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               {copy.team}
             </button>
@@ -288,7 +288,7 @@ export const AboutScreen: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${copy.website}. ${copy.openLink}`}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[var(--theme-canvas)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               <span>{copy.website}</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -298,7 +298,7 @@ export const AboutScreen: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${copy.linkedinLabel}. ${copy.openLink}`}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[#FFF8E1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--chhath-river-blue)]/20 px-3 text-center font-bold text-[var(--chhath-river-blue)] hover:bg-[var(--theme-canvas)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chhath-river-blue)]"
             >
               <span>{copy.linkedinLabel}</span>
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
