@@ -983,3 +983,47 @@ html[lang="hi"] .leading-tight {
 html[lang="hi"] .font-serif {
   font-family: 'Noto Sans Devanagari', 'Nirmala UI', Georgia, serif;
 }
+
+/* ========================================================
+   SPLASH SCREEN HERITAGE AMBIENCE (GPU-only, motion-safe)
+   ======================================================== */
+@keyframes splashMandalaSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes splashEmberFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(8px, -110px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.splash-mandala-spin {
+  animation: splashMandalaSpin 110s linear infinite;
+  will-change: transform;
+}
+
+.splash-ember {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FDE68A 0%, #F59E0B 55%, rgba(245, 158, 11, 0) 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+  animation: splashEmberFloat var(--ember-duration, 7s) ease-in-out var(--ember-delay, 0s) infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}

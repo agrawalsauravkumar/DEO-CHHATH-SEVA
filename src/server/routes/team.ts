@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { Router, raw } from 'express';
 import { repository } from '../db/repository';
 import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
@@ -7,6 +8,7 @@ import { asyncHandler } from '../middleware/asyncHandler';
 import {
   deleteTeamPhoto,
   getTeamPhotoMimeType,
+  isStaticBundledTeamPhoto,
   resolveTeamPhotoPath,
   storeTeamPhoto,
   validateTeamPhoto,
@@ -25,17 +27,22 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const isValidId = (id: string) => UUID_PATTERN.test(id);
 
 function publicMember(member: Awaited<ReturnType<typeof repository.getTeamMembers>>[number]) {
+  const version = member.updatedAt ? `?v=${encodeURIComponent(member.updatedAt)}` : '';
+  const staticUrl = isStaticBundledTeamPhoto(member.photoPath) ? member.photoPath! : null;
   return {
     id: member.id,
     fullName: member.fullName,
     designation: member.designation,
     biography: member.biography,
     isDemo: member.isDemo,
-    photoUrl: `/api/team/${member.id}/photo`,
+    updatedAt: member.updatedAt,
+    photoUrl: staticUrl || `/api/team/${member.id}/photo${version}`,
   };
 }
 
 function adminMember(member: Awaited<ReturnType<typeof repository.getTeamMembers>>[number]) {
+  const version = member.updatedAt ? `?v=${encodeURIComponent(member.updatedAt)}` : '';
+  const staticUrl = isStaticBundledTeamPhoto(member.photoPath) ? member.photoPath! : null;
   return {
     ...publicMember(member),
     hasPhoto: Boolean(member.photoPath),
@@ -43,7 +50,7 @@ function adminMember(member: Awaited<ReturnType<typeof repository.getTeamMembers
     isPublished: member.isPublished,
     createdAt: member.createdAt,
     updatedAt: member.updatedAt,
-    adminPhotoUrl: `/api/team/admin/${member.id}/photo`,
+    adminPhotoUrl: staticUrl || `/api/team/admin/${member.id}/photo${version}`,
   };
 }
 
@@ -52,6 +59,35 @@ async function readPhoto(photoPath: string | undefined, res: import('express').R
   if (photoPath === 'demo-placeholder.svg') {
     res.setHeader('Cache-Control', 'no-store');
     return res.redirect(302, '/team-placeholder.svg');
+  }
+  if (isStaticBundledTeamPhoto(photoPath)) {
+    const cleanRel = photoPath.split('?')[0].replace(/^\/+/, '');
+    const candidates = [
+      path.resolve(process.cwd(), 'dist', cleanRel),
+      path.resolve(process.cwd(), 'public', cleanRel),
+    ];
+    for (const candidate of candidates) {
+      try {
+        const photo = await readFile(candidate);
+        const ext = path.extname(candidate).toLowerCase();
+        res.setHeader(
+          'Content-Type',
+          ext === '.svg'
+            ? 'image/svg+xml'
+            : ext === '.png'
+              ? 'image/png'
+              : ext === '.webp'
+                ? 'image/webp'
+                : 'image/jpeg'
+        );
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).send(photo);
+      } catch {
+        // try next candidate
+      }
+    }
+    return res.redirect(302, photoPath);
   }
   const mimeType = getTeamPhotoMimeType(photoPath);
   if (!mimeType) return res.status(404).json({ error: 'फोटो उपलब्ध नहीं है।' });
@@ -198,7 +234,7 @@ teamRouter.patch(
 teamRouter.post(
   '/admin/:id/photo',
   ...teamAdmin,
-  raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }),
+  raw({ type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'], limit: '5mb' }),
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     if (!isValidId(req.params.id)) return res.status(400).json({ error: 'सदस्य आईडी मान्य नहीं है।' });
     const existing = await repository.getTeamMemberById(req.params.id);
@@ -209,7 +245,9 @@ teamRouter.post(
     if (req.get('x-photo-permission-confirmed') !== 'true') {
       return res.status(400).json({ error: 'फोटो उपयोग/प्रकाशन की अनुमति की पुष्टि आवश्यक है।' });
     }
-    const mimeType = validateTeamPhoto(req.body, req.get('content-type') || '');
+    const rawContentType = (req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const normalizedContentType = rawContentType === 'image/jpg' ? 'image/jpeg' : rawContentType;
+    const mimeType = validateTeamPhoto(req.body, normalizedContentType);
     if (!mimeType) {
       return res.status(400).json({ error: 'फोटो का वास्तविक प्रारूप मान्य नहीं है या फ़ाइल 5 MB से बड़ी है।' });
     }
@@ -232,7 +270,7 @@ teamRouter.post(
     }
 
     let cleanupWarning: string | undefined;
-    if (existing.photoPath && existing.photoPath !== 'demo-placeholder.svg') {
+    if (existing.photoPath && existing.photoPath !== 'demo-placeholder.svg' && !isStaticBundledTeamPhoto(existing.photoPath)) {
       try {
         await deleteTeamPhoto(existing.photoPath);
       } catch (error) {

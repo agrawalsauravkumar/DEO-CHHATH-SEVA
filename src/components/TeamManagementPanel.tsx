@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Eye, EyeOff, ImagePlus, Pencil, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, Eye, EyeOff, ImagePlus, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { TeamMember, TeamService } from '../services/TeamService';
 
 interface Props {
@@ -8,10 +8,11 @@ interface Props {
 
 const AdminTeamPhoto: React.FC<{
   memberId?: string;
+  cacheKey?: string;
   source?: string;
   alt: string;
   className: string;
-}> = ({ memberId, source, alt, className }) => {
+}> = ({ memberId, cacheKey, source, alt, className }) => {
   const [imageUrl, setImageUrl] = useState('/team-placeholder.svg');
 
   useEffect(() => {
@@ -42,7 +43,7 @@ const AdminTeamPhoto: React.FC<{
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [memberId, source]);
+  }, [memberId, cacheKey, source]);
 
   return <img src={imageUrl} alt={alt} className={className} />;
 };
@@ -59,6 +60,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
   const [biography, setBiography] = useState('');
   const [isDemo, setIsDemo] = useState(false);
   const [photoPermissionConfirmed, setPhotoPermissionConfirmed] = useState(false);
+  const [publishImmediately, setPublishImmediately] = useState(true);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
 
@@ -97,6 +99,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
     setBiography('');
     setIsDemo(false);
     setPhotoPermissionConfirmed(false);
+    setPublishImmediately(true);
     setPhoto(null);
   };
 
@@ -112,6 +115,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
     setBiography(member.biography || '');
     setIsDemo(member.isDemo);
     setPhotoPermissionConfirmed(Boolean(member.photoPermissionConfirmed));
+    setPublishImmediately(Boolean(member.isPublished));
     setPhoto(null);
     setFormOpen(true);
   };
@@ -120,7 +124,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
     const selected = event.currentTarget.files?.[0] || null;
     event.currentTarget.value = '';
     if (!selected) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type)) {
+    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(selected.type)) {
       notify('केवल JPG, PNG या WebP फोटो चुनें।');
       return;
     }
@@ -171,9 +175,19 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
 
       if (!editingMember) setEditingMember(saved);
       if (photo) saved = (await TeamService.uploadPhoto(saved.id, photo, photoPermissionConfirmed)).member;
+      const shouldPublish = Boolean(publishImmediately && saved.hasPhoto && (saved.isDemo || saved.photoPermissionConfirmed));
+      if (shouldPublish && !saved.isPublished) {
+        saved = (await TeamService.setPublished(saved.id, true)).member;
+      } else if (!publishImmediately && saved.isPublished) {
+        saved = (await TeamService.setPublished(saved.id, false)).member;
+      }
       await loadMembers();
       resetForm();
-      notify('टीम सदस्य का विवरण सर्वर पर सहेजा गया। प्रकाशन अलग से करें।');
+      notify(
+        saved.isPublished
+          ? 'टीम सदस्य सर्वर पर सहेजा गया और वेबसाइट व ऐप पर तुरंत लाइव हो गया!'
+          : 'टीम सदस्य ड्राफ़्ट के रूप में सर्वर पर सहेजा गया। लाइव दिखाने के लिए प्रकाशित (Eye) आइकन दबाएँ।'
+      );
     } catch (error) {
       notify(`बदलाव सहेजे नहीं गए: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
     } finally {
@@ -212,26 +226,14 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
     <section className="space-y-4 rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="team-management-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="team-management-heading" className="text-xl font-black text-[var(--chhath-royal-blue)]">हमारी टीम प्रबंधन</h2>
-          <p className="mt-1 text-sm text-stone-600">विवरण सहेजने के बाद फोटो जोड़ें और समीक्षा के पश्चात प्रकाशित करें।</p>
+          <h2 id="team-management-heading" className="text-xl font-black text-[var(--chhath-royal-blue)]">हमारी टीम प्रबंधन (Live Server)</h2>
+          <p className="mt-1 text-sm text-stone-600">यहाँ से जोड़ा या बदला गया हर नाम व फ़ोटो सीधे सर्वर पर सेव होकर वेबसाइट और Android ऐप पर सबको तुरंत दिखता है।</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm('क्या आप डिफ़ॉल्ट डेमो टीम प्रोफ़ाइल पुनर्स्थापित करना चाहते हैं?')) {
-                TeamService.resetToDefaultDemo();
-                void loadMembers();
-                notify('डिफ़ॉल्ट डेमो टीम प्रोफ़ाइल सफलतापूर्वक लोड की गईं।');
-              }
-            }}
-            aria-label="डिफ़ॉल्ट डेमो टीम लोड करें"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-900 hover:bg-amber-100"
-            title="डिफ़ॉल्ट डेमो टीम डेटा लोड करें"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-            <span>डेमो रीसेट</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-900">
+            <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden />
+            <span>लाइव सिंक सक्रिय</span>
+          </span>
           <button type="button" onClick={() => void loadMembers()} disabled={loading} aria-label="टीम सूची पुनः लोड करें" className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-[var(--chhath-royal-blue)]/20 text-[var(--chhath-royal-blue)] disabled:opacity-50">
             <RefreshCw className="h-4 w-4" aria-hidden />
           </button>
@@ -249,7 +251,10 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
       )}
       {loading && <p className="py-6 text-center text-sm font-semibold text-stone-600" role="status">टीम सूची लोड हो रही है…</p>}
       {!loading && !loadError && members.length === 0 && (
-        <p className="rounded-xl bg-[var(--theme-canvas)] p-5 text-center text-sm font-semibold text-stone-700">अभी कोई टीम सदस्य नहीं है। पहला सदस्य जोड़ें।</p>
+        <div className="rounded-2xl border border-dashed border-amber-400 bg-amber-50 p-6 text-center space-y-2">
+          <p className="text-sm font-bold text-amber-950">अभी सर्वर पर कोई असली टीम सदस्य नहीं जोड़ा गया है।</p>
+          <p className="text-xs text-stone-600">जब तक आप यहाँ “सदस्य जोड़ें” से असली नाम व फ़ोटो प्रकाशित नहीं करते, तब तक सार्वजनिक पेज पर केवल प्लेसहोल्डर रूपरेखा दिखेगी।</p>
+        </div>
       )}
 
       {!loading && members.length > 0 && (
@@ -269,6 +274,7 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
                     <div className="flex items-center gap-3">
                       <AdminTeamPhoto
                         memberId={member.id}
+                        cacheKey={member.updatedAt}
                         alt=""
                         className="h-12 w-10 rounded-lg object-cover"
                       />
@@ -358,9 +364,19 @@ export const TeamManagementPanel: React.FC<Props> = ({ notify }) => {
               />
               संबंधित सदस्य/संस्था से इस फोटो के उपयोग और सार्वजनिक प्रकाशन की अनुमति प्राप्त है।
             </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm font-semibold leading-relaxed text-emerald-950">
+              <input
+                type="checkbox"
+                checked={publishImmediately}
+                onChange={(event) => setPublishImmediately(event.currentTarget.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700"
+              />
+              <span>सहेजते ही सार्वजनिक वेबसाइट व Android ऐप पर तुरंत लाइव दिखाएँ (Publish Live)</span>
+            </label>
             <div className="grid grid-cols-[80px_1fr] items-center gap-3">
               <AdminTeamPhoto
                 memberId={editingMember?.id}
+                cacheKey={editingMember?.updatedAt}
                 source={photoPreview || undefined}
                 alt="फोटो का पूर्वावलोकन"
                 className="aspect-[4/5] w-20 rounded-xl border border-stone-200 object-cover"

@@ -9,4 +9,5 @@ coverage/
 !.env.example
 node_modules
 data/team-images/
+data/team-members.json
 public/audio/chhath/*.mp3

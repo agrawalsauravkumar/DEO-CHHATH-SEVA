@@ -148,6 +148,8 @@ async function startServer() {
   if (process.env.NODE_ENV === 'development' && process.env.DEMO_TEAM_SEED === 'true') {
     await repository.seedDemoTeamMembers();
     console.log('Development-only demo team profiles are enabled.');
+  } else {
+    await repository.ensureVerifiedTeamSeeded();
   }
 
   if (!isProd) {

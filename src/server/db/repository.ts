@@ -22,8 +22,58 @@ import {
   DbTeamMember,
 } from './types';
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { calculateDistanceMeters } from './spatial';
 import { executeQuery } from './connection';
+import { VERIFIED_TEAM_MEMBERS } from '../../config/verifiedTeam';
+
+const IS_TEST_RUN = () =>
+  process.env.NODE_ENV === 'test' || process.argv.some((a) => a.includes('.test.'));
+
+function buildVerifiedTeamSeed(): DbTeamMember[] {
+  return VERIFIED_TEAM_MEMBERS.map((m) => ({
+    id: m.id,
+    fullName: m.fullName,
+    designation: m.designation,
+    photoPath: m.photoPath,
+    photoPermissionConfirmed: true,
+    isDemo: false,
+    isPublished: true,
+    createdAt: m.createdAt,
+    updatedAt: m.updatedAt,
+  }));
+}
+
+function getTeamFallbackFile(): string {
+  return path.resolve(
+    process.env.TEAM_DATA_FILE || path.join(process.cwd(), 'data', 'team-members.json')
+  );
+}
+
+function loadTeamFallback(): DbTeamMember[] {
+  try {
+    const file = getTeamFallbackFile();
+    const raw = readFileSync(file, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DbTeamMember[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTeamFallback(members: DbTeamMember[]): void {
+  if (process.env.NODE_ENV === 'test' || process.argv.some((a) => a.includes('.test.'))) {
+    return;
+  }
+  try {
+    const file = getTeamFallbackFile();
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o750 });
+    writeFileSync(file, JSON.stringify(members, null, 2), 'utf8');
+  } catch (err) {
+    console.error('[Team Fallback Storage]: Failed to persist team-members.json', err);
+  }
+}
 
 interface UserRow {
   id: string;
@@ -591,7 +641,12 @@ class DataRepository {
   private familyGroups: DbFamilyGroup[] = [];
   private familyMembers: DbFamilyMember[] = [];
   private auditLogs: DbAuditLog[] = [];
-  private teamMembers: DbTeamMember[] = [];
+  private teamMembers: DbTeamMember[] = IS_TEST_RUN()
+    ? []
+    : (() => {
+        const stored = loadTeamFallback();
+        return stored.length > 0 ? stored : buildVerifiedTeamSeed();
+      })();
   private demoTeamSeeded = false;
   private festivalConfigCache: import('../../config/festivalConfig').FestivalConfig | null = null;
   private donations: DonationRecord[] = [];
@@ -1566,12 +1621,13 @@ class DataRepository {
               is_demo, is_published, created_at, updated_at
        FROM team_members
        WHERE ($1::boolean = false OR is_published = true)
-       ORDER BY created_at DESC, id`,
+       ORDER BY created_at ASC, id`,
       [publishedOnly]
     );
     if (databaseMembers !== null) return databaseMembers.map(mapTeamMemberRow);
     return this.teamMembers
       .filter((member) => !publishedOnly || member.isPublished)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
       .map((member) => ({ ...member }));
   }
 
@@ -1618,6 +1674,7 @@ class DataRepository {
       return mapTeamMemberRow(databaseMembers[0]);
     }
     this.teamMembers.push(member);
+    saveTeamFallback(this.teamMembers);
     return member;
   }
 
@@ -1658,6 +1715,7 @@ class DataRepository {
     const member = this.teamMembers.find((item) => item.id === id);
     if (!member) return null;
     Object.assign(member, updates, { updatedAt: new Date().toISOString() });
+    saveTeamFallback(this.teamMembers);
     return member;
   }
 
@@ -1665,7 +1723,7 @@ class DataRepository {
     const databaseMembers = await executeQuery<TeamMemberRow>(
       `DELETE FROM team_members
        WHERE id = $1
-       RETURNING id, full_name, designation, photo_path, photo_permission_confirmed,
+       RETURNING id, full_name, designation, biography, photo_path, photo_permission_confirmed,
                  is_demo, is_published, created_at, updated_at`,
       [id]
     );
@@ -1674,7 +1732,36 @@ class DataRepository {
     }
 
     const index = this.teamMembers.findIndex((member) => member.id === id);
-    return index < 0 ? null : this.teamMembers.splice(index, 1)[0];
+    if (index < 0) return null;
+    const [removed] = this.teamMembers.splice(index, 1);
+    saveTeamFallback(this.teamMembers);
+    return removed;
+  }
+
+  public async ensureVerifiedTeamSeeded(): Promise<void> {
+    if (IS_TEST_RUN()) return;
+    const countRows = await executeQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM team_members`
+    );
+    if (countRows !== null) {
+      const existingCount = Number(countRows[0]?.count || '0');
+      if (existingCount > 0) return;
+      for (const m of buildVerifiedTeamSeed()) {
+        await executeQuery(
+          `INSERT INTO team_members (
+             id, full_name, designation, photo_path, photo_permission_confirmed,
+             is_demo, is_published, created_at, updated_at
+           ) VALUES ($1::uuid, $2, $3, $4, true, false, true, $5::timestamptz, $6::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [m.id, m.fullName, m.designation, m.photoPath || null, m.createdAt, m.updatedAt]
+        );
+      }
+      return;
+    }
+    if (this.teamMembers.length === 0) {
+      this.teamMembers = buildVerifiedTeamSeed();
+      saveTeamFallback(this.teamMembers);
+    }
   }
 
   public async seedDemoTeamMembers(): Promise<void> {

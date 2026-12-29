@@ -125,8 +125,14 @@ export function resolveTeamPhotoPath(fileName: string): string {
   return resolved;
 }
 
+export function isStaticBundledTeamPhoto(fileName?: string): boolean {
+  if (!fileName) return false;
+  if (fileName === '/team-placeholder.svg') return true;
+  return /^\/images\/team\/[a-z0-9-]+\.(jpg|jpeg|png|webp)(\?v=[a-z0-9._-]+)?$/i.test(fileName);
+}
+
 export async function deleteTeamPhoto(fileName?: string): Promise<void> {
-  if (!fileName || fileName === 'demo-placeholder.svg') return;
+  if (!fileName || fileName === 'demo-placeholder.svg' || isStaticBundledTeamPhoto(fileName)) return;
   try {
     await unlink(resolveTeamPhotoPath(fileName));
   } catch (error) {
