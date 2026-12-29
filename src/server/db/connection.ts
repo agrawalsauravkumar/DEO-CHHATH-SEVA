@@ -180,6 +180,7 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
           purpose VARCHAR(60) NOT NULL,
           payment_mode VARCHAR(30) NOT NULL,
           utr_reference VARCHAR(80),
+          proof_file TEXT,
           message TEXT,
           status VARCHAR(30) NOT NULL DEFAULT 'PENDING_VERIFICATION',
           admin_note TEXT,
@@ -188,6 +189,7 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
           created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
+        ALTER TABLE donations ADD COLUMN IF NOT EXISTS proof_file TEXT;
         CREATE INDEX IF NOT EXISTS idx_donations_status_created
           ON donations (status, created_at DESC);
         CREATE TABLE IF NOT EXISTS pilgrim_feedback (

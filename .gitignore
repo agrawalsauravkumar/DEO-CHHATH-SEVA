@@ -10,4 +10,5 @@ coverage/
 node_modules
 data/team-images/
 data/team-members.json
+data/donation-proofs/
 public/audio/chhath/*.mp3

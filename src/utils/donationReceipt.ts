@@ -25,6 +25,7 @@ export interface DonationReceiptData {
   bankAccountSummary?: string;
   noteHi?: string;
   noteEn?: string;
+  reg80gNumber?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -114,6 +115,7 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
   const email = data.email ? escapeHtml(data.email) : '—';
   const city = data.city ? escapeHtml(data.city) : '—';
   const pan = data.pan ? escapeHtml(data.pan.toUpperCase()) : '';
+  const reg80gNumber = data.reg80gNumber ? escapeHtml(data.reg80gNumber.trim().toUpperCase()) : '';
   const purposeText = `${escapeHtml(data.purposeLabelEn)} (${escapeHtml(data.purposeLabelHi)})`;
   const noteLine = escapeHtml(
     data.noteEn ||
@@ -529,6 +531,7 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
                 <h1 class="org-name">${orgName}</h1>
                 <p class="app-sub">DEO CHHATH SEVA — Devotee Welfare Initiative</p>
                 <p class="org-loc">Deo Surya Mandir Dham, Aurangabad, Bihar, India • ${contactEmail}${contactPhone ? ` • ${contactPhone}` : ''}</p>
+                ${reg80gNumber ? `<p class="org-loc" style="font-weight:700;color:#172347;">80G Reg. No.: ${reg80gNumber}</p>` : ''}
               </div>
             </div>
             <div class="status-badge">

@@ -9,12 +9,15 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   CreditCard,
+  Download,
   HeartHandshake,
   Loader2,
   Lock,
   Mail,
+  Maximize2,
   MessageCircle,
   Printer,
   QrCode,
@@ -22,6 +25,8 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Upload,
+  X,
   Zap,
 } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
@@ -29,6 +34,7 @@ import { BrandFooter } from '../components/ChhathThemeComponents';
 import { DeoChhathSevaLogo } from '../components/DeoChhathSevaLogo';
 import { useApp } from '../context/AppContext';
 import { apiRequest } from '../services/apiClient';
+import { apiUrl } from '../services/apiUrl';
 import {
   DEFAULT_DONATION_CONFIG,
   DonationConfig,
@@ -40,6 +46,7 @@ import {
   FestivalConfigService,
 } from '../services/FestivalConfigService';
 import { printDonationReceipt } from '../utils/donationReceipt';
+import { printDonationQrPoster } from '../utils/donationQrPoster';
 
 const PRESET_AMOUNTS = [101, 251, 501, 1100, 2100] as const;
 
@@ -109,7 +116,8 @@ interface SubmissionConfirmation {
   amountInr: number;
   paymentMode: string;
   paymentId?: string;
-  status: 'PENDING_VERIFICATION' | 'VERIFIED' | string;
+  status: 'PENDING_VERIFICATION' | 'VERIFIED' | 'RECEIPT_SENT' | string;
+  receiptEmailSent?: boolean;
   createdAt: string;
 }
 
@@ -170,6 +178,64 @@ export const DonationScreen: React.FC = () => {
   const [confirmation, setConfirmation] = useState<SubmissionConfirmation | null>(null);
   const [copiedKey, setCopiedKey] = useState<string>('');
   const [qrFailed, setQrFailed] = useState<boolean>(false);
+  const [qrZoomOpen, setQrZoomOpen] = useState<boolean>(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string>('');
+
+  useEffect(() => {
+    return () => {
+      if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+    };
+  }, [proofPreviewUrl]);
+
+  const handleProofSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] || null;
+    if (!file) return;
+    const rawType = file.type.toLowerCase();
+    const validMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(rawType);
+    if (!validMime) {
+      setSubmitError(
+        isEnglish
+          ? 'Please select a valid PNG, JPEG, or WebP screenshot.'
+          : 'कृपया केवल PNG, JPEG या WebP भुगतान स्क्रीनशॉट चुनें।'
+      );
+      event.target.value = '';
+      return;
+    }
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setSubmitError(
+        isEnglish
+          ? 'Screenshot size must be under 5 MB.'
+          : 'स्क्रीनशॉट का आकार अधिकतम 5 MB से कम होना चाहिए।'
+      );
+      event.target.value = '';
+      return;
+    }
+    if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+    setProofFile(file);
+    setProofPreviewUrl(URL.createObjectURL(file));
+    setSubmitError('');
+  };
+
+  const clearProofFile = () => {
+    if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
+    setProofFile(null);
+    setProofPreviewUrl('');
+  };
+
+  useEffect(() => {
+    if (!qrZoomOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQrZoomOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [qrZoomOpen]);
 
   useEffect(() => {
     void FestivalConfigService.fetchPublicConfig().then((cfg) => setConfig(cfg));
@@ -194,6 +260,7 @@ export const DonationScreen: React.FC = () => {
     ...DEFAULT_DONATION_CONFIG,
     ...(config.donation || {}),
     payeeName: config.donation?.payeeName?.trim() || DEFAULT_DONATION_CONFIG.payeeName,
+    qrImageUrl: config.donation?.qrImageUrl?.trim() || DEFAULT_DONATION_CONFIG.qrImageUrl,
     bankName: config.donation?.bankName?.trim() || DEFAULT_DONATION_CONFIG.bankName,
     accountHolder: config.donation?.accountHolder?.trim() || DEFAULT_DONATION_CONFIG.accountHolder,
     accountNumber: config.donation?.accountNumber?.trim() || DEFAULT_DONATION_CONFIG.accountNumber,
@@ -291,6 +358,15 @@ export const DonationScreen: React.FC = () => {
         error: isEnglish
           ? 'Please enter a valid 10-digit Indian mobile number.'
           : 'कृपया वैध 10-अंकों का मोबाइल नंबर दर्ज करें।',
+      };
+    }
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return {
+        ok: false as const,
+        error: isEnglish
+          ? 'Please enter a valid email address (required to send your PDF receipt).'
+          : 'रसीद भेजने के लिए कृपया वैध ईमेल पता दर्ज करें (अनिवार्य)।',
       };
     }
     if (wants80gReceipt && !normalizedPan) {
@@ -393,6 +469,7 @@ export const DonationScreen: React.FC = () => {
               amountInr: number;
               paymentId: string;
               status: string;
+              receiptEmailSent?: boolean;
               createdAt: string;
             }>('/api/donations/razorpay/verify', {
               method: 'POST',
@@ -409,6 +486,7 @@ export const DonationScreen: React.FC = () => {
               paymentMode: 'RAZORPAY',
               paymentId: verifyRes.paymentId,
               status: verifyRes.status,
+              receiptEmailSent: Boolean(verifyRes.receiptEmailSent),
               createdAt: verifyRes.createdAt,
             });
           } catch (verifyErr) {
@@ -456,17 +534,62 @@ export const DonationScreen: React.FC = () => {
       return;
     }
 
+    const modeToSend: ManualMode = hasAnyQrOrBank ? manualMode : 'PLEDGE';
+    const normalizedUtr = utrRef.trim().replace(/\s+/g, '').slice(0, 80);
+    if (modeToSend === 'UPI' || modeToSend === 'BANK_TRANSFER') {
+      if (!normalizedUtr || !/^[A-Za-z0-9-]{8,40}$/.test(normalizedUtr)) {
+        setSubmitError(
+          isEnglish
+            ? 'Please enter your valid UTR / Transaction Reference ID (min 8–12 characters) from your PhonePe/GPay/Bank receipt before submitting.'
+            : 'कृपया सबमिट करने से पहले अपने PhonePe / GPay / बैंक रसीद का वैध UTR / ट्रांज़ैक्शन नंबर (कम से कम 8–12 अंक/अक्षर) दर्ज करें।'
+        );
+        return;
+      }
+      if (!proofFile) {
+        setSubmitError(
+          isEnglish
+            ? 'Please upload your payment screenshot (required for QR / UPI & Bank Transfer).'
+            : 'QR / UPI या बैंक ट्रांसफर की पुष्टि के लिए भुगतान स्क्रीनशॉट अपलोड करना अनिवार्य है।'
+        );
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      const modeToSend: ManualMode = hasAnyQrOrBank ? manualMode : 'PLEDGE';
+      let proofToken: string | undefined;
+      if (proofFile && (modeToSend === 'UPI' || modeToSend === 'BANK_TRANSFER')) {
+        const mime = proofFile.type.toLowerCase() === 'image/jpg' ? 'image/jpeg' : proofFile.type.toLowerCase();
+        const uploadRes = await fetch(apiUrl('/api/donations/proof-upload'), {
+          method: 'POST',
+          headers: { 'Content-Type': mime || 'image/jpeg' },
+          body: proofFile,
+        });
+        const uploadData = (await uploadRes.json().catch(() => null)) as {
+          proofToken?: string;
+          error?: string;
+        } | null;
+        if (!uploadRes.ok || !uploadData?.proofToken) {
+          throw new Error(
+            uploadData?.error ||
+              (isEnglish
+                ? 'Could not upload payment screenshot. Please try a smaller PNG/JPEG image.'
+                : 'भुगतान स्क्रीनशॉट अपलोड नहीं हो सका। कृपया सही PNG/JPEG चित्र चुनें।')
+          );
+        }
+        proofToken = uploadData.proofToken;
+      }
+
       const res = await apiRequest<SubmissionConfirmation & { success: boolean }>('/api/donations', {
         method: 'POST',
         body: JSON.stringify({
           ...check.payload,
           paymentMode: modeToSend,
-          utrReference: utrRef.trim() || undefined,
+          utrReference: normalizedUtr || undefined,
+          proofToken,
         }),
       });
+      clearProofFile();
       setConfirmation({
         referenceCode: res.referenceCode,
         amountInr: res.amountInr,
@@ -501,7 +624,8 @@ export const DonationScreen: React.FC = () => {
       ? `https://wa.me/${cleanWaPhone.length === 10 ? `91${cleanWaPhone}` : cleanWaPhone}?text=${encodeURIComponent(receiptBodyText)}`
       : '';
 
-  const isVerifiedReceipt = confirmation?.status === 'VERIFIED';
+  const isVerifiedReceipt =
+    confirmation?.status === 'VERIFIED' || confirmation?.status === 'RECEIPT_SENT';
 
   return (
     <div className="min-h-screen bg-[var(--theme-canvas)] pb-[calc(10rem+env(safe-area-inset-bottom))]">
@@ -665,41 +789,77 @@ export const DonationScreen: React.FC = () => {
               )}
             </div>
 
+            {isVerifiedReceipt && confirmation.receiptEmailSent && (
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-center text-xs font-bold text-emerald-900 max-w-md mx-auto flex items-center justify-center gap-2">
+                <Mail className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span>
+                  {isEnglish
+                    ? `Official PDF receipt has been emailed to ${email.trim()}!`
+                    : `आधिकारिक PDF रसीद आपके ईमेल ${email.trim()} पर भेज दी गई है!`}
+                </span>
+              </div>
+            )}
+
+            {!isVerifiedReceipt && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-left text-xs text-amber-950 max-w-md mx-auto flex items-start gap-2.5 leading-relaxed">
+                <Clock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {isEnglish
+                    ? 'No official receipt PDF is issued yet. Once the foundation verifies your UTR / bank credit in the Admin Panel, your verified 1-page official PDF receipt will be issued.'
+                    : 'अभी आधिकारिक PDF रसीद जारी नहीं हुई है। संस्था द्वारा आपके UTR / बैंक स्टेटमेंट के मिलान व सत्यापन के बाद ही पक्की आधिकारिक 1-पेज PDF रसीद जारी की जाएगी।'}
+                </span>
+              </div>
+            )}
+
             <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+              {isVerifiedReceipt && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    printDonationReceipt({
+                      referenceCode: confirmation.referenceCode,
+                      donorName: donorName.trim() || '-',
+                      phone: phone.trim(),
+                      email: email.trim() || undefined,
+                      city: city.trim() || undefined,
+                      pan: pan.trim().toUpperCase() || undefined,
+                      amountInr: confirmation.amountInr,
+                      purposeLabelHi: activeCause.labelHi,
+                      purposeLabelEn: activeCause.labelEn,
+                      paymentMode: confirmation.paymentMode,
+                      paymentId: confirmation.paymentId,
+                      utrReference: utrRef.trim() || undefined,
+                      message: message.trim() || undefined,
+                      status: confirmation.status,
+                      createdAt: confirmation.createdAt,
+                      organizationName: donation.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION',
+                      contactEmail: donation.contactEmail,
+                      contactPhone: donation.contactPhone,
+                      bankAccountSummary: hasBankDetails
+                        ? `${donation.bankName || 'Bank'} • A/C: ${donation.accountNumber} • IFSC: ${donation.ifscCode}`
+                        : undefined,
+                      noteHi: donation.taxBenefitNoteHi,
+                      noteEn: donation.taxBenefitNoteEn,
+                      reg80gNumber: donation.reg80gNumber || undefined,
+                    })
+                  }
+                  style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-xs sm:text-sm font-bold text-[#F3DC9B] shadow-md hover:brightness-110 transition-all"
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  <span>{isEnglish ? 'Download / Print PDF (1 Page)' : 'आधिकारिक PDF रसीद (1 पेज)'}</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() =>
-                  printDonationReceipt({
-                    referenceCode: confirmation.referenceCode,
-                    donorName: donorName.trim() || '-',
-                    phone: phone.trim(),
-                    email: email.trim() || undefined,
-                    city: city.trim() || undefined,
-                    pan: pan.trim().toUpperCase() || undefined,
-                    amountInr: confirmation.amountInr,
-                    purposeLabelHi: activeCause.labelHi,
-                    purposeLabelEn: activeCause.labelEn,
-                    paymentMode: confirmation.paymentMode,
-                    paymentId: confirmation.paymentId,
-                    utrReference: utrRef.trim() || undefined,
-                    message: message.trim() || undefined,
-                    status: confirmation.status,
-                    createdAt: confirmation.createdAt,
-                    organizationName: donation.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION',
-                    contactEmail: donation.contactEmail,
-                    contactPhone: donation.contactPhone,
-                    bankAccountSummary: hasBankDetails
-                      ? `${donation.bankName || 'Bank'} • A/C: ${donation.accountNumber} • IFSC: ${donation.ifscCode}`
-                      : undefined,
-                    noteHi: donation.taxBenefitNoteHi,
-                    noteEn: donation.taxBenefitNoteEn,
-                  })
-                }
-                style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-xs sm:text-sm font-bold text-[#F3DC9B] shadow-md hover:brightness-110 transition-all"
+                onClick={() => void handleCopy('ref', confirmation.referenceCode)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#E7C266] bg-amber-50 hover:bg-amber-100 px-4 text-xs sm:text-sm font-bold text-amber-950 transition-colors"
               >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>{isEnglish ? 'Download / Print PDF (1 Page)' : 'आधिकारिक PDF रसीद (1 पेज)'}</span>
+                {copiedKey === 'ref' ? (
+                  <><Check className="h-4 w-4 text-emerald-700" aria-hidden="true" /> {isEnglish ? 'Ref Copied' : 'ID कॉपी हो गई'}</>
+                ) : (
+                  <><Copy className="h-4 w-4" aria-hidden="true" /> {isEnglish ? 'Copy Ref ID' : 'संदर्भ ID कॉपी करें'}</>
+                )}
               </button>
               <a
                 href={mailtoUrl}
@@ -944,10 +1104,11 @@ export const DonationScreen: React.FC = () => {
                     </div>
                     <div>
                       <label className="font-bold text-stone-700 block mb-1">
-                        {isEnglish ? 'Email (for receipt)' : 'ईमेल (रसीद हेतु, वैकल्पिक)'}
+                        {isEnglish ? 'Email (required for receipt) *' : 'ईमेल (रसीद हेतु अनिवार्य) *'}
                       </label>
                       <input
                         type="email"
+                        required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@example.com"
@@ -990,9 +1151,13 @@ export const DonationScreen: React.FC = () => {
                               : 'मुझे 80G टैक्स-छूट रसीद चाहिए (PAN अनिवार्य होगा)'}
                           </span>
                           <span className="block text-[11px] text-stone-600">
-                            {isEnglish
-                              ? 'Leave unchecked for a standard seva receipt. Check this box to provide your mandatory PAN number.'
-                              : 'सामान्य रसीद के लिए इसे खाली छोड़ दें। 80G रसीद के लिए इसे चुनकर PAN नंबर भरना अनिवार्य है।'}
+                            {donation.reg80gNumber
+                              ? isEnglish
+                                ? `80G Reg.: ${donation.reg80gNumber} (subject to Income Tax rules & eligibility).`
+                                : `80G पंजीकरण: ${donation.reg80gNumber} (आयकर नियमों एवं पात्रता के अधीन)`
+                              : isEnglish
+                                ? 'Leave unchecked for a standard seva receipt. Check this box to provide your mandatory PAN number.'
+                                : 'सामान्य रसीद के लिए इसे खाली छोड़ दें। 80G रसीद के लिए इसे चुनकर PAN नंबर भरना अनिवार्य है।'}
                           </span>
                         </span>
                       </label>
@@ -1087,9 +1252,34 @@ export const DonationScreen: React.FC = () => {
               {/* ---------------- TAB B: QR CODE / DIRECT UPI / BANK ---------------- */}
               {activePaymentTab === 'QR_UPI' && (
                 <div className="space-y-5">
+                  {/* Auto-Verification Tip when Razorpay is Live */}
+                  {rzpConfig.razorpayEnabled && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-4 py-3 text-xs text-emerald-950">
+                      <div className="flex items-start gap-2">
+                        <Zap className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>
+                          <strong>{isEnglish ? 'Want instant verified PDF receipt?' : 'तुरंत ऑटो-वेरिफ़ाई व पक्की PDF रसीद चाहिए?'}</strong>{' '}
+                          {isEnglish
+                            ? 'Use Online (Razorpay) — it also supports PhonePe, GPay & UPI QR with automatic tracking.'
+                            : 'ऑनलाइन (Razorpay) चुनें — वहाँ भी PhonePe / GPay / UPI QR उपलब्ध है और पेमेंट तुरंत वेरिफ़ाई होता है।'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActivePaymentTab('RAZORPAY')}
+                        className="shrink-0 cursor-pointer rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-[11px] font-bold text-white transition-colors"
+                      >
+                        {isEnglish ? 'Switch to Instant Pay' : 'तुरंत ऑटो पे चुनें'}
+                      </button>
+                    </div>
+                  )}
+
                   {/* Premium QR Showcase Pedestal */}
                   <div className="rounded-3xl border border-[#E7C266]/70 bg-gradient-to-b from-[var(--theme-canvas)] to-[var(--chhath-card-bg)] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
-                    <div className="relative shrink-0 rounded-2xl bg-white p-3.5 shadow-[0_10px_30px_rgba(23,29,56,0.12)] border border-stone-200">
+                    <div
+                      className="relative shrink-0 rounded-2xl bg-white p-3.5 shadow-[0_10px_30px_rgba(23,29,56,0.12)] border border-stone-200 flex flex-col items-center gap-2"
+                      data-theme-preserve-light="true"
+                    >
                       {/* Decorative golden corners */}
                       <span aria-hidden="true" className="absolute top-1.5 left-1.5 h-3.5 w-3.5 border-t-2 border-l-2 border-[#C85518] rounded-tl-md" />
                       <span aria-hidden="true" className="absolute top-1.5 right-1.5 h-3.5 w-3.5 border-t-2 border-r-2 border-[#C85518] rounded-tr-md" />
@@ -1097,12 +1287,60 @@ export const DonationScreen: React.FC = () => {
                       <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 h-3.5 w-3.5 border-b-2 border-r-2 border-[#C85518] rounded-br-md" />
 
                       {hasQr ? (
-                        <img
-                          src={donation.qrImageUrl}
-                          alt={isEnglish ? 'Official Donation QR Code' : 'आधिकारिक दान QR कोड'}
-                          className="h-44 w-44 object-contain rounded-lg"
-                          onError={() => setQrFailed(true)}
-                        />
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setQrZoomOpen(true)}
+                            aria-label={isEnglish ? 'Zoom QR code full screen' : 'QR कोड बड़ा करके देखें'}
+                            className="group relative cursor-zoom-in overflow-hidden rounded-lg bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85518]"
+                          >
+                            <img
+                              src={donation.qrImageUrl}
+                              alt={isEnglish ? 'Official NEXTGEN DEVBHOOMI FOUNDATION Donation QR Code' : 'आधिकारिक NEXTGEN DEVBHOOMI FOUNDATION दान QR कोड'}
+                              className="h-44 w-44 object-contain rounded-lg bg-white transition-transform duration-200 group-hover:scale-[1.03]"
+                              onError={() => setQrFailed(true)}
+                            />
+                          </button>
+                          <div className="grid w-full grid-cols-3 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setQrZoomOpen(true)}
+                              className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-stone-100 hover:bg-stone-200 px-1.5 py-1.5 text-[10px] font-bold text-stone-800 transition-colors"
+                            >
+                              <Maximize2 className="h-3 w-3 text-[#C85518]" aria-hidden="true" />
+                              <span>{isEnglish ? 'Zoom' : 'बड़ा'}</span>
+                            </button>
+                            <a
+                              href={donation.qrImageUrl}
+                              download="NEXTGEN-DEVBHOOMI-UPI-QR.png"
+                              className="inline-flex items-center justify-center gap-1 rounded-xl bg-stone-100 hover:bg-stone-200 px-1.5 py-1.5 text-[10px] font-bold text-stone-800 transition-colors"
+                            >
+                              <Download className="h-3 w-3 text-[#C85518]" aria-hidden="true" />
+                              <span>{isEnglish ? 'Save QR' : 'सेव'}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                printDonationQrPoster({
+                                  organizationName: donation.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION',
+                                  qrImageUrl: donation.qrImageUrl,
+                                  upiId: hasValidUpi ? donation.upiId : undefined,
+                                  bankName: donation.bankName,
+                                  accountHolder: donation.accountHolder,
+                                  accountNumber: donation.accountNumber,
+                                  ifscCode: donation.ifscCode,
+                                  branchName: donation.branchName,
+                                  contactEmail: donation.contactEmail,
+                                  contactPhone: donation.contactPhone,
+                                })
+                              }
+                              className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#171D38] hover:brightness-110 px-1.5 py-1.5 text-[10px] font-bold text-[#F3DC9B] transition-all"
+                            >
+                              <Printer className="h-3 w-3" aria-hidden="true" />
+                              <span>{isEnglish ? 'Poster' : 'पोस्टर'}</span>
+                            </button>
+                          </div>
+                        </>
                       ) : (
                         <div className="h-44 w-44 rounded-xl bg-stone-50 border border-dashed border-stone-300 flex flex-col items-center justify-center p-4 text-center gap-2">
                           <QrCode className="h-12 w-12 text-stone-300" aria-hidden="true" />
@@ -1117,9 +1355,17 @@ export const DonationScreen: React.FC = () => {
 
                     <div className="flex-1 w-full space-y-3 text-center sm:text-left">
                       <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#C85518]">
-                          {isEnglish ? 'Scan & Pay Any Amount' : 'स्कैन करें एवं सहयोग करें'}
-                        </p>
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#C85518]">
+                            {isEnglish ? 'Scan & Pay Any Amount' : 'स्कैन करें एवं सहयोग करें'}
+                          </p>
+                          {hasQr && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                              {isEnglish ? 'Official QR' : 'आधिकारिक QR'}
+                            </span>
+                          )}
+                        </div>
                         <h3 className="text-base sm:text-lg font-bold text-stone-900 mt-0.5">
                           {donation.payeeName}
                         </h3>
@@ -1161,13 +1407,35 @@ export const DonationScreen: React.FC = () => {
                             </span>
                           </a>
                         </div>
+                      ) : hasQr ? (
+                        <div className="rounded-2xl bg-white border border-[#E7C266]/60 p-3.5 text-[11px] sm:text-xs text-stone-700 text-left space-y-1.5 shadow-xs">
+                          <p className="font-bold text-stone-900 flex items-center gap-1.5">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                            <span>{isEnglish ? 'Quick 3-Step Payment:' : 'आसान 3-चरणीय भुगतान:'}</span>
+                          </p>
+                          <ol className="list-decimal list-inside space-y-1 text-stone-600 leading-snug pl-0.5">
+                            <li>{isEnglish ? 'Scan the QR or tap "Save QR" to pay from gallery.' : 'QR स्कैन करें या "सेव" दबाकर गैलरी से भुगतान करें।'}</li>
+                            <li>{isEnglish ? `Pay ₹${effectiveAmount.toLocaleString('en-IN')} using PhonePe, GPay, Paytm or BHIM.` : `PhonePe, GPay, Paytm या BHIM से ₹${effectiveAmount.toLocaleString('en-IN')} भेजें।`}</li>
+                            <li>{isEnglish ? 'Enter your UTR / Reference ID below to get your receipt.' : 'नीचे अपना UTR / संदर्भ नंबर भरकर रसीद प्राप्त करें।'}</li>
+                          </ol>
+                        </div>
                       ) : (
                         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900 font-medium">
                           {isEnglish
-                            ? 'Verified UPI ID is not added yet. Admin can configure it in Admin Panel → Festival Configuration. You can still submit your pledge below!'
-                            : 'सत्यापित UPI ID अभी नहीं जुड़ी है। एडमिन पैनल → महोत्सव सेटिंग्स से जोड़ें। तब तक आप नीचे अपना दान संकल्प दर्ज कर सकते हैं।'}
+                            ? 'Verified UPI ID is not added yet. You can still use the bank account details below.'
+                            : 'सत्यापित UPI ID अभी उपलब्ध नहीं है। आप नीचे दिए गए बैंक खाते से सहयोग कर सकते हैं।'}
                         </div>
                       )}
+
+                      {/* #4 Receipt Verification Timeline Trust Badge */}
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/85 px-3 py-2 text-[11px] font-bold text-emerald-900">
+                        <Clock className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <span>
+                          {isEnglish
+                            ? 'Official receipt verified within 24 hours of payment.'
+                            : 'भुगतान के 24 घंटे के भीतर आधिकारिक रसीद सत्यापित की जाती है।'}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -1331,9 +1599,10 @@ export const DonationScreen: React.FC = () => {
                       />
                       <input
                         type="email"
+                        required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder={isEnglish ? 'Email (optional)' : 'ईमेल (वैकल्पिक)'}
+                        placeholder={isEnglish ? 'Email (required for receipt) *' : 'ईमेल (रसीद हेतु अनिवार्य) *'}
                         className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-medium text-stone-900"
                       />
                       <input
@@ -1345,8 +1614,11 @@ export const DonationScreen: React.FC = () => {
                       />
                       <select
                         value={hasAnyQrOrBank ? manualMode : 'PLEDGE'}
-                        onChange={(e) => setManualMode(e.target.value as ManualMode)}
-                        className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-bold text-stone-900"
+                        onChange={(e) => {
+                          setManualMode(e.target.value as ManualMode);
+                          setSubmitError('');
+                        }}
+                        className="sm:col-span-2 w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-bold text-stone-900"
                       >
                         {hasAnyQrOrBank && <option value="UPI">QR / UPI Payment</option>}
                         {hasAnyQrOrBank && (
@@ -1361,13 +1633,98 @@ export const DonationScreen: React.FC = () => {
                           {isEnglish ? 'At Seva Camp (Cash)' : 'शिविर में प्रत्यक्ष सहयोग'}
                         </option>
                       </select>
-                      <input
-                        type="text"
-                        value={utrRef}
-                        onChange={(e) => setUtrRef(e.target.value)}
-                        placeholder={isEnglish ? 'UTR / Transaction ID (optional)' : 'UTR / ट्रांज़ैक्शन नंबर (वैकल्पिक)'}
-                        className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 font-mono font-medium text-stone-900"
-                      />
+
+                      {/* Verification Box: Required UTR + Required Screenshot Upload for QR / UPI & Bank Transfer */}
+                      {hasAnyQrOrBank && (manualMode === 'UPI' || manualMode === 'BANK_TRANSFER') && (
+                        <div className="sm:col-span-2 rounded-2xl border border-amber-300/90 bg-amber-50/70 p-4 space-y-3">
+                          <div>
+                            <h4 className="text-xs sm:text-sm font-black text-stone-900">
+                              {isEnglish ? 'QR Code / Bank Transfer Verification' : 'QR कोड / बैंक ट्रांसफर सत्यापन'}
+                            </h4>
+                            <p className="text-[11px] text-stone-600 mt-0.5">
+                              {isEnglish
+                                ? 'If you have paid via UPI or Bank Transfer, enter the transaction ID and upload your payment screenshot below.'
+                                : 'यदि आपने UPI या बैंक ट्रांसफर द्वारा दान भेज दिया है, तो सत्यापन हेतु नीचे ट्रांज़ैक्शन विवरण और स्क्रीनशॉट अपलोड करें।'}
+                            </p>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] sm:text-xs font-bold text-stone-800 mb-1">
+                              {isEnglish ? 'UTR / Transaction ID *' : 'UTR / ट्रांज़ैक्शन आईडी *'}
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={utrRef}
+                              onChange={(e) => {
+                                setUtrRef(e.target.value.replace(/[^A-Za-z0-9-]/g, '').slice(0, 40));
+                                setSubmitError('');
+                              }}
+                              placeholder={
+                                isEnglish
+                                  ? 'Enter UPI / Bank UTR Transaction ID'
+                                  : 'UPI / बैंक UTR ट्रांज़ैक्शन आईडी दर्ज करें'
+                              }
+                              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 font-mono font-medium text-stone-900 ${
+                                utrRef.trim().length >= 8
+                                  ? 'border-emerald-500'
+                                  : 'border-amber-400 ring-1 ring-amber-300/50'
+                              }`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] sm:text-xs font-bold text-stone-800 mb-1">
+                              {isEnglish
+                                ? 'Upload Payment Screenshot *'
+                                : 'भुगतान स्क्रीनशॉट अपलोड करें *'}
+                            </label>
+                            {proofFile && proofPreviewUrl ? (
+                              <div className="flex items-center gap-3 rounded-xl border border-emerald-400 bg-white p-2.5">
+                                <img
+                                  src={proofPreviewUrl}
+                                  alt={isEnglish ? 'Payment screenshot preview' : 'भुगतान स्क्रीनशॉट प्रीव्यू'}
+                                  className="h-14 w-14 shrink-0 rounded-lg object-cover border border-stone-200"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-bold text-stone-900">{proofFile.name}</p>
+                                  <p className="text-[11px] font-medium text-emerald-700">
+                                    {(proofFile.size / 1024).toFixed(0)} KB • {isEnglish ? 'Ready (Admin-only private storage)' : 'तैयार (केवल एडमिन हेतु सुरक्षित)'}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={clearProofFile}
+                                  className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-[11px] font-bold text-rose-800"
+                                >
+                                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{isEnglish ? 'Remove' : 'हटाएँ'}</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-500 bg-white hover:bg-amber-50/50 px-3.5 py-3 text-xs font-bold text-stone-700 transition-colors">
+                                <Upload className="h-4 w-4 text-[#C85518] shrink-0" aria-hidden="true" />
+                                <span>
+                                  {isEnglish
+                                    ? 'Choose Screenshot (PNG / JPG / WebP, max 5 MB)'
+                                    : 'स्क्रीनशॉट चुनें (PNG / JPG / WebP, अधिकतम 5 MB)'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                                  onChange={handleProofSelect}
+                                  className="sr-only"
+                                />
+                              </label>
+                            )}
+                            <p className="mt-1 text-[10px] text-stone-500 font-medium">
+                              {isEnglish
+                                ? 'Stored privately on the server — visible only to authorized foundation administrators for verification.'
+                                : 'यह स्क्रीनशॉट सर्वर पर निजी रूप से सुरक्षित रहता है और केवल सत्यापन हेतु अधिकृत व्यवस्थापक को ही दिखता है।'}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                       <label
                         className={`sm:col-span-2 flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors ${
                           wants80gReceipt
@@ -1391,9 +1748,13 @@ export const DonationScreen: React.FC = () => {
                               : 'मुझे 80G टैक्स-छूट रसीद चाहिए (PAN अनिवार्य होगा)'}
                           </span>
                           <span className="block text-[11px] text-stone-600">
-                            {isEnglish
-                              ? 'Leave unchecked for a standard seva receipt.'
-                              : 'सामान्य रसीद के लिए इसे खाली छोड़ दें।'}
+                            {donation.reg80gNumber
+                              ? isEnglish
+                                ? `80G Reg.: ${donation.reg80gNumber} (subject to Income Tax rules & eligibility).`
+                                : `80G पंजीकरण: ${donation.reg80gNumber} (आयकर नियमों एवं पात्रता के अधीन)`
+                              : isEnglish
+                                ? 'Leave unchecked for a standard seva receipt.'
+                                : 'सामान्य रसीद के लिए इसे खाली छोड़ दें।'}
                           </span>
                         </span>
                       </label>
@@ -1481,6 +1842,83 @@ export const DonationScreen: React.FC = () => {
 
         <BrandFooter language={language} />
       </main>
+
+      {/* Full-Screen QR Zoom Lightbox */}
+      {qrZoomOpen && hasQr && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEnglish ? 'Enlarged donation QR code' : 'बड़ा दान QR कोड'}
+          onClick={() => setQrZoomOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-[2rem] border-2 border-[#E7C266] bg-white p-5 sm:p-6 text-center shadow-[0_28px_80px_rgba(0,0,0,0.6)] space-y-3"
+            data-theme-preserve-light="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setQrZoomOpen(false)}
+              aria-label={isEnglish ? 'Close QR zoom' : 'QR बंद करें'}
+              className="absolute right-3.5 top-3.5 grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800 transition-colors"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            <div className="space-y-0.5 pt-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                {isEnglish ? 'Official Verified QR' : 'आधिकारिक सत्यापित QR'}
+              </span>
+              <h3 className="text-base font-black text-stone-900 pt-1">
+                {donation.payeeName}
+              </h3>
+              <p className="text-xs font-semibold text-[#C85518]">
+                {isEnglish
+                  ? `Selected Amount: ₹${effectiveAmount.toLocaleString('en-IN')}`
+                  : `चयनित राशि: ₹${effectiveAmount.toLocaleString('en-IN')}`}
+              </p>
+            </div>
+
+            <div className="relative mx-auto w-fit rounded-2xl border border-stone-200 bg-white p-3 shadow-inner">
+              <span aria-hidden="true" className="absolute top-1.5 left-1.5 h-4 w-4 border-t-2 border-l-2 border-[#C85518] rounded-tl-md" />
+              <span aria-hidden="true" className="absolute top-1.5 right-1.5 h-4 w-4 border-t-2 border-r-2 border-[#C85518] rounded-tr-md" />
+              <span aria-hidden="true" className="absolute bottom-1.5 left-1.5 h-4 w-4 border-b-2 border-l-2 border-[#C85518] rounded-bl-md" />
+              <span aria-hidden="true" className="absolute bottom-1.5 right-1.5 h-4 w-4 border-b-2 border-r-2 border-[#C85518] rounded-br-md" />
+              <img
+                src={donation.qrImageUrl}
+                alt={isEnglish ? 'Full-screen NEXTGEN DEVBHOOMI FOUNDATION QR Code' : 'बड़ा आधिकारिक दान QR कोड'}
+                className="h-[min(70vw,280px)] w-[min(70vw,280px)] object-contain bg-white"
+              />
+            </div>
+
+            <p className="text-[11px] font-medium text-stone-500">
+              {isEnglish
+                ? 'Scan with PhonePe, Google Pay, Paytm, BHIM or any UPI app.'
+                : 'PhonePe, Google Pay, Paytm, BHIM या किसी भी UPI ऐप से स्कैन करें।'}
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <a
+                href={donation.qrImageUrl}
+                download="NEXTGEN-DEVBHOOMI-UPI-QR.png"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#C85518] hover:brightness-110 px-3 text-xs font-bold text-white transition-all"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isEnglish ? 'Save QR' : 'QR सेव करें'}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setQrZoomOpen(false)}
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 px-3 text-xs font-bold text-stone-800 transition-colors"
+              >
+                {isEnglish ? 'Close' : 'बंद करें'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

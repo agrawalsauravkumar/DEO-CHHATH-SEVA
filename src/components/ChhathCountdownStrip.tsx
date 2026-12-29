@@ -21,7 +21,23 @@ interface CountdownParts {
   activeLabelHi: string;
   activeLabelEn: string;
   dateLabelHi: string;
+  dateLabelEn: string;
   isOngoing: boolean;
+}
+
+function formatEnglishDate(isoTimestamp: string, fallback: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) return fallback;
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    return fallback;
+  }
 }
 
 function computeCountdown(config: FestivalConfig, nowMs: number): CountdownParts {
@@ -41,6 +57,7 @@ function computeCountdown(config: FestivalConfig, nowMs: number): CountdownParts
       activeLabelHi: last?.shortLabelHi || 'छठ महापर्व',
       activeLabelEn: last?.nameEn || 'Chhath Mahaparv',
       dateLabelHi: last?.dateLabelHi || `${config.year}`,
+      dateLabelEn: last?.isoTimestamp ? formatEnglishDate(last.isoTimestamp, `${config.year}`) : `${config.year}`,
       isOngoing: true,
     };
   }
@@ -59,6 +76,7 @@ function computeCountdown(config: FestivalConfig, nowMs: number): CountdownParts
     activeLabelHi: nextDay.shortLabelHi || nextDay.nameHi,
     activeLabelEn: nextDay.nameEn,
     dateLabelHi: nextDay.dateLabelHi,
+    dateLabelEn: formatEnglishDate(nextDay.isoTimestamp, nextDay.dateLabelHi),
     isOngoing: false,
   };
 }
@@ -126,7 +144,7 @@ export const ChhathCountdownStrip: React.FC<Props> = ({
               ? 'Festival edition schedule completed — view updates'
               : 'महोत्सव अनुसूची देखें व नए अपडेट जानें'
             : isEnglish
-              ? `Next: ${cd.activeLabelEn} • ${cd.dateLabelHi}`
+              ? `Next: ${cd.activeLabelEn} • ${cd.dateLabelEn}`
               : `आगामी: ${cd.activeLabelHi} • ${cd.dateLabelHi}`}
         </p>
       </div>

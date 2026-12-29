@@ -506,6 +506,23 @@ export const FestivalConfigPanel: React.FC<Props> = ({ notify }) => {
               />
             </div>
             <div>
+              <label className="font-bold text-stone-700 block mb-1">
+                80G पंजीकरण संख्या (केवल सत्यापित होने पर भरें)
+              </label>
+              <input
+                type="text"
+                placeholder="उदा. अपनी संस्था का वास्तविक 80G नंबर"
+                value={donationCfg.reg80gNumber}
+                onChange={(e) =>
+                  updateDonation(
+                    'reg80gNumber',
+                    e.target.value.toUpperCase().replace(/[^A-Z0-9/-]/g, '').slice(0, 40)
+                  )
+                }
+                className="w-full bg-white border border-stone-300 rounded-xl p-2.5 font-mono uppercase"
+              />
+            </div>
+            <div>
               <label className="font-bold text-stone-700 block mb-1">रसीद WhatsApp / संपर्क फ़ोन (वैकल्पिक)</label>
               <input
                 type="text"

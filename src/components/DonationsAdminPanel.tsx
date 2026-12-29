@@ -8,16 +8,20 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   HeartHandshake,
+  Loader2,
   MailCheck,
   Printer,
   RefreshCw,
   Search,
+  X,
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '../services/apiClient';
 import { apiUrl } from '../services/apiUrl';
 import { AdminService } from '../services/AdminService';
+import { FestivalConfigService } from '../services/FestivalConfigService';
 import { printDonationReceipt } from '../utils/donationReceipt';
 
 const PURPOSE_LABELS_EN: Record<string, string> = {
@@ -42,6 +46,7 @@ interface AdminDonation {
   purpose: string;
   paymentMode: string;
   utrReference: string | null;
+  proofFile?: string | null;
   message: string | null;
   status: DonationStatus;
   adminNote: string | null;
@@ -91,6 +96,58 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [proofPreview, setProofPreview] = useState<{
+    url: string;
+    refCode: string;
+    donorName: string;
+    amountInr: number;
+    utr: string | null;
+  } | null>(null);
+  const [loadingProofId, setLoadingProofId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!proofPreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        URL.revokeObjectURL(proofPreview.url);
+        setProofPreview(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [proofPreview]);
+
+  const closeProofPreview = () => {
+    if (proofPreview?.url) URL.revokeObjectURL(proofPreview.url);
+    setProofPreview(null);
+  };
+
+  const handleViewProof = async (d: AdminDonation) => {
+    setLoadingProofId(d.id);
+    try {
+      const token = AdminService.getCurrentAdmin()?.token || '';
+      const response = await fetch(apiUrl(`/api/admin/donations/${encodeURIComponent(d.id)}/proof`), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) {
+        throw new Error('स्क्रीनशॉट उपलब्ध नहीं है या अनुमति नहीं है।');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      if (proofPreview?.url) URL.revokeObjectURL(proofPreview.url);
+      setProofPreview({
+        url,
+        refCode: d.referenceCode,
+        donorName: d.donorName,
+        amountInr: Number(d.amountInr),
+        utr: d.utrReference,
+      });
+    } catch (error) {
+      notify(`स्क्रीनशॉट नहीं खुला: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    } finally {
+      setLoadingProofId(null);
+    }
+  };
 
   const loadDonations = async () => {
     setLoading(true);
@@ -117,7 +174,11 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
   const handleUpdateStatus = async (id: string, nextStatus: DonationStatus) => {
     setUpdatingId(id);
     try {
-      await apiRequest(
+      const res = await apiRequest<{
+        success: boolean;
+        receiptEmailSent?: boolean;
+        receiptEmailReason?: string;
+      }>(
         `/api/admin/donations/${encodeURIComponent(id)}/status`,
         {
           method: 'PATCH',
@@ -125,10 +186,33 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
         },
         true
       );
-      notify(`दान स्थिति अपडेट हुई: ${STATUS_META[nextStatus].label}`);
+      if (res.receiptEmailSent) {
+        notify('सत्यापित हुआ • डोनर को PDF रसीद ईमेल भेज दी गई।');
+      } else if (nextStatus === 'VERIFIED' && res.receiptEmailReason) {
+        notify(`दान सत्यापित हुआ (ईमेल नहीं गया: ${res.receiptEmailReason})`);
+      } else {
+        notify(`दान स्थिति अपडेट हुई: ${STATUS_META[nextStatus].label}`);
+      }
       await loadDonations();
     } catch (error) {
       notify(`अपडेट असफल: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleResendReceiptEmail = async (d: AdminDonation) => {
+    setUpdatingId(d.id);
+    try {
+      await apiRequest(
+        `/api/admin/donations/${encodeURIComponent(d.id)}/send-receipt`,
+        { method: 'POST' },
+        true
+      );
+      notify(`आधिकारिक PDF रसीद ${d.email} पर सफलतापूर्वक भेजी गई।`);
+      await loadDonations();
+    } catch (error) {
+      notify(`ईमेल असफल: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
     } finally {
       setUpdatingId(null);
     }
@@ -344,33 +428,59 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
                       </td>
                       <td className="p-3 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              printDonationReceipt({
-                                referenceCode: d.referenceCode,
-                                donorName: d.donorName,
-                                phone: d.phone,
-                                email: d.email || undefined,
-                                city: d.city || undefined,
-                                pan: d.pan || undefined,
-                                amountInr: Number(d.amountInr),
-                                purposeLabelHi: PURPOSE_LABELS[d.purpose] || d.purpose,
-                                purposeLabelEn: PURPOSE_LABELS_EN[d.purpose] || d.purpose,
-                                paymentMode: d.paymentMode,
-                                paymentId: d.paymentMode === 'RAZORPAY' ? d.utrReference || undefined : undefined,
-                                utrReference: d.utrReference || undefined,
-                                message: d.message || undefined,
-                                status: d.status,
-                                createdAt: d.createdAt,
-                                bankAccountSummary: 'State Bank of India (SBI) • A/C: 45515098565 • IFSC: SBIN0012605',
-                              })
-                            }
-                            className="px-2 py-1 rounded-lg bg-[var(--theme-primary)] hover:brightness-110 text-[#F3DC9B] text-[10px] font-bold flex items-center gap-1"
-                            title="1-पेज आधिकारिक PDF रसीद प्रिंट/डाउनलोड करें"
-                          >
-                            <Printer className="w-3 h-3" /> PDF रसीद
-                          </button>
+                          {d.proofFile && (
+                            <button
+                              type="button"
+                              disabled={loadingProofId === d.id}
+                              onClick={() => void handleViewProof(d)}
+                              className="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
+                              title="अपलोड किया गया भुगतान स्क्रीनशॉट देखें"
+                            >
+                              {loadingProofId === d.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Eye className="w-3 h-3" />
+                              )}
+                              स्क्रीनशॉट
+                            </button>
+                          )}
+                          {d.status === 'VERIFIED' || d.status === 'RECEIPT_SENT' ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                printDonationReceipt({
+                                  referenceCode: d.referenceCode,
+                                  donorName: d.donorName,
+                                  phone: d.phone,
+                                  email: d.email || undefined,
+                                  city: d.city || undefined,
+                                  pan: d.pan || undefined,
+                                  amountInr: Number(d.amountInr),
+                                  purposeLabelHi: PURPOSE_LABELS[d.purpose] || d.purpose,
+                                  purposeLabelEn: PURPOSE_LABELS_EN[d.purpose] || d.purpose,
+                                  paymentMode: d.paymentMode,
+                                  paymentId: d.paymentMode === 'RAZORPAY' ? d.utrReference || undefined : undefined,
+                                  utrReference: d.utrReference || undefined,
+                                  message: d.message || undefined,
+                                  status: d.status,
+                                  createdAt: d.createdAt,
+                                  bankAccountSummary: 'State Bank of India (SBI) • A/C: 45515098565 • IFSC: SBIN0012605',
+                                  reg80gNumber: FestivalConfigService.getConfig().donation?.reg80gNumber || undefined,
+                                })
+                              }
+                              className="px-2 py-1 rounded-lg bg-[var(--theme-primary)] hover:brightness-110 text-[#F3DC9B] text-[10px] font-bold flex items-center gap-1"
+                              title="1-पेज आधिकारिक PDF रसीद प्रिंट/डाउनलोड करें"
+                            >
+                              <Printer className="w-3 h-3" /> PDF रसीद
+                            </button>
+                          ) : (
+                            <span
+                              className="px-2 py-1 rounded-lg bg-stone-100 border border-stone-200 text-stone-400 text-[10px] font-bold flex items-center gap-1 cursor-not-allowed"
+                              title="पहले बैंक/PhonePe स्टेटमेंट से UTR सत्यापित करें, तब आधिकारिक PDF रसीद बनेगी"
+                            >
+                              <Printer className="w-3 h-3" /> सत्यापन के बाद PDF
+                            </span>
+                          )}
                           {d.status !== 'VERIFIED' && (
                             <button
                               type="button"
@@ -379,6 +489,17 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
                               className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
                             >
                               <CheckCircle2 className="w-3 h-3" /> सत्यापित
+                            </button>
+                          )}
+                          {(d.status === 'VERIFIED' || d.status === 'RECEIPT_SENT') && d.email && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleResendReceiptEmail(d)}
+                              className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold flex items-center gap-1 disabled:opacity-50"
+                              title="PDF रसीद डोनर के ईमेल पर भेजें / पुनः भेजें"
+                            >
+                              <MailCheck className="w-3 h-3" /> ईमेल PDF
                             </button>
                           )}
                           {d.status !== 'RECEIPT_SENT' && (
@@ -411,6 +532,47 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
           )}
         </div>
       </div>
+
+      {/* Private Payment Screenshot Lightbox */}
+      {proofPreview && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="भुगतान स्क्रीनशॉट"
+          onClick={closeProofPreview}
+        >
+          <div
+            className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl border border-[#E7C266] bg-white p-4 sm:p-5 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-stone-200 pb-2.5">
+              <div>
+                <h4 className="text-sm font-black text-stone-900">
+                  भुगतान स्क्रीनशॉट — {proofPreview.refCode}
+                </h4>
+                <p className="text-[11px] text-stone-600 mt-0.5">
+                  {proofPreview.donorName} • ₹{proofPreview.amountInr.toLocaleString('en-IN')}
+                  {proofPreview.utr ? ` • UTR: ${proofPreview.utr}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeProofPreview}
+                aria-label="बंद करें"
+                className="grid h-8 w-8 place-items-center rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={proofPreview.url}
+              alt={`Payment screenshot for ${proofPreview.refCode}`}
+              className="w-full max-h-[70vh] object-contain rounded-2xl border border-stone-200 bg-stone-50"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -5,6 +5,8 @@
 
 import { Router } from 'express';
 import { repository, DonationStatus } from '../db/repository';
+import { readDonationProof } from '../donationProof';
+import { sendDonationReceiptEmail } from '../services/donationEmail';
 import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { getDatabaseStatus } from '../db/connection';
@@ -202,6 +204,26 @@ adminRouter.get(
   })
 );
 
+adminRouter.get(
+  '/donations/:id/proof',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'),
+  asyncHandler(async (req, res) => {
+    const record = await repository.getDonationById(req.params.id);
+    if (!record || !record.proofFile) {
+      return res.status(404).json({ error: 'इस दान के लिए कोई भुगतान स्क्रीनशॉट उपलब्ध नहीं है।' });
+    }
+    const proof = await readDonationProof(record.proofFile);
+    if (!proof) {
+      return res.status(404).json({ error: 'भुगतान स्क्रीनशॉट फ़ाइल सर्वर पर नहीं मिली।' });
+    }
+    res.setHeader('Content-Type', proof.mimeType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(proof.data);
+  })
+);
+
 adminRouter.patch(
   '/donations/:id/status',
   requireAuth,
@@ -215,6 +237,13 @@ adminRouter.patch(
     const adminNote = req.body?.adminNote !== undefined
       ? String(req.body.adminNote).trim().slice(0, 400)
       : undefined;
+
+    const previous = await repository.getDonationById(req.params.id);
+    if (!previous) {
+      return res.status(404).json({ error: 'दान रिकॉर्ड नहीं मिला।' });
+    }
+    const wasVerified =
+      previous.status === 'VERIFIED' || previous.status === 'RECEIPT_SENT';
 
     const updated = await repository.updateDonationStatus(
       req.params.id,
@@ -236,7 +265,80 @@ adminRouter.patch(
       ipAddress: req.ip,
     });
 
-    return res.json({ success: true, donation: updated });
+    let receiptEmailSent = false;
+    let receiptEmailReason: string | undefined;
+    let finalDonation = updated;
+    if (status === 'VERIFIED' && !wasVerified && updated.email) {
+      const emailResult = await sendDonationReceiptEmail(updated);
+      receiptEmailSent = emailResult.sent;
+      receiptEmailReason = emailResult.reason;
+      if (emailResult.sent) {
+        const sentRow = await repository.updateDonationStatus(
+          updated.id,
+          'RECEIPT_SENT',
+          adminNote || `Verified & PDF emailed to ${updated.email}`,
+          req.user?.id
+        );
+        if (sentRow) finalDonation = sentRow;
+        await repository.logAudit({
+          userId: req.user?.id,
+          userName: req.user?.fullName,
+          action: 'DONATION_RECEIPT_EMAILED',
+          entity: 'Donation',
+          entityId: updated.referenceCode,
+          newValueSummary: `PDF receipt sent to ${updated.email}`,
+          ipAddress: req.ip,
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      donation: finalDonation,
+      receiptEmailSent,
+      receiptEmailReason,
+    });
+  })
+);
+
+adminRouter.post(
+  '/donations/:id/send-receipt',
+  requireAuth,
+  requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_ADMIN'),
+  requirePersistentDatabase,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const record = await repository.getDonationById(req.params.id);
+    if (!record) {
+      return res.status(404).json({ error: 'दान रिकॉर्ड नहीं मिला।' });
+    }
+    if (record.status !== 'VERIFIED' && record.status !== 'RECEIPT_SENT') {
+      return res.status(400).json({ error: 'PDF रसीद ईमेल करने से पहले भुगतान को सत्यापित करें।' });
+    }
+    if (!record.email) {
+      return res.status(400).json({ error: 'इस दाता का ईमेल पता दर्ज नहीं है।' });
+    }
+    const emailResult = await sendDonationReceiptEmail(record);
+    if (!emailResult.sent) {
+      return res.status(503).json({
+        error: emailResult.reason || 'रसीद ईमेल नहीं भेजी जा सकी। कृपया सर्वर पर SMTP सेटिंग जाँचें।',
+      });
+    }
+    const updated = await repository.updateDonationStatus(
+      record.id,
+      'RECEIPT_SENT',
+      `PDF receipt emailed to ${record.email}`,
+      req.user?.id
+    );
+    await repository.logAudit({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'DONATION_RECEIPT_EMAILED',
+      entity: 'Donation',
+      entityId: record.referenceCode,
+      newValueSummary: `PDF receipt re-sent to ${record.email}`,
+      ipAddress: req.ip,
+    });
+    return res.json({ success: true, donation: updated || record });
   })
 );
 

@@ -4,10 +4,17 @@
  */
 
 import crypto from 'node:crypto';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { repository, DonationPaymentMode } from '../db/repository';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { LoginAttemptLimiter } from '../auth/loginRateLimit';
+import {
+  MAX_DONATION_PROOF_BYTES,
+  storeDonationProof,
+  validateDonationProof,
+  verifyDonationProofToken,
+} from '../donationProof';
+import { sendDonationReceiptEmail } from '../services/donationEmail';
 
 export const donationsRouter = Router();
 
@@ -55,8 +62,11 @@ function validateDonorPayload(body: Record<string, unknown>) {
   if (amountInr < 1 || amountInr > 10000000) {
     return { ok: false as const, error: 'कृपया ₹1 से अधिक की वैध राशि दर्ज करें।' };
   }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false as const, error: 'कृपया वैध ईमेल पता दर्ज करें या खाली छोड़ दें।' };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      ok: false as const,
+      error: 'रसीद भेजने के लिए कृपया वैध ईमेल पता दर्ज करें (अनिवार्य)।',
+    };
   }
   if (wants80gReceipt && !panRaw) {
     return { ok: false as const, error: '80G रसीद के लिए PAN नंबर दर्ज करना अनिवार्य है (उदा. ABCDE1234F)।' };
@@ -237,6 +247,8 @@ donationsRouter.post(
       return res.status(400).json({ error: 'भुगतान हस्ताक्षर सत्यापन असफल रहा।' });
     }
 
+    const wasAlreadyVerified =
+      existing.status === 'VERIFIED' || existing.status === 'RECEIPT_SENT';
     const updated = await repository.updateDonationStatus(
       existing.id,
       'VERIFIED',
@@ -252,12 +264,36 @@ donationsRouter.post(
       ipAddress: req.ip,
     });
 
+    let receiptEmailSent = false;
+    let finalStatus = 'VERIFIED';
+    if (!wasAlreadyVerified && updated) {
+      const emailResult = await sendDonationReceiptEmail(updated);
+      receiptEmailSent = emailResult.sent;
+      if (emailResult.sent) {
+        await repository.updateDonationStatus(
+          updated.id,
+          'RECEIPT_SENT',
+          `Razorpay verified & PDF emailed to ${updated.email}`
+        );
+        finalStatus = 'RECEIPT_SENT';
+        await repository.logAudit({
+          userName: 'Automated Receipt Mailer',
+          action: 'DONATION_RECEIPT_EMAILED',
+          entity: 'Donation',
+          entityId: referenceCode,
+          newValueSummary: `PDF receipt sent to ${updated.email}`,
+          ipAddress: req.ip,
+        });
+      }
+    }
+
     return res.json({
       success: true,
       referenceCode,
       amountInr: updated?.amountInr ?? existing.amountInr,
       paymentId: razorpayPaymentId,
-      status: 'VERIFIED',
+      status: finalStatus,
+      receiptEmailSent,
       createdAt: existing.createdAt,
     });
   })
@@ -312,9 +348,10 @@ donationsRouter.post(
         existing &&
         amountMatches &&
         existing.status !== 'VERIFIED' &&
+        existing.status !== 'RECEIPT_SENT' &&
         (!orderId || !existing.utrReference || existing.utrReference === orderId)
       ) {
-        await repository.updateDonationStatus(
+        const verified = await repository.updateDonationStatus(
           existing.id,
           'VERIFIED',
           `Razorpay webhook (${event}): ${paymentId || orderId}`
@@ -326,10 +363,66 @@ donationsRouter.post(
           entityId: existing.referenceCode,
           newValueSummary: `INR ${existing.amountInr} verified via ${event}`,
         });
+        if (verified) {
+          const emailResult = await sendDonationReceiptEmail(verified);
+          if (emailResult.sent) {
+            await repository.updateDonationStatus(
+              verified.id,
+              'RECEIPT_SENT',
+              `Razorpay webhook verified & PDF emailed to ${verified.email}`
+            );
+            await repository.logAudit({
+              userName: 'Automated Receipt Mailer',
+              action: 'DONATION_RECEIPT_EMAILED',
+              entity: 'Donation',
+              entityId: verified.referenceCode,
+              newValueSummary: `PDF receipt sent to ${verified.email}`,
+            });
+          }
+        }
       }
     }
 
     return res.json({ received: true });
+  })
+);
+
+const proofUploadLimiter = new LoginAttemptLimiter(20, 15 * 60 * 1000, 10000);
+
+// Private payment screenshot upload for QR / UPI & Bank Transfer verification
+donationsRouter.post(
+  '/proof-upload',
+  express.raw({
+    type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+    limit: MAX_DONATION_PROOF_BYTES,
+  }),
+  asyncHandler(async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (!proofUploadLimiter.consume(clientIp).allowed) {
+      return res.status(429).json({
+        error: 'बहुत अधिक अपलोड प्रयास हुए हैं। कृपया कुछ मिनट बाद प्रयास करें।',
+      });
+    }
+
+    const rawBody = req.body;
+    if (!Buffer.isBuffer(rawBody) || rawBody.length === 0) {
+      return res.status(400).json({
+        error: 'कृपया वैध PNG, JPEG या WebP भुगतान स्क्रीनशॉट चुनें (अधिकतम 5 MB)।',
+      });
+    }
+
+    const mimeType = validateDonationProof(rawBody, String(req.headers['content-type'] || ''));
+    if (!mimeType) {
+      return res.status(400).json({
+        error: 'अमान्य चित्र फ़ाइल। कृपया असली PNG, JPEG या WebP स्क्रीनशॉट अपलोड करें (अधिकतम 5 MB)।',
+      });
+    }
+
+    const stored = await storeDonationProof(rawBody, mimeType);
+    return res.status(201).json({
+      success: true,
+      proofToken: stored.token,
+    });
   })
 );
 
@@ -356,12 +449,41 @@ donationsRouter.post(
       paymentModeRaw !== 'RAZORPAY' && ALLOWED_MODES.has(paymentModeRaw)
         ? paymentModeRaw
         : 'UPI';
-    const utrReference = String(body.utrReference || '').trim().slice(0, 80);
+    const utrReference = String(body.utrReference || '')
+      .trim()
+      .replace(/\s+/g, '')
+      .slice(0, 80);
+
+    if (paymentMode === 'UPI' || paymentMode === 'BANK_TRANSFER') {
+      if (!utrReference || !/^[A-Za-z0-9-]{8,40}$/.test(utrReference)) {
+        return res.status(400).json({
+          error:
+            paymentMode === 'UPI'
+              ? 'QR / UPI भुगतान की पुष्टि के लिए वैध UTR / ट्रांज़ैक्शन नंबर (कम से कम 8–12 अंक/अक्षर) दर्ज करना अनिवार्य है।'
+              : 'बैंक ट्रांसफर की पुष्टि के लिए वैध UTR / संदर्भ नंबर (कम से कम 8–22 अंक/अक्षर) दर्ज करना अनिवार्य है।',
+        });
+      }
+    }
+
+    const rawProofToken = String(body.proofToken || '').trim();
+    let verifiedProofFile: string | undefined;
+    if (paymentMode === 'UPI' || paymentMode === 'BANK_TRANSFER') {
+      const checkedFile = verifyDonationProofToken(rawProofToken);
+      if (!checkedFile) {
+        return res.status(400).json({
+          error: 'QR / UPI या बैंक ट्रांसफर के लिए भुगतान स्क्रीनशॉट अपलोड करना अनिवार्य है।',
+        });
+      }
+      verifiedProofFile = checkedFile;
+    } else if (rawProofToken) {
+      verifiedProofFile = verifyDonationProofToken(rawProofToken) || undefined;
+    }
 
     const record = await repository.createDonation({
       ...parsed.data,
       paymentMode,
       utrReference: utrReference || undefined,
+      proofFile: verifiedProofFile,
     });
 
     await repository.logAudit({

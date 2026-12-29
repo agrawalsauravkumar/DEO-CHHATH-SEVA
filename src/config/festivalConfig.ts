@@ -166,6 +166,7 @@ export interface DonationConfig {
   accountNumber: string;
   ifscCode: string;
   branchName: string;
+  reg80gNumber: string;
   taxBenefitNoteHi: string;
   taxBenefitNoteEn: string;
   contactPhone: string;
@@ -176,12 +177,13 @@ export const DEFAULT_DONATION_CONFIG: DonationConfig = {
   enabled: true,
   upiId: '',
   payeeName: 'NEXTGEN DEVBHOOMI FOUNDATION',
-  qrImageUrl: '',
+  qrImageUrl: '/images/donation/nextgen-upi-qr.png',
   bankName: 'State Bank of India (SBI)',
   accountHolder: 'NEXTGEN DEVBHOOMI FOUNDATION',
   accountNumber: '45515098565',
   ifscCode: 'SBIN0012605',
   branchName: '',
+  reg80gNumber: '',
   taxBenefitNoteHi:
     'सभी तीर्थ सेवाएँ पूर्णतः निःशुल्क हैं। सेवा सहयोग पूरी तरह स्वैच्छिक है। आधिकारिक रसीद / 80G विवरण संस्था द्वारा सत्यापन के बाद यहाँ साझा किए जाएँगे।',
   taxBenefitNoteEn:
@@ -410,12 +412,17 @@ export function sanitizeDonationConfig(raw: unknown): DonationConfig {
     enabled: src.enabled !== false,
     upiId: isValidUpiId(rawUpi) ? rawUpi : '',
     payeeName: String(src.payeeName || DEFAULT_DONATION_CONFIG.payeeName).trim().slice(0, 100),
-    qrImageUrl: sanitizeDonationQrUrl(String(src.qrImageUrl || '')),
+    qrImageUrl: sanitizeDonationQrUrl(String(src.qrImageUrl || DEFAULT_DONATION_CONFIG.qrImageUrl)),
     bankName: String(src.bankName || '').trim().slice(0, 100),
     accountHolder: String(src.accountHolder || DEFAULT_DONATION_CONFIG.accountHolder).trim().slice(0, 120),
     accountNumber: safeAccount,
     ifscCode: safeIfsc,
     branchName: String(src.branchName || '').trim().slice(0, 120),
+    reg80gNumber: String(src.reg80gNumber || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9/-]/g, '')
+      .trim()
+      .slice(0, 40),
     taxBenefitNoteHi: String(src.taxBenefitNoteHi || DEFAULT_DONATION_CONFIG.taxBenefitNoteHi)
       .trim()
       .slice(0, 500),

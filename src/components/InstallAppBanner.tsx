@@ -109,8 +109,8 @@ export const InstallAppBanner: React.FC<Props> = ({ language }) => {
           <button
             type="button"
             onClick={() => void handleInstall()}
-            style={{ background: 'var(--theme-secondary)' }}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white shadow-xs hover:brightness-110 active:scale-95 transition-all"
+            style={{ background: 'var(--theme-hero-bg)', borderColor: 'var(--theme-border-accent)' }}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold text-[#F3DC9B] shadow-xs hover:brightness-110 active:scale-95 transition-all"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isEnglish ? 'Install App' : 'ऐप इंस्टॉल'}</span>

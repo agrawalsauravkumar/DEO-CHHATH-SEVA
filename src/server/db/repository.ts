@@ -1943,14 +1943,15 @@ class DataRepository {
     const rows = await executeQuery<DonationRecord>(
       `INSERT INTO donations (
          id, reference_code, donor_name, phone, email, city, pan,
-         amount_inr, purpose, payment_mode, utr_reference, message, status
+         amount_inr, purpose, payment_mode, utr_reference, proof_file, message, status
        ) VALUES (
          $1, $2, $3, $4, $5, $6, $7,
-         $8, $9, $10, $11, $12, 'PENDING_VERIFICATION'
+         $8, $9, $10, $11, $12, $13, 'PENDING_VERIFICATION'
        )
        RETURNING id, reference_code AS "referenceCode", donor_name AS "donorName",
          phone, email, city, pan, amount_inr AS "amountInr", purpose,
          payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         proof_file AS "proofFile",
          message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
          verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"`,
       [
@@ -1965,6 +1966,7 @@ class DataRepository {
         input.purpose,
         input.paymentMode,
         input.utrReference || null,
+        input.proofFile || null,
         input.message || null,
       ]
     );
@@ -1982,6 +1984,7 @@ class DataRepository {
       purpose: input.purpose,
       paymentMode: input.paymentMode,
       utrReference: input.utrReference || null,
+      proofFile: input.proofFile || null,
       message: input.message || null,
       status: 'PENDING_VERIFICATION',
       adminNote: null,
@@ -1999,12 +2002,14 @@ class DataRepository {
       ? `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
            phone, email, city, pan, amount_inr AS "amountInr", purpose,
            payment_mode AS "paymentMode", utr_reference AS "utrReference",
+           proof_file AS "proofFile",
            message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
            verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
          FROM donations WHERE status = $1 ORDER BY created_at DESC LIMIT 500`
       : `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
            phone, email, city, pan, amount_inr AS "amountInr", purpose,
            payment_mode AS "paymentMode", utr_reference AS "utrReference",
+           proof_file AS "proofFile",
            message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
            verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
          FROM donations ORDER BY created_at DESC LIMIT 500`;
@@ -2015,11 +2020,27 @@ class DataRepository {
       : [...this.donations];
   }
 
+  public async getDonationById(idOrRef: string): Promise<DonationRecord | null> {
+    const rows = await executeQuery<DonationRecord>(
+      `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
+         phone, email, city, pan, amount_inr AS "amountInr", purpose,
+         payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         proof_file AS "proofFile",
+         message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
+         verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM donations WHERE id::text = $1 OR reference_code = $1 LIMIT 1`,
+      [idOrRef]
+    );
+    if (rows !== null) return rows[0] || null;
+    return this.donations.find((d) => d.id === idOrRef || d.referenceCode === idOrRef) || null;
+  }
+
   public async getDonationByReference(referenceCode: string): Promise<DonationRecord | null> {
     const rows = await executeQuery<DonationRecord>(
       `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
          phone, email, city, pan, amount_inr AS "amountInr", purpose,
          payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         proof_file AS "proofFile",
          message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
          verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
        FROM donations WHERE reference_code = $1 LIMIT 1`,
@@ -2034,6 +2055,7 @@ class DataRepository {
       `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
          phone, email, city, pan, amount_inr AS "amountInr", purpose,
          payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         proof_file AS "proofFile",
          message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
          verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
        FROM donations WHERE payment_mode = 'RAZORPAY' AND utr_reference = $1 LIMIT 1`,
@@ -2061,6 +2083,7 @@ class DataRepository {
        RETURNING id, reference_code AS "referenceCode", donor_name AS "donorName",
          phone, email, city, pan, amount_inr AS "amountInr", purpose,
          payment_mode AS "paymentMode", utr_reference AS "utrReference",
+         proof_file AS "proofFile",
          message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
          verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"`,
       [idOrRef, status, adminNote ?? null, isVerified, verifiedBy || null]
@@ -2170,6 +2193,7 @@ export interface DonationRecord {
   purpose: string;
   paymentMode: DonationPaymentMode;
   utrReference: string | null;
+  proofFile: string | null;
   message: string | null;
   status: DonationStatus;
   adminNote: string | null;
@@ -2189,6 +2213,7 @@ export interface CreateDonationInput {
   purpose: string;
   paymentMode: DonationPaymentMode;
   utrReference?: string;
+  proofFile?: string;
   message?: string;
 }
 

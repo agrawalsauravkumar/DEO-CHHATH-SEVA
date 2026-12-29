@@ -270,6 +270,7 @@ CREATE TABLE IF NOT EXISTS donations (
     purpose VARCHAR(60) NOT NULL,
     payment_mode VARCHAR(30) NOT NULL,
     utr_reference VARCHAR(80),
+    proof_file TEXT,
     message TEXT,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING_VERIFICATION',
     admin_note TEXT,

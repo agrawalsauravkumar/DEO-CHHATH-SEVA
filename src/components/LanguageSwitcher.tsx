@@ -21,7 +21,7 @@ export const LanguageSwitcher: React.FC<Props> = ({ className = '', compact = fa
         aria-pressed={language === 'hi'}
         onClick={() => setLanguage('hi')}
         className={`min-h-11 px-2.5 text-xs font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#FFD54F] ${
-          language === 'hi' ? 'bg-[#FFD54F] text-[var(--chhath-royal-blue)]' : 'text-white hover:bg-white/15'
+          language === 'hi' ? 'bg-[#FFD54F] text-[#171D38]' : 'text-white hover:bg-white/15'
         }`}
       >
         {compact ? 'हि' : 'हिन्दी'}
@@ -32,7 +32,7 @@ export const LanguageSwitcher: React.FC<Props> = ({ className = '', compact = fa
         aria-pressed={language === 'en'}
         onClick={() => setLanguage('en')}
         className={`min-h-11 border-l border-[#FFD54F]/40 px-2.5 text-xs font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#FFD54F] ${
-          language === 'en' ? 'bg-[#FFD54F] text-[var(--chhath-royal-blue)]' : 'text-white hover:bg-white/15'
+          language === 'en' ? 'bg-[#FFD54F] text-[#171D38]' : 'text-white hover:bg-white/15'
         }`}
       >
         EN

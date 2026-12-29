@@ -266,7 +266,11 @@ const TeamProfileModal: React.FC<ProfileModalProps> = ({
                   <span>
                     {slotNumber === 1
                       ? isEnglish ? 'Leadership' : 'नेतृत्व'
-                      : slotNumber <= 4
+                      : /architect/i.test(member.designation)
+                      ? isEnglish ? 'Core Architect' : 'मुख्य आर्किटेक्ट'
+                      : /qa|quality|analyst/i.test(member.designation)
+                      ? isEnglish ? 'Quality Assurance' : 'गुणवत्ता विश्लेषण'
+                      : slotNumber <= 5
                       ? isEnglish ? 'Department Head' : 'विभाग प्रमुख'
                       : isEnglish ? 'Community Lead' : 'कम्युनिटी लीड'}
                   </span>
@@ -384,25 +388,25 @@ export const TeamScreen: React.FC = () => {
 
     const rest = spotlight ? indexed.slice(1) : indexed;
     const departmentHeads: IndexedTeamMember[] = [];
-    const openPositions: IndexedTeamMember[] = [];
+    const womenAndSpecialists: IndexedTeamMember[] = [];
     const communityLeads: IndexedTeamMember[] = [];
 
     for (const item of rest) {
-      if (item.isVacant) {
-        openPositions.push(item);
-      } else if (item.slotNumber >= 2 && item.slotNumber <= 4) {
+      if (item.slotNumber >= 2 && item.slotNumber <= 5 && !item.isVacant) {
         departmentHeads.push(item);
+      } else if (item.slotNumber >= 6 && item.slotNumber <= 8) {
+        womenAndSpecialists.push(item);
       } else {
         communityLeads.push(item);
       }
     }
 
-    return { spotlight, departmentHeads, openPositions, communityLeads };
+    return { spotlight, departmentHeads, womenAndSpecialists, communityLeads };
   }, [members]);
 
   return (
     <div className="min-h-[100dvh] bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
-      <TopBar title={isEnglish ? 'Our Team' : 'हमारी टीम'} showBack />
+      <TopBar title={isEnglish ? 'Our Team Members' : 'हमारी टीम के सदस्य'} showBack />
       <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6">
         {/* Hero Banner */}
         <section
@@ -448,7 +452,7 @@ export const TeamScreen: React.FC = () => {
               </div>
 
               <h1 className="text-2xl sm:text-3xl lg:text-[2.1rem] font-black tracking-tight text-white drop-shadow-md leading-tight">
-                {isEnglish ? 'Our Team' : 'हमारी टीम'}
+                {isEnglish ? 'Our Team Members' : 'हमारी टीम के सदस्य'}
               </h1>
 
               <div
@@ -634,14 +638,14 @@ export const TeamScreen: React.FC = () => {
               </section>
             )}
 
-            {/* Tier 2: Department Heads (#2–#4) */}
+            {/* Tier 2: Department Heads & Architects (#2–#5) */}
             {tiers.departmentHeads.length > 0 && (
-              <section aria-label={isEnglish ? 'Department Heads' : 'विभाग प्रमुख'}>
+              <section aria-label={isEnglish ? 'Core Leadership & Architects' : 'विभाग प्रमुख व आर्किटेक्ट'}>
                 <TierHeading
-                  title={isEnglish ? 'Department Heads' : 'विभाग प्रमुख'}
+                  title={isEnglish ? 'Department Heads & Architects' : 'विभाग प्रमुख व आर्किटेक्ट'}
                   icon={<Award className="h-3.5 w-3.5 text-[#C99A2E]" aria-hidden />}
                 />
-                <ul className="mx-auto grid max-w-4xl list-none grid-cols-1 gap-5 p-0 sm:grid-cols-3">
+                <ul className="mx-auto grid list-none grid-cols-2 gap-4 p-0 sm:gap-5 lg:grid-cols-4">
                   {tiers.departmentHeads.map((item) => (
                     <MemberCard
                       key={item.member.id}
@@ -654,27 +658,21 @@ export const TeamScreen: React.FC = () => {
               </section>
             )}
 
-            {/* Tier 3: Open Positions (#5–#8) */}
-            {tiers.openPositions.length > 0 && (
-              <section aria-label={isEnglish ? 'Open Positions' : 'आगामी सदस्य'}>
+            {/* Tier 3: Women Leadership & Specialists (#6–#8, exact sequential slots) */}
+            {tiers.womenAndSpecialists.length > 0 && (
+              <section aria-label={isEnglish ? 'Core Team & Specialists' : 'कोर टीम व विशेषज्ञ'}>
                 <TierHeading
-                  title={isEnglish ? 'Open Positions' : 'आगामी सदस्य'}
-                  subtitle={
-                    isEnglish
-                      ? 'Reserved slots ready for upcoming leaders to be added from the Admin Panel.'
-                      : 'आगामी पदाधिकारियों के लिए आरक्षित स्थान — एडमिन पैनल से कभी भी जोड़ें।'
-                  }
-                  subtle
-                  icon={<UserPlus className="h-3.5 w-3.5 text-[#C99A2E]" aria-hidden />}
+                  title={isEnglish ? 'Core Team & Specialists' : 'कोर टीम व विशेषज्ञ'}
+                  icon={<Sparkles className="h-3.5 w-3.5 text-[#C99A2E]" aria-hidden />}
                 />
-                <ul className="grid list-none grid-cols-2 gap-3.5 p-0 sm:grid-cols-4 sm:gap-4">
-                  {tiers.openPositions.map((item) => (
+                <ul className="mx-auto grid max-w-3xl list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 sm:gap-5">
+                  {tiers.womenAndSpecialists.map((item) => (
                     <MemberCard
                       key={item.member.id}
                       item={item}
                       isEnglish={isEnglish}
                       onSelect={setSelectedItem}
-                      compact
+                      compact={item.isVacant}
                     />
                   ))}
                 </ul>
