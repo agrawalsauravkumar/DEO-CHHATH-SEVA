@@ -1745,7 +1745,60 @@ class DataRepository {
     );
     if (countRows !== null) {
       const existingCount = Number(countRows[0]?.count || '0');
-      if (existingCount > 0) return;
+      if (existingCount > 0) {
+        // Safe, idempotent one-time sync for pre-a227266 placeholder/stale rows only.
+        // Never overwrites any custom edits made by an administrator afterwards.
+        await executeQuery(
+          `UPDATE team_members
+           SET full_name = 'Vikash Pandey',
+               designation = 'Head of Technology & Education Architect',
+               photo_path = '/images/team/vikash-pandey.jpg',
+               photo_permission_confirmed = true,
+               is_published = true,
+               is_demo = false,
+               updated_at = NOW()
+           WHERE id = '10000000-0000-4000-8000-000000000005'::uuid
+             AND full_name = 'To Be Added'
+             AND photo_path = '/team-placeholder.svg'`
+        );
+        await executeQuery(
+          `UPDATE team_members
+           SET full_name = 'Anushka Shrivastava',
+               designation = 'QA Analyst',
+               photo_path = '/images/team/female-avatar-indigo.svg',
+               photo_permission_confirmed = true,
+               is_published = true,
+               is_demo = false,
+               updated_at = NOW()
+           WHERE id = '10000000-0000-4000-8000-000000000006'::uuid
+             AND (
+               (full_name = 'To Be Added' AND photo_path = '/team-placeholder.svg')
+               OR photo_path = '/images/team/anushka-shrivastava.jpg'
+             )`
+        );
+        await executeQuery(
+          `UPDATE team_members
+           SET photo_path = '/images/team/female-avatar-terracotta.svg',
+               updated_at = NOW()
+           WHERE id = '10000000-0000-4000-8000-000000000007'::uuid
+             AND photo_path = '/team-placeholder.svg'`
+        );
+        await executeQuery(
+          `UPDATE team_members
+           SET photo_path = '/images/team/female-avatar-teal.svg',
+               updated_at = NOW()
+           WHERE id = '10000000-0000-4000-8000-000000000008'::uuid
+             AND photo_path = '/team-placeholder.svg'`
+        );
+        await executeQuery(
+          `UPDATE team_members
+           SET photo_path = '/images/team/ashutosh-kumar.jpg?v=2',
+               updated_at = NOW()
+           WHERE id = '10000000-0000-4000-8000-000000000010'::uuid
+             AND photo_path = '/images/team/ashutosh-kumar.jpg'`
+        );
+        return;
+      }
       for (const m of buildVerifiedTeamSeed()) {
         await executeQuery(
           `INSERT INTO team_members (
