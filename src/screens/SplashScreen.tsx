@@ -372,7 +372,7 @@ export const SplashScreen: React.FC = () => {
         </header>
 
         {/* Center Identity & Royal Glass Sanctum Card */}
-        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 lg:px-8 w-full max-w-md lg:max-w-[460px] mx-auto">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center text-center px-5 sm:px-8 lg:px-8 w-full max-w-md lg:max-w-[492px] mx-auto">
           {/* Desktop wraps in double-bordered royal glass card; Mobile stays open & native */}
           <div className="relative w-full flex flex-col items-center justify-center gap-3 lg:gap-2.5 xl:gap-3.5 lg:rounded-[2rem] lg:border lg:border-[#F3DC9B]/25 lg:bg-white/[0.035] lg:px-7 xl:px-8 lg:py-5 xl:py-7 lg:backdrop-blur-xl lg:shadow-[0_24px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.14)]">
             {/* Inner delicate hairline frame & top gold bar (desktop card only) */}
@@ -427,7 +427,7 @@ export const SplashScreen: React.FC = () => {
                 <MapPin className="h-3.5 w-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
                 <span>{isEnglish ? 'Deo Surya Mandir • Aurangabad • Bihar' : 'देव सूर्य मंदिर • औरंगाबाद • बिहार'}</span>
               </p>
-              <h2 className="hidden lg:block text-xl xl:text-[1.45rem] font-black bg-gradient-to-b from-white to-[#FDE68A]/95 bg-clip-text text-transparent pt-0.5 leading-tight">
+              <h2 className="hidden lg:block text-[1.22rem] xl:text-[1.34rem] whitespace-nowrap font-black bg-gradient-to-b from-white to-[#FDE68A]/95 bg-clip-text text-transparent pt-0.5 leading-tight">
                 {isEnglish ? 'Welcome to Deo Chhath Seva' : 'देव छठ सेवा में आपका स्वागत है'}
               </h2>
               <div
@@ -547,15 +547,26 @@ export const SplashScreen: React.FC = () => {
             <ArrowRight className="w-4 h-4 text-[#F3DC9B]" aria-hidden="true" />
           </button>
 
-          <div className="pt-0.5 text-center">
+          <div className="pt-0.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+            <button
+              type="button"
+              onClick={() => navigate('donation')}
+              className="inline-flex min-h-[32px] items-center justify-center gap-1 px-2 text-[11px] font-semibold text-[#FDE68A] hover:text-white transition-colors"
+            >
+              <HeartHandshake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="underline decoration-[#F3DC9B]/40 underline-offset-4">
+                {isEnglish ? 'Support Seva / Donate' : 'सेवा सहयोग / दान करें'}
+              </span>
+            </button>
+            <span aria-hidden="true" className="text-[#F3DC9B]/40 text-[10px]">•</span>
             <button
               type="button"
               onClick={() => navigate('admin-login')}
-              className="inline-flex min-h-[32px] items-center justify-center gap-1.5 px-3 text-[11px] font-semibold text-[#F3DC9B]/85 hover:text-white transition-colors"
+              className="inline-flex min-h-[32px] items-center justify-center gap-1.5 px-2 text-[11px] font-semibold text-[#F3DC9B]/85 hover:text-white transition-colors"
             >
               <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="underline decoration-[#F3DC9B]/35 underline-offset-4">
-                {isEnglish ? 'Authorized staff / admin login' : 'व्यवस्थापक एवं अधिकृत कर्मचारी लॉगिन'}
+                {isEnglish ? 'Admin login' : 'एडमिन लॉगिन'}
               </span>
             </button>
           </div>
