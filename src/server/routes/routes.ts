@@ -133,17 +133,90 @@ routesRouter.post(
       }
     }
 
-    if (travelMode === 'WALKING') {
-      return res.status(503).json({
-        error: 'सत्यापित पैदल मार्ग उपलब्ध नहीं है। कृपया किसी स्थानीय सहायता केंद्र से मार्ग पूछें।',
-      });
+    // Secondary open-source multi-modal fallback: Valhalla (supports BOTH WALKING and DRIVING!)
+    try {
+      const valhallaBase =
+        process.env.ROUTING_ENGINE_URL?.trim() ||
+        process.env.VITE_ROUTING_ENGINE_URL?.trim() ||
+        'https://valhalla1.openstreetmap.de';
+      if (/^https:\/\//i.test(valhallaBase) && !/osrm/i.test(valhallaBase)) {
+        const valController = new AbortController();
+        const valTimeout = setTimeout(() => valController.abort(), 10000);
+        try {
+          const valResp = await fetch(`${valhallaBase}/route`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              locations: [
+                { lat: startLatitude, lon: startLongitude },
+                { lat: destinationLatitude, lon: destinationLongitude },
+              ],
+              costing: travelMode === 'WALKING' ? 'pedestrian' : 'auto',
+              directions_options: { language: 'hi-IN' },
+            }),
+            signal: valController.signal,
+          });
+          if (valResp.ok) {
+            const valData = await valResp.json();
+            const leg = valData.trip?.legs?.[0];
+            if (leg?.shape) {
+              const distanceMeters = Math.round((leg.summary?.length || 0) * 1000);
+              const durationSeconds = Math.round(leg.summary?.time || 0);
+              const geometry = decodeGooglePolyline(leg.shape, 1e6);
+              if (geometry.length >= 2) {
+                const steps = (leg.maneuvers || [])
+                  .map((m: any, idx: number) => {
+                    const loc = geometry[m.begin_shape_index];
+                    if (!loc || typeof m.instruction !== 'string') return null;
+                    return {
+                      id: `val-step-${idx}`,
+                      instruction: m.instruction,
+                      maneuverType: m.type?.toString() || 'continue',
+                      distanceMeters: Math.round((m.length || 0) * 1000),
+                      durationSeconds: Math.round(m.time || 0),
+                      location: loc,
+                    };
+                  })
+                  .filter(Boolean);
+                return res.json({
+                  id: `val-${Date.now()}`,
+                  start: [startLatitude, startLongitude],
+                  destination: [destinationLatitude, destinationLongitude],
+                  destinationName,
+                  distanceMeters,
+                  distanceDisplay: formatDistance(distanceMeters),
+                  durationSeconds,
+                  durationDisplay: formatDuration(durationSeconds),
+                  geometry,
+                  steps,
+                  travelMode,
+                  provider: 'Valhalla Routing Engine',
+                  calculatedAt: Date.now(),
+                });
+              }
+            }
+          }
+        } finally {
+          clearTimeout(valTimeout);
+        }
+      }
+    } catch (valErr) {
+      console.warn('[Valhalla Server Fallback] Failed:', valErr);
     }
 
-    // The public OSRM endpoint serves driving routes only.
+    // Tertiary open-source fallback: OSRM (note: public demo profile uses road network; walking duration adjusted to 4.5 km/h)
     try {
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLongitude},${startLatitude};${destinationLongitude},${destinationLatitude}?overview=full&geometries=geojson&steps=true`;
 
-      const osrmResp = await fetch(osrmUrl);
+      const osrmController = new AbortController();
+      const osrmTimeout = setTimeout(() => osrmController.abort(), 10000);
+      let osrmResp: Response;
+      try {
+        osrmResp = await fetch(osrmUrl, { signal: osrmController.signal });
+      } finally {
+        clearTimeout(osrmTimeout);
+      }
+
       if (osrmResp.ok) {
         const data = await osrmResp.json();
         const primaryRoute = data.routes?.[0];
@@ -157,6 +230,24 @@ routesRouter.post(
             (pt: [number, number]) => [pt[1], pt[0]]
           );
 
+          const steps = (primaryRoute.legs?.[0]?.steps || []).map((step: any, idx: number) => {
+            const maneuver = step.maneuver || {};
+            const loc: [number, number] = Array.isArray(maneuver.location)
+              ? [maneuver.location[1], maneuver.location[0]]
+              : [startLatitude, startLongitude];
+            return {
+              id: `osrm-step-${idx}`,
+              instruction: formatOsrmStepHindi(maneuver.type || 'continue', maneuver.modifier || '', step.name || ''),
+              maneuverType: maneuver.type || 'continue',
+              modifier: maneuver.modifier || '',
+              distanceMeters: Math.round(step.distance || 0),
+              durationSeconds: travelMode === 'WALKING'
+                ? Math.max(10, Math.round((step.distance || 0) / 1.25))
+                : Math.round(step.duration || 0),
+              location: loc,
+            };
+          });
+
           return res.json({
             id: `osrm-${Date.now()}`,
             start: [startLatitude, startLongitude],
@@ -167,7 +258,7 @@ routesRouter.post(
             durationSeconds,
             durationDisplay: formatDuration(durationSeconds),
             geometry,
-            steps: [],
+            steps,
             travelMode,
             provider: 'OpenStreetMap Routing Engine',
             calculatedAt: Date.now(),
@@ -184,6 +275,29 @@ routesRouter.post(
   })
 );
 
+function formatOsrmStepHindi(type: string, modifier: string, streetName: string): string {
+  const street = streetName ? ` (${streetName})` : '';
+  if (type === 'depart') return `यात्रा प्रारंभ करें और सीधे आगे बढ़ें${street}`;
+  if (type === 'arrive') return 'आप अपने गंतव्य के पास पहुँच गए हैं।';
+  if (type === 'roundabout' || type === 'rotary') return `गोलचक्कर से निकलें${street}`;
+  if (type === 'turn') {
+    const map: Record<string, string> = {
+      left: 'बाएँ मुड़ें',
+      right: 'दाएँ मुड़ें',
+      'slight left': 'हल्का बाएँ मुड़ें',
+      'slight right': 'हल्का दाएँ मुड़ें',
+      'sharp left': 'तीखा बाएँ मुड़ें',
+      'sharp right': 'तीखा दाएँ मुड़ें',
+      uturn: 'वापस यू-टर्न लें',
+    };
+    return `${map[modifier] || 'मुड़ें'}${street}`;
+  }
+  if (type === 'fork') {
+    return modifier === 'left' ? 'काँटे पर बाएँ रास्ते पर चलें' : 'काँटे पर दाएँ रास्ते पर चलें';
+  }
+  return `सीधे आगे बढ़ें${street}`;
+}
+
 function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} मीटर`;
   return `${(meters / 1000).toFixed(1)} किमी`;
@@ -197,7 +311,7 @@ function formatDuration(seconds: number): string {
   return `${hours} घंटा ${rem} मिनट`;
 }
 
-function decodeGooglePolyline(encoded: string): [number, number][] {
+function decodeGooglePolyline(encoded: string, precisionFactor: number = 1e5): [number, number][] {
   if (!encoded) return [];
   const points: [number, number][] = [];
   let index = 0;
@@ -226,7 +340,7 @@ function decodeGooglePolyline(encoded: string): [number, number][] {
     const dlng = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
     lng += dlng;
 
-    points.push([lat / 1e5, lng / 1e5]);
+    points.push([lat / precisionFactor, lng / precisionFactor]);
   }
   return points;
 }

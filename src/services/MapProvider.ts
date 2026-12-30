@@ -35,7 +35,7 @@ export class OnlineMapProvider implements MapProvider {
     this.tileUrl =
       customTileUrl ||
       import.meta.env.VITE_MAP_TILE_URL?.trim() ||
-      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     this.attribution =
       customAttribution ||
@@ -48,12 +48,13 @@ export class OnlineMapProvider implements MapProvider {
   }
 
   getTileConfig(): MapTileConfig {
+    const usesSubdomain = this.tileUrl.includes('{s}');
     return {
       tileUrl: this.tileUrl,
       attribution: this.attribution,
       maxZoom: 19,
-      minZoom: 12,
-      subdomains: ['a', 'b', 'c'],
+      minZoom: 5,
+      ...(usesSubdomain ? { subdomains: ['a', 'b', 'c'] } : {}),
     };
   }
 

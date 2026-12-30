@@ -3,8 +3,59 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { POIItem, DEMO_POIS } from './POIService';
+import { POIItem } from './POIService';
 import { DEFAULT_AUTHENTIC_FACILITIES, MapFacilityService } from './MapFacilityService';
+
+export const OFFLINE_TILE_CACHE_NAME = 'deo-map-tiles-v1';
+
+// Bounding box covering Deo Sun Temple, Surya Kund, Rudra Kund, CHC, P1/P2 Parking & Jasoiya entry
+const DEO_TILE_BOUNDS = {
+  minLat: 24.645,
+  maxLat: 24.668,
+  minLng: 84.418,
+  maxLng: 84.445,
+};
+const DEO_TILE_MIN_ZOOM = 13;
+const DEO_TILE_MAX_ZOOM = 17;
+
+function lngToTileX(lng: number, zoom: number): number {
+  return Math.floor(((lng + 180) / 360) * Math.pow(2, zoom));
+}
+
+function latToTileY(lat: number, zoom: number): number {
+  const rad = (lat * Math.PI) / 180;
+  return Math.floor(
+    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * Math.pow(2, zoom)
+  );
+}
+
+export function getCanonicalTileUrl(z: number, x: number, y: number): string {
+  return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+}
+
+export function getDeoOfflineTileUrls(): string[] {
+  const urls: string[] = [];
+  for (let z = DEO_TILE_MIN_ZOOM; z <= DEO_TILE_MAX_ZOOM; z++) {
+    const xMin = lngToTileX(DEO_TILE_BOUNDS.minLng, z);
+    const xMax = lngToTileX(DEO_TILE_BOUNDS.maxLng, z);
+    const yMin = latToTileY(DEO_TILE_BOUNDS.maxLat, z);
+    const yMax = latToTileY(DEO_TILE_BOUNDS.minLat, z);
+    for (let x = xMin; x <= xMax; x++) {
+      for (let y = yMin; y <= yMax; y++) {
+        urls.push(getCanonicalTileUrl(z, x, y));
+      }
+    }
+  }
+  return urls;
+}
+
+const ALL_DEO_TILE_URLS = getDeoOfflineTileUrls();
+
+export function formatBytesDisplay(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export interface OfflinePackageMetadata {
   id: string;
@@ -19,6 +70,8 @@ export interface OfflinePackageMetadata {
   errorMessage?: string;
   poiCount: number;
   routeCount: number;
+  cachedTileCount?: number;
+  totalTileCount?: number;
   tilePackageFormat: string;
 }
 
@@ -182,18 +235,20 @@ export const OfflineMapService = {
 
   getOfflineDataStatus: (): OfflinePackageMetadata => {
     const defaultMeta: OfflinePackageMetadata = {
-      id: 'deo-offline-map-v1',
+      id: 'deo-offline-map-v2',
       name: 'देव सूर्य मंदिर व छठ मेला क्षेत्र',
       area: OfflineMapService.TARGET_AREA,
-      version: '1.4.0',
-      dataSizeBytes: 3_820_000,
-      dataSizeDisplay: '3.8 MB',
+      version: '2.0.0',
+      dataSizeBytes: 0,
+      dataSizeDisplay: `~1.5–2.5 MB (${ALL_DEO_TILE_URLS.length} टाइलें)`,
       downloadedAt: null,
       updatedAt: null,
       status: 'not_downloaded',
       poiCount: DEFAULT_AUTHENTIC_FACILITIES.length,
       routeCount: DEO_OFFLINE_WALKING_ROUTES.length,
-      tilePackageFormat: 'Cached points and routes only; offline map tiles are unavailable',
+      cachedTileCount: 0,
+      totalTileCount: ALL_DEO_TILE_URLS.length,
+      tilePackageFormat: 'Real OpenStreetMap Tiles (Cache Storage z13–z17)',
     };
 
     if (typeof window === 'undefined') return defaultMeta;
@@ -201,69 +256,168 @@ export const OfflineMapService = {
       const stored = localStorage.getItem(STORAGE_KEY_META);
       if (!stored) return defaultMeta;
       const parsed = JSON.parse(stored);
-      return { ...defaultMeta, ...parsed };
+      return {
+        ...defaultMeta,
+        ...parsed,
+        totalTileCount: ALL_DEO_TILE_URLS.length,
+        poiCount: DEFAULT_AUTHENTIC_FACILITIES.length,
+        routeCount: DEO_OFFLINE_WALKING_ROUTES.length,
+      };
     } catch {
       return defaultMeta;
     }
   },
 
+  getCachedTileStats: async (): Promise<{ count: number; total: number; bytes: number }> => {
+    if (typeof window === 'undefined' || !('caches' in window)) {
+      return { count: 0, total: ALL_DEO_TILE_URLS.length, bytes: 0 };
+    }
+    try {
+      const cache = await caches.open(OFFLINE_TILE_CACHE_NAME);
+      let count = 0;
+      let bytes = 0;
+      for (const url of ALL_DEO_TILE_URLS) {
+        const match = await cache.match(url);
+        if (match) {
+          count++;
+          const cl = Number(match.headers.get('content-length') || 0);
+          if (cl > 0) bytes += cl;
+        }
+      }
+      return { count, total: ALL_DEO_TILE_URLS.length, bytes };
+    } catch {
+      return { count: 0, total: ALL_DEO_TILE_URLS.length, bytes: 0 };
+    }
+  },
+
   downloadOfflineData: async (
-    onProgress: (percent: number) => void
-  ): Promise<{ success: boolean; error?: string }> => {
+    onProgress: (percent: number, detail?: string) => void
+  ): Promise<{ success: boolean; error?: string; cachedTiles?: number; totalTiles?: number; sizeDisplay?: string }> => {
+    if (typeof window === 'undefined') {
+      return { success: false, error: 'ऑफ़लाइन डाउनलोड केवल ब्राउज़र या ऐप में उपलब्ध है।' };
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return {
+        success: false,
+        error: 'ऑफ़लाइन मैप डाउनलोड करने के लिए एक बार इंटरनेट कनेक्शन आवश्यक है।',
+      };
+    }
+
     activeAbortController = new AbortController();
     const signal = activeAbortController.signal;
 
     try {
-      if (signal.aborted) throw new Error('डाउनलोड रद्द किया गया।');
-      onProgress(10);
-      await new Promise((r) => setTimeout(r, 150));
-      if (signal.aborted) throw new Error('डाउनलोड रद्द किया गया।');
+      onProgress(2, 'सत्यापित स्थल और रास्ते सहेजे जा रहे हैं…');
 
-      // 1. Fetch & persist verified facilities in local cache
-      onProgress(30);
+      // 1. Sync & persist verified facilities & offline routes first
       try {
-        await MapFacilityService.getVerifiedFacilities();
+        await MapFacilityService.getVerifiedFacilities(signal);
       } catch (err) {
+        if (signal.aborted) throw new Error('डाउनलोड रद्द किया गया।');
         console.warn('Facility sync during offline package download:', err);
       }
-
-      onProgress(55);
-      await new Promise((r) => setTimeout(r, 200));
-
-      // 2. Persist offline routes
       localStorage.setItem(STORAGE_KEY_ROUTES, JSON.stringify(DEO_OFFLINE_WALKING_ROUTES));
-      onProgress(80);
-      await new Promise((r) => setTimeout(r, 180));
 
-      // 3. Mark offline package as ready
+      if (!('caches' in window)) {
+        throw new Error('इस ब्राउज़र में Cache Storage उपलब्ध नहीं है। HTTPS या आधुनिक ब्राउज़र उपयोग करें।');
+      }
+
+      // 2. Real download & cache of Deo Shrine OpenStreetMap tiles (z13–z17, 175 tiles)
+      const cache = await caches.open(OFFLINE_TILE_CACHE_NAME);
+      const total = ALL_DEO_TILE_URLS.length;
+      let completed = 0;
+      let cachedCount = 0;
+      let failedCount = 0;
+      let totalBytes = 0;
+
+      const queue = [...ALL_DEO_TILE_URLS];
+      const concurrency = 3; // Polite concurrency for OSM public tile server
+
+      const worker = async () => {
+        while (queue.length > 0) {
+          if (signal.aborted) return;
+          const url = queue.shift();
+          if (!url) return;
+
+          try {
+            const existing = await cache.match(url);
+            if (existing) {
+              cachedCount++;
+              const blob = await existing.clone().blob().catch(() => null);
+              if (blob) totalBytes += blob.size;
+            } else {
+              const resp = await fetch(url, { mode: 'cors', signal });
+              if (resp.ok) {
+                const cloneForSize = resp.clone();
+                await cache.put(url, resp);
+                const blob = await cloneForSize.blob().catch(() => null);
+                if (blob) totalBytes += blob.size;
+                cachedCount++;
+              } else {
+                failedCount++;
+              }
+              // Gentle spacing to respect OSM tile usage policy
+              await new Promise((r) => setTimeout(r, 40));
+            }
+          } catch (err) {
+            if (signal.aborted) return;
+            failedCount++;
+          } finally {
+            completed++;
+            const pct = Math.min(99, 5 + Math.round((completed / total) * 94));
+            onProgress(pct, `${cachedCount}/${total} मैप टाइलें सेव हुईं`);
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+      if (signal.aborted) {
+        throw new Error('डाउनलोड रद्द किया गया।');
+      }
+
+      if (cachedCount < Math.ceil(total * 0.5)) {
+        return {
+          success: false,
+          error: `पर्याप्त मैप टाइलें डाउनलोड नहीं हो सकीं (${cachedCount}/${total})। इंटरनेट जाँचकर पुनः प्रयास करें।`,
+          cachedTiles: cachedCount,
+          totalTiles: total,
+        };
+      }
+
+      const sizeDisplay = formatBytesDisplay(totalBytes);
       const now = new Date().toISOString();
       const meta: OfflinePackageMetadata = {
-        id: 'deo-offline-map-v1',
+        id: 'deo-offline-map-v2',
         name: 'देव सूर्य मंदिर व छठ मेला क्षेत्र',
         area: OfflineMapService.TARGET_AREA,
-        version: '1.4.0',
-        dataSizeBytes: 3_820_000,
-        dataSizeDisplay: '3.8 MB',
+        version: '2.0.0',
+        dataSizeBytes: totalBytes,
+        dataSizeDisplay: `${sizeDisplay} (${cachedCount}/${total} टाइलें)`,
         downloadedAt: now,
         updatedAt: now,
         status: 'ready',
         poiCount: DEFAULT_AUTHENTIC_FACILITIES.length,
         routeCount: DEO_OFFLINE_WALKING_ROUTES.length,
-        tilePackageFormat: 'GeoJSON Vectors & Cached Tile Package',
+        cachedTileCount: cachedCount,
+        totalTileCount: total,
+        tilePackageFormat: 'Real OpenStreetMap Tiles (Cache Storage z13–z17)',
       };
       localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
-      onProgress(100);
+      onProgress(100, failedCount > 0 ? `${cachedCount}/${total} टाइलें सेव (${failedCount} छूटीं)` : `${cachedCount}/${total} टाइलें तैयार`);
 
-      return { success: true };
+      return { success: true, cachedTiles: cachedCount, totalTiles: total, sizeDisplay };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'ऑफलाइन डेटा डाउनलोड विफल हुआ।';
       return { success: false, error: message };
+    } finally {
+      activeAbortController = null;
     }
   },
 
   updateOfflineData: async (
-    onProgress: (percent: number) => void
-  ): Promise<{ success: boolean; error?: string }> => {
+    onProgress: (percent: number, detail?: string) => void
+  ): Promise<{ success: boolean; error?: string; cachedTiles?: number; totalTiles?: number; sizeDisplay?: string }> => {
     return OfflineMapService.downloadOfflineData(onProgress);
   },
 
@@ -277,6 +431,9 @@ export const OfflineMapService = {
       localStorage.removeItem('deo_chhath_offline_routes');
       localStorage.removeItem('deo_chhath_offline_downloaded');
       localStorage.removeItem('deo_chhath_dev_offline_sim');
+      if ('caches' in window) {
+        void caches.delete(OFFLINE_TILE_CACHE_NAME);
+      }
     } catch (err) {
       console.warn('Error clearing offline map data:', err);
     }

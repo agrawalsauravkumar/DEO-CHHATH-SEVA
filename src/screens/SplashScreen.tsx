@@ -517,7 +517,7 @@ export const SplashScreen: React.FC = () => {
                 className="w-full min-h-[48px] xl:min-h-[52px] cursor-pointer rounded-2xl bg-gradient-to-r from-[#EA711D] via-[#D45812] to-[#B6410A] hover:brightness-110 active:scale-[0.98] text-white font-bold text-sm xl:text-[15px] shadow-[0_12px_34px_rgba(212,88,18,0.48),inset_0_1px_0_rgba(255,255,255,0.28)] border border-[#FBE69A]/55 flex items-center justify-center gap-2.5 transition-all"
               >
                 <Smartphone className="h-4.5 w-4.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
-                <span>{isEnglish ? 'Login with Mobile OTP / Google' : 'मोबाइल OTP / Google से लॉगिन करें'}</span>
+                <span>{isEnglish ? 'Continue with Google / Mobile' : 'Google / मोबाइल से लॉगिन करें'}</span>
                 <ArrowRight className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
               </button>
 
@@ -569,7 +569,7 @@ export const SplashScreen: React.FC = () => {
             className="w-full min-h-[48px] rounded-2xl bg-gradient-to-r from-[#EA711D] via-[#D45812] to-[#B6410A] hover:brightness-110 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-[0_12px_32px_rgba(212,88,18,0.45),inset_0_1px_0_rgba(255,255,255,0.25)] border border-[#FBE69A]/55 flex items-center justify-center gap-2.5 transition-all"
           >
             <Smartphone className="h-4 w-4 shrink-0 text-[#FDE68A]" aria-hidden="true" />
-            <span>{isEnglish ? 'Login with Mobile OTP / Google' : 'मोबाइल OTP / Google से लॉगिन करें'}</span>
+            <span>{isEnglish ? 'Continue with Google / Mobile' : 'Google / मोबाइल से लॉगिन करें'}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
 

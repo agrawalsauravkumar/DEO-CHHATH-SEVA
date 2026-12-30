@@ -8,7 +8,7 @@ export { isVerifiedMapFacility } from './MapFacilityValidation';
 
 export interface VerifiedFacilitiesResult {
   facilities: MapFacility[];
-  source: 'NETWORK' | 'CACHE' | 'NONE';
+  source: 'NETWORK' | 'CACHE' | 'BUNDLED' | 'NONE';
   version?: string;
   syncedAt?: number;
   warning?: string;
@@ -80,13 +80,12 @@ export const MapFacilityService = {
       }
     }
 
-    // Default authentic Deo facilities feed
+    // Default authentic Deo facilities bundled with the app (works both online and offline)
     const defaultFacilities = DEFAULT_AUTHENTIC_FACILITIES.filter(isVerifiedMapFacility);
     return {
       facilities: defaultFacilities,
-      source: 'CACHE',
+      source: 'BUNDLED',
       version: FEED_VERSION,
-      syncedAt: Date.now(),
     };
   },
 };

@@ -7,9 +7,11 @@ import { Router } from 'express';
 import { repository } from '../db/repository';
 import {
   AuthConfigurationError,
+  AuthenticatedRequest,
   assertAuthConfiguration,
   createAuthToken,
   getAuthenticatedUser,
+  requireAuth,
 } from '../middleware/auth';
 import { getDatabaseStatus } from '../db/connection';
 import { otpService } from '../providers/sms/OtpService';
@@ -247,6 +249,8 @@ authRouter.post('/otp/verify', async (req, res) => {
       fullName: user.fullName,
       role: user.role,
       status: user.status,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
       token,
     },
@@ -269,7 +273,10 @@ authRouter.post('/google', async (req, res) => {
     return res.status(400).json({ error: 'वैध Google प्रमाण-पत्र (ID token) आवश्यक है।' });
   }
 
-  if (getDatabaseStatus().connectionState !== 'CONNECTED') {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    getDatabaseStatus().connectionState !== 'CONNECTED'
+  ) {
     return res.status(503).json({
       error: 'डेटाबेस सेवा अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।',
     });
@@ -391,6 +398,8 @@ authRouter.post('/google', async (req, res) => {
       avatarUrl: user.avatarUrl,
       role: user.role,
       status: user.status,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
       token,
     },
@@ -430,6 +439,74 @@ authRouter.get('/session', async (req, res) => {
     }
     throw error;
   }
+});
+
+// 4b. Update Authenticated User Profile (Self-Service)
+// Security: Only mutable display fields (fullName) may be changed here.
+// Login identifiers (phone, email, username) and privileges (role, status)
+// are strictly immutable on this endpoint to prevent pre-account takeover.
+authRouter.patch('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    getDatabaseStatus().connectionState !== 'CONNECTED'
+  ) {
+    return res.status(503).json({
+      error: 'डेटाबेस सेवा अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।',
+    });
+  }
+
+  const rawFullName = req.body?.fullName;
+  if (typeof rawFullName !== 'string') {
+    return res.status(400).json({ error: 'कृपया वैध पूरा नाम दर्ज करें।' });
+  }
+  const fullName = rawFullName.trim().replace(/\s+/g, ' ');
+  if (fullName.length < 2 || fullName.length > 120) {
+    return res.status(400).json({
+      error: 'नाम 2 से 120 अक्षरों के बीच होना चाहिए।',
+    });
+  }
+
+  const user = await repository.getUserById(req.user!.id);
+  if (!user) {
+    return res.status(404).json({ error: 'उपयोगकर्ता खाता नहीं मिला।' });
+  }
+  if (user.status !== 'ACTIVE') {
+    return res.status(403).json({ error: 'यह खाता सक्रिय नहीं है।' });
+  }
+
+  const oldName = user.fullName;
+  user.fullName = fullName;
+  user.updatedAt = new Date().toISOString();
+  const saved = await repository.saveUser(user);
+
+  await repository.logAudit({
+    userId: saved.id,
+    userName: saved.fullName,
+    action: 'USER_PROFILE_UPDATED',
+    entity: 'User',
+    entityId: saved.id,
+    oldValueSummary: `fullName: ${oldName}`,
+    newValueSummary: `fullName: ${saved.fullName}`,
+    ipAddress: req.ip,
+  });
+
+  return res.json({
+    success: true,
+    message: 'प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई।',
+    user: {
+      id: saved.id,
+      phone: saved.phone,
+      username: saved.username,
+      email: saved.email,
+      fullName: saved.fullName,
+      avatarUrl: saved.avatarUrl,
+      role: saved.role,
+      status: saved.status,
+      createdAt: saved.createdAt,
+      updatedAt: saved.updatedAt,
+      lastLoginAt: saved.lastLoginAt,
+    },
+  });
 });
 
 // 5. Logout

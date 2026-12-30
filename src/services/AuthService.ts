@@ -538,6 +538,103 @@ class AuthServiceManager {
     return newProfile;
   }
 
+  public async saveProfileChanges(updates: {
+    fullName: string;
+    email?: string;
+    preferredLanguage?: LanguageCode;
+  }): Promise<{
+    success: boolean;
+    user?: AppUserProfile;
+    syncedToServer?: boolean;
+    error?: string;
+  }> {
+    if (!this.currentUser) {
+      return { success: false, error: 'कृपया पहले लॉगिन करें।' };
+    }
+
+    const cleanName = updates.fullName.trim().replace(/\s+/g, ' ');
+    if (cleanName.length < 2 || cleanName.length > 120) {
+      return {
+        success: false,
+        error: 'नाम 2 से 120 अक्षरों के बीच होना चाहिए।',
+      };
+    }
+
+    // Verified online sessions persist display name to PostgreSQL.
+    if (this.currentUser.authMode === 'online' && this.currentUser.token) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return {
+          success: false,
+          error: 'प्रोफ़ाइल सर्वर पर सहेजने के लिए इंटरनेट कनेक्शन आवश्यक है।',
+        };
+      }
+
+      try {
+        const response = await fetch(apiUrl('/api/auth/profile'), {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.currentUser.token}`,
+          },
+          body: JSON.stringify({ fullName: cleanName }),
+        });
+        const data = (await response.json().catch(() => ({}))) as {
+          success?: boolean;
+          error?: string;
+          user?: {
+            id: string;
+            phone?: string;
+            email?: string;
+            fullName: string;
+            avatarUrl?: string;
+            role: AppUserRole;
+            status: AccountStatus;
+            createdAt?: string;
+            updatedAt?: string;
+            lastLoginAt?: string;
+          };
+        };
+
+        if (!response.ok || !data.success || !data.user) {
+          return {
+            success: false,
+            error:
+              response.status === 401
+                ? 'आपका लॉगिन सत्र समाप्त हो गया है। कृपया दोबारा लॉगिन करें।'
+                : data.error || 'प्रोफ़ाइल अपडेट नहीं हो सकी। कृपया पुनः प्रयास करें।',
+          };
+        }
+
+        const merged = this.updateUserProfile({
+          fullName: data.user.fullName,
+          mobileNumber: data.user.phone || this.currentUser.mobileNumber,
+          email: data.user.email ?? this.currentUser.email,
+          profilePhoto: data.user.avatarUrl ?? this.currentUser.profilePhoto,
+          preferredLanguage: updates.preferredLanguage ?? this.currentUser.preferredLanguage,
+          updatedAt: data.user.updatedAt || new Date().toISOString(),
+        });
+        return { success: true, user: merged || undefined, syncedToServer: true };
+      } catch {
+        return {
+          success: false,
+          error: 'सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।',
+        };
+      }
+    }
+
+    // Local / guest sessions store profile edits strictly on this device.
+    const cleanEmail = (updates.email || '').trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: 'कृपया वैध ईमेल पता दर्ज करें।' };
+    }
+    const updated = this.updateUserProfile({
+      fullName: cleanName,
+      email: cleanEmail || undefined,
+      preferredLanguage: updates.preferredLanguage ?? this.currentUser.preferredLanguage,
+    });
+    return { success: true, user: updated || undefined, syncedToServer: false };
+  }
+
   public logout(): void {
     this.currentUser = null;
     this.expiredSessionOnInit = false;

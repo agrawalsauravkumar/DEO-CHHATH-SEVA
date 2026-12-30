@@ -1,15 +1,134 @@
 import './leafletSafePatch';
 import L from 'leaflet';
 import { OnlineMapProvider } from './MapProvider';
-import { POICategory, POIItem } from './POIService';
+import { POICategory } from './POIService';
+import { OFFLINE_TILE_CACHE_NAME, getCanonicalTileUrl } from './OfflineMapService';
 
 const tileConfig = new OnlineMapProvider().getTileConfig();
+
+// Transparent 1x1 PNG fallback when a tile is unavailable offline without breaking Leaflet layout
+const EMPTY_TILE_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+export interface CachedTileLayerOptions extends L.TileLayerOptions {
+  onTileStatus?: (info: { servedFromCache: boolean; networkError: boolean }) => void;
+}
+
+class CachedTileLayer extends L.TileLayer {
+  private onTileStatus?: CachedTileLayerOptions['onTileStatus'];
+  private objectUrls = new WeakMap<HTMLImageElement, string>();
+
+  constructor(urlTemplate: string, options: CachedTileLayerOptions = {}) {
+    const { onTileStatus, ...leafletOpts } = options;
+    super(urlTemplate, leafletOpts);
+    this.onTileStatus = onTileStatus;
+    this.on('tileunload', (e: L.TileEvent) => {
+      const img = e.tile as HTMLImageElement;
+      const objUrl = this.objectUrls.get(img);
+      if (objUrl) {
+        URL.revokeObjectURL(objUrl);
+        this.objectUrls.delete(img);
+      }
+    });
+  }
+
+  override createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
+    const tile = document.createElement('img');
+    tile.alt = '';
+    tile.setAttribute('role', 'presentation');
+    tile.className = 'leaflet-tile';
+    if (this.options.crossOrigin) {
+      tile.crossOrigin = this.options.crossOrigin === true ? '' : String(this.options.crossOrigin);
+    }
+
+    const networkUrl = this.getTileUrl(coords);
+    const canonicalUrl = getCanonicalTileUrl(coords.z, coords.x, coords.y);
+
+    const loadFromNetwork = async (): Promise<boolean> => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return false;
+      }
+      try {
+        const resp = await fetch(networkUrl, { mode: 'cors' });
+        if (!resp.ok) return false;
+        const blob = await resp.clone().blob();
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          caches
+            .open(OFFLINE_TILE_CACHE_NAME)
+            .then((cache) => cache.put(canonicalUrl, resp))
+            .catch(() => {
+              // Ignore quota or private-mode cache write failures silently
+            });
+        }
+        const objUrl = URL.createObjectURL(blob);
+        this.objectUrls.set(tile, objUrl);
+        tile.onload = () => done(undefined, tile);
+        tile.onerror = () => done(new Error('tile-render-error'), tile);
+        tile.src = objUrl;
+        this.onTileStatus?.({ servedFromCache: false, networkError: false });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const resolveTile = async () => {
+      // 1. Always check Cache Storage first when offline, or cache-first for fast Deo shrine browsing
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        try {
+          const cache = await caches.open(OFFLINE_TILE_CACHE_NAME);
+          const cached = (await cache.match(canonicalUrl)) || (await cache.match(networkUrl));
+          if (cached) {
+            const blob = await cached.blob();
+            if (blob.size > 0) {
+              const objUrl = URL.createObjectURL(blob);
+              this.objectUrls.set(tile, objUrl);
+              tile.onload = () => done(undefined, tile);
+              tile.onerror = () => {
+                URL.revokeObjectURL(objUrl);
+                this.objectUrls.delete(tile);
+                tile.src = EMPTY_TILE_DATA_URL;
+                done(undefined, tile);
+              };
+              tile.src = objUrl;
+              this.onTileStatus?.({ servedFromCache: true, networkError: false });
+              return;
+            }
+          }
+        } catch {
+          // Fall through to network
+        }
+      }
+
+      // 2. Fetch from network and persist copy into deo-map-tiles-v1
+      const ok = await loadFromNetwork();
+      if (!ok) {
+        this.onTileStatus?.({ servedFromCache: false, networkError: true });
+        tile.src = EMPTY_TILE_DATA_URL;
+        done(new Error('tile-unavailable'), tile);
+      }
+    };
+
+    void resolveTile();
+    return tile;
+  }
+}
 
 export const MapService = {
   TILE_URL: tileConfig.tileUrl,
   ATTRIBUTION: tileConfig.attribution,
   MAX_ZOOM: tileConfig.maxZoom,
   MIN_ZOOM: tileConfig.minZoom,
+
+  createCachedTileLayer: (options?: CachedTileLayerOptions): L.TileLayer => {
+    return new CachedTileLayer(tileConfig.tileUrl, {
+      maxZoom: tileConfig.maxZoom,
+      minZoom: tileConfig.minZoom,
+      attribution: tileConfig.attribution,
+      crossOrigin: true,
+      ...options,
+    });
+  },
 
   // Create customized high-contrast HTML icons for Leaflet markers
   createPOIIcon: (category: POICategory, isSelected: boolean = false): L.DivIcon => {

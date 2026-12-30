@@ -101,7 +101,9 @@ export class OSRMProvider implements RoutingProvider {
   private baseUrl: string;
 
   constructor(customUrl?: string) {
-    this.baseUrl = customUrl || import.meta.env.VITE_ROUTING_ENGINE_URL?.trim() || 'https://router.project-osrm.org';
+    const envUrl = import.meta.env.VITE_ROUTING_ENGINE_URL?.trim();
+    const osrmEnvUrl = envUrl && /osrm/i.test(envUrl) ? envUrl : undefined;
+    this.baseUrl = customUrl || osrmEnvUrl || 'https://router.project-osrm.org';
   }
 
   isConfigured(): boolean {
