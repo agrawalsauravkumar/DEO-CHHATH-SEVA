@@ -394,4 +394,17 @@ export const DEFAULT_AUTHENTIC_FACILITIES: MapFacility[] = [
     lastUpdated: '2026-10-15T06:00:00Z',
     source: 'DISTRICT_ADMINISTRATION',
   },
+  {
+    id: 'indian-oil-petrol-pump-deo',
+    name: 'इंडियन ऑयल पेट्रोल पंप (देव)',
+    nameEn: 'Indian Oil Petrol Pump, Deo',
+    category: 'VEHICLE',
+    latitude: 24.651346,
+    longitude: 84.430882,
+    description: 'बाइक व चार पहिया वाहन यात्रियों हेतु देव का प्रमुख ईंधन केंद्र (OpenStreetMap सत्यापित स्थान)।',
+    landmark: 'पार्किंग P1 मार्ग के पास, देव',
+    verificationStatus: 'VERIFIED',
+    lastUpdated: '2026-12-31T00:00:00Z',
+    source: 'OpenStreetMap (way/931001032)',
+  },
 ];

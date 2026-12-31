@@ -336,6 +336,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             longitude: pos.coords.longitude,
             accuracy: Math.round(pos.coords.accuracy),
             timestamp: pos.timestamp || Date.now(),
+            heading:
+              typeof pos.coords.heading === 'number' && Number.isFinite(pos.coords.heading)
+                ? pos.coords.heading
+                : null,
+            speed:
+              typeof pos.coords.speed === 'number' && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0
+                ? pos.coords.speed
+                : null,
           };
 
           setDeviceLocation(coords);
@@ -394,6 +402,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             longitude: pos.coords.longitude,
             accuracy: Math.round(pos.coords.accuracy),
             timestamp: pos.timestamp || Date.now(),
+            heading:
+              typeof pos.coords.heading === 'number' && Number.isFinite(pos.coords.heading)
+                ? pos.coords.heading
+                : null,
+            speed:
+              typeof pos.coords.speed === 'number' && Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0
+                ? pos.coords.speed
+                : null,
           };
           setDeviceLocation(coords);
           setLocationStatus(coords.accuracy > 400 ? 'low-accuracy' : 'success');
@@ -416,7 +432,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
         {
           enableHighAccuracy: true,
-          maximumAge: 5000,
+          maximumAge: 2000,
+          timeout: 15000,
         }
       );
     } catch (error) {

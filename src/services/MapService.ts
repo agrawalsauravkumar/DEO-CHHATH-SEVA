@@ -174,6 +174,18 @@ export const MapService = {
     });
   },
 
+  // Free Esri World Imagery aerial/satellite layer (online mode — zero API key required)
+  createSatelliteTileLayer: (): L.TileLayer => {
+    return L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        minZoom: 5,
+        attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
+      }
+    );
+  },
+
   // Create customized high-contrast HTML icons for Leaflet markers
   createPOIIcon: (category: POICategory, isSelected: boolean = false): L.DivIcon => {
     let iconEmoji = '📍';
@@ -292,30 +304,65 @@ export const MapService = {
   },
 
   // Create User Location Marker Icon with pulse effect
-  createUserLocationIcon: (lowAccuracy = false): L.DivIcon => {
-    const pulse = lowAccuracy ? 'rgba(245, 124, 0, 0.16)' : 'rgba(245, 124, 0, 0.35)';
-    const animation = lowAccuracy ? 'none' : 'ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite';
+  createUserLocationIcon: (lowAccuracy = false, heading?: number | null): L.DivIcon => {
+    const pulse = lowAccuracy ? 'rgba(245, 124, 0, 0.22)' : 'rgba(26, 115, 232, 0.28)';
+    const animation = lowAccuracy ? 'none' : 'ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite';
+    const dotColor = lowAccuracy ? '#F57C00' : '#1A73E8';
+    const hasHeading = typeof heading === 'number' && Number.isFinite(heading) && heading >= 0;
+    const arrowHtml = hasHeading
+      ? `<div style="
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 44px;
+          height: 44px;
+          margin-left: -22px;
+          margin-top: -22px;
+          transform: rotate(${Math.round(heading)}deg);
+          pointer-events: none;
+        ">
+          <div style="
+            position: absolute;
+            top: -1px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-bottom: 13px solid #1A73E8;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+          "></div>
+        </div>`
+      : '';
     const html = `
-      <div style="position: relative; width: 28px; height: 28px;">
+      <div style="position: relative; width: 44px; height: 44px;">
+        ${arrowHtml}
         <div style="
           position: absolute;
-          inset: 0;
+          left: 8px;
+          top: 8px;
+          width: 28px;
+          height: 28px;
           border-radius: 50%;
           background: ${pulse};
           animation: ${animation};
         "></div>
         <div style="
           position: absolute;
-          inset: 2px;
+          left: 12px;
+          top: 12px;
+          width: 20px;
+          height: 20px;
           border-radius: 50%;
-          background: #F57C00;
+          background: ${dotColor};
           border: 3px solid #ffffff;
-          box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+          box-shadow: 0 3px 8px rgba(0,0,0,0.32);
           display: flex;
           align-items: center;
           justify-content: center;
         ">
-          <div style="width: 8px; height: 8px; border-radius: 50%; background: #ffffff;"></div>
+          <div style="width: 6px; height: 6px; border-radius: 50%; background: #ffffff;"></div>
         </div>
       </div>
     `;
@@ -323,8 +370,8 @@ export const MapService = {
     return L.divIcon({
       html,
       className: 'deo-user-marker',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
     });
   },
 

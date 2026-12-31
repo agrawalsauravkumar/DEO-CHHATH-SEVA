@@ -496,6 +496,13 @@ export const NavigationPreviewScreen: React.FC = () => {
             )}
 
             {/* Start Navigation Action */}
+            {!useGpsAsStart && (
+              <p className="text-[11px] font-semibold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 text-center">
+                {isEnglish
+                  ? 'Previewing from selected landmark. Live GPS tracking starts automatically on navigation.'
+                  : 'अभी चुने हुए स्थान से रास्ता दिख रहा है। नेविगेशन शुरू करने पर आपका लाइव GPS अपने आप चलेगा।'}
+              </p>
+            )}
             <button
               onClick={handleStartNav}
               className="w-full min-h-[52px] bg-gradient-to-r from-[#C85518] to-[#A93F0B] hover:brightness-110 active:scale-98 text-white font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all border border-[#E7C266]/60"

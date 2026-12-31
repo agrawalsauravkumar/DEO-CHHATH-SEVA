@@ -68,6 +68,8 @@ export interface DeviceCoordinates {
   longitude: number;
   accuracy: number;
   timestamp: number;
+  heading?: number | null;
+  speed?: number | null;
 }
 
 export type GeolocationStatus =
