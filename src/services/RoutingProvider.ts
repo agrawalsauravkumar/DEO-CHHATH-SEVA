@@ -143,10 +143,12 @@ export class OSRMProvider implements RoutingProvider {
         throw new Error('OSRM से मान्य मार्ग ज्यामिति प्राप्त नहीं हुई।');
       }
       const distanceMeters = Math.round(primaryRoute.distance);
-      // For walking mode, calculate duration at human pedestrian speed (1.25 m/s ~ 4.5 km/h)
-      const durationSeconds = travelMode === 'WALKING'
-        ? Math.max(60, Math.round(distanceMeters / 1.25))
-        : Math.round(primaryRoute.duration);
+      const durationSeconds =
+        travelMode === 'WALKING'
+          ? Math.max(60, Math.round(distanceMeters / 1.25))
+          : travelMode === 'TWO_WHEELER'
+            ? Math.max(60, Math.round(distanceMeters / 4.2))
+            : Math.round(primaryRoute.duration);
 
       const geometry: [number, number][] = primaryRoute.geometry.coordinates.map(
         (pt: [number, number]) => [pt[1], pt[0]]
@@ -172,9 +174,12 @@ export class OSRMProvider implements RoutingProvider {
             maneuverType: type,
             modifier,
             distanceMeters: Math.round(step.distance),
-            durationSeconds: travelMode === 'WALKING'
-              ? Math.max(10, Math.round(step.distance / 1.25))
-              : Math.round(step.duration),
+            durationSeconds:
+              travelMode === 'WALKING'
+                ? Math.max(10, Math.round(step.distance / 1.25))
+                : travelMode === 'TWO_WHEELER'
+                  ? Math.max(10, Math.round(step.distance / 4.2))
+                  : Math.round(step.duration),
             location,
           });
         });
@@ -237,7 +242,12 @@ export class GraphHopperProvider implements RoutingProvider {
       travelMode,
     } = params;
 
-    const vehicle = travelMode === 'WALKING' ? 'foot' : 'car';
+    const vehicle =
+      travelMode === 'WALKING'
+        ? 'foot'
+        : travelMode === 'TWO_WHEELER'
+          ? 'motorcycle'
+          : 'car';
     const url = `${this.baseUrl}/route?point=${startLatitude},${startLongitude}&point=${destinationLatitude},${destinationLongitude}&vehicle=${vehicle}&locale=hi&points_encoded=false&key=${this.apiKey}`;
 
     const resp = await fetch(url);
@@ -309,7 +319,12 @@ export class ValhallaProvider implements RoutingProvider {
       travelMode,
     } = params;
 
-    const costing = travelMode === 'WALKING' ? 'pedestrian' : 'auto';
+    const costing =
+      travelMode === 'WALKING'
+        ? 'pedestrian'
+        : travelMode === 'TWO_WHEELER'
+          ? 'motorcycle'
+          : 'auto';
     const body = {
       locations: [
         { lat: startLatitude, lon: startLongitude },

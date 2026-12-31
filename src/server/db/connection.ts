@@ -140,6 +140,14 @@ export async function initializeDatabase(): Promise<DatabaseStatus> {
       await client.query(`
         ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS languages TEXT[] NOT NULL DEFAULT '{}';
         ALTER TABLE volunteers ADD COLUMN IF NOT EXISTS availability_time VARCHAR(150);
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'POLICE';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'ENTRY_GATE';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'EXIT_GATE';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'PEDESTRIAN';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'VEHICLE';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'RESTRICTED';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'EMERGENCY';
+        ALTER TYPE facility_category ADD VALUE IF NOT EXISTS 'LOST_FOUND';
         CREATE UNIQUE INDEX IF NOT EXISTS idx_volunteers_user_id_unique
           ON volunteers (user_id) WHERE user_id IS NOT NULL;
         CREATE TABLE IF NOT EXISTS team_members (

@@ -35,11 +35,14 @@ export const ChhathFloatingSOS: React.FC = () => {
 
   const controlRoomHref = `tel:${controlRoomPhone.replace(/[^\d+]/g, '') || '112'}`;
 
-  // Hidden on emergency screen itself, splash, and turn-by-turn navigation HUD
+  // Hidden on emergency screen, splash, map/routing screens (to avoid blocking zoom/GPS buttons), and onboarding
   if (
     currentScreen === 'emergency' ||
     currentScreen === 'splash' ||
     currentScreen === 'navigation' ||
+    currentScreen === 'navigation-preview' ||
+    currentScreen === 'map' ||
+    currentScreen === 'offline-map' ||
     currentScreen === 'language' ||
     currentScreen === 'location-permission'
   ) {

@@ -16,7 +16,7 @@ routesRouter.get('/config', (_req, res) => {
   return res.json({
     googleConfigured: isGoogleConfigured,
     defaultProvider: isGoogleConfigured ? 'GOOGLE' : 'VALHALLA',
-    supportedModes: ['WALKING', 'DRIVING'],
+    supportedModes: ['WALKING', 'TWO_WHEELER', 'DRIVING'],
     maxDistanceMeters: 500000, // 500 km max
   });
 });
@@ -42,7 +42,7 @@ routesRouter.post(
     ) {
       return res.status(400).json({ error: 'Valid start and destination coordinates required' });
     }
-    if (travelMode !== 'WALKING' && travelMode !== 'DRIVING') {
+    if (travelMode !== 'WALKING' && travelMode !== 'TWO_WHEELER' && travelMode !== 'DRIVING') {
       return res.status(400).json({ error: 'Supported travel mode required' });
     }
 
@@ -52,7 +52,8 @@ routesRouter.post(
     if (apiKey && !apiKey.includes('placeholder')) {
       try {
         const isWalk = travelMode === 'WALKING';
-        const googleMode = isWalk ? 'WALK' : 'DRIVE';
+        const isBike = travelMode === 'TWO_WHEELER';
+        const googleMode = isWalk ? 'WALK' : isBike ? 'TWO_WHEELER' : 'DRIVE';
 
         const requestBody = {
           origin: {
@@ -151,7 +152,12 @@ routesRouter.post(
                 { lat: startLatitude, lon: startLongitude },
                 { lat: destinationLatitude, lon: destinationLongitude },
               ],
-              costing: travelMode === 'WALKING' ? 'pedestrian' : 'auto',
+              costing:
+                travelMode === 'WALKING'
+                  ? 'pedestrian'
+                  : travelMode === 'TWO_WHEELER'
+                    ? 'motorcycle'
+                    : 'auto',
               directions_options: { language: 'hi-IN' },
             }),
             signal: valController.signal,
@@ -222,9 +228,12 @@ routesRouter.post(
         const primaryRoute = data.routes?.[0];
         if (primaryRoute && primaryRoute.geometry?.coordinates) {
           const distanceMeters = Math.round(primaryRoute.distance);
-          const durationSeconds = travelMode === 'WALKING'
-            ? Math.max(60, Math.round(distanceMeters / 1.25))
-            : Math.round(primaryRoute.duration);
+          const durationSeconds =
+            travelMode === 'WALKING'
+              ? Math.max(60, Math.round(distanceMeters / 1.25))
+              : travelMode === 'TWO_WHEELER'
+                ? Math.max(60, Math.round(distanceMeters / 4.2))
+                : Math.round(primaryRoute.duration);
 
           const geometry: [number, number][] = primaryRoute.geometry.coordinates.map(
             (pt: [number, number]) => [pt[1], pt[0]]
@@ -241,9 +250,12 @@ routesRouter.post(
               maneuverType: maneuver.type || 'continue',
               modifier: maneuver.modifier || '',
               distanceMeters: Math.round(step.distance || 0),
-              durationSeconds: travelMode === 'WALKING'
-                ? Math.max(10, Math.round((step.distance || 0) / 1.25))
-                : Math.round(step.duration || 0),
+              durationSeconds:
+                travelMode === 'WALKING'
+                  ? Math.max(10, Math.round((step.distance || 0) / 1.25))
+                  : travelMode === 'TWO_WHEELER'
+                    ? Math.max(10, Math.round((step.distance || 0) / 4.2))
+                    : Math.round(step.duration || 0),
               location: loc,
             };
           });

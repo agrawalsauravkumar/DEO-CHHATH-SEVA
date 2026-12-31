@@ -1,9 +1,10 @@
 import { MapFacility } from '../types';
 import { OfflineDataService } from './OfflineDataService';
 import { isVerifiedMapFacility } from './MapFacilityValidation';
+import { apiUrl } from './apiUrl';
 
-const FEED_VERSION = '1';
-const API_URL = import.meta.env.VITE_MAP_FACILITIES_API_URL?.trim();
+const FEED_VERSION = '2';
+const EXTERNAL_API_URL = import.meta.env.VITE_MAP_FACILITIES_API_URL?.trim();
 export { isVerifiedMapFacility } from './MapFacilityValidation';
 
 export interface VerifiedFacilitiesResult {
@@ -14,14 +15,58 @@ export interface VerifiedFacilitiesResult {
   warning?: string;
 }
 
+function mapServerFacility(item: any): MapFacility | null {
+  if (!item || typeof item !== 'object') return null;
+  if (item.isArchived === true || item.isActive === false || item.isVerified === false) return null;
+  const candidate: MapFacility = {
+    id: String(item.id || ''),
+    name: String(item.name || '').trim(),
+    nameEn: typeof item.nameEn === 'string' && item.nameEn.trim() ? item.nameEn.trim() : undefined,
+    category: item.category,
+    latitude: Number(item.latitude),
+    longitude: Number(item.longitude),
+    description: typeof item.description === 'string' ? item.description : '',
+    landmark: typeof item.address === 'string' ? item.address : typeof item.landmark === 'string' ? item.landmark : undefined,
+    accessibilityInfo: typeof item.accessibilityInfo === 'string' ? item.accessibilityInfo : undefined,
+    verificationStatus: item.isVerified ? 'VERIFIED' : 'UNVERIFIED',
+    lastUpdated: typeof item.updatedAt === 'string' && item.updatedAt ? item.updatedAt : new Date().toISOString(),
+    source: typeof item.source === 'string' && item.source.trim() ? item.source : 'ADMIN_VERIFIED',
+  };
+  return isVerifiedMapFacility(candidate) ? candidate : null;
+}
+
+// Legacy seeded IDs in repository.ts that duplicate DEFAULT_AUTHENTIC_FACILITIES with older coords.
+// Admin-added locations (UUIDs via Google Maps link) are NEVER skipped.
+const LEGACY_DUPLICATE_SEED_IDS = new Set([
+  'fac-p1-college',
+  'fac-p2-highschool',
+  'fac-p3-amba',
+  'fac-med-chc',
+  'fac-med-suryakund',
+  'fac-t-1',
+  'fac-w-1',
+  'fac-help-control',
+  'fac-shuttle-1',
+]);
+
+function mergeWithBundled(serverFacilities: MapFacility[]): MapFacility[] {
+  const byId = new Map<string, MapFacility>();
+  DEFAULT_AUTHENTIC_FACILITIES.filter(isVerifiedMapFacility).forEach((f) => byId.set(f.id, f));
+  serverFacilities
+    .filter((f) => !LEGACY_DUPLICATE_SEED_IDS.has(f.id))
+    .forEach((f) => byId.set(f.id, f));
+  return Array.from(byId.values());
+}
+
 export const MapFacilityService = {
-  isConfigured: (): boolean => Boolean(API_URL),
+  isConfigured: (): boolean => true,
 
   async getVerifiedFacilities(signal?: AbortSignal): Promise<VerifiedFacilitiesResult> {
     let networkError: unknown;
-    if (API_URL && (typeof navigator === 'undefined' || navigator.onLine)) {
+    const targetUrl = EXTERNAL_API_URL || apiUrl('/api/facilities');
+    if (targetUrl && (typeof navigator === 'undefined' || navigator.onLine)) {
       try {
-        const response = await fetch(API_URL, {
+        const response = await fetch(targetUrl, {
           headers: { Accept: 'application/json' },
           signal,
         });
@@ -30,19 +75,22 @@ export const MapFacilityService = {
         }
 
         const payload: unknown = await response.json();
-        const facilities = Array.isArray(payload)
+        const rawList = Array.isArray(payload)
           ? payload
           : payload && typeof payload === 'object' && 'facilities' in payload
             ? (payload as { facilities?: unknown }).facilities
             : undefined;
-        if (!Array.isArray(facilities)) {
+        if (!Array.isArray(rawList)) {
           throw new Error('सुविधा डेटा का प्रारूप मान्य नहीं है।');
         }
 
-        const verified = facilities.filter(isVerifiedMapFacility);
-        if (facilities.length > 0 && verified.length === 0) {
-          throw new Error('सुविधा फ़ीड में कोई सत्यापित रिकॉर्ड मान्य नहीं है।');
-        }
+        const verified = EXTERNAL_API_URL
+          ? rawList.filter(isVerifiedMapFacility)
+          : rawList.map(mapServerFacility).filter((x): x is MapFacility => x !== null);
+
+        // Merge live admin-added/edited locations with bundled Deo places so map is always complete
+        const merged = EXTERNAL_API_URL ? verified : mergeWithBundled(verified);
+
         const version =
           payload && typeof payload === 'object' && 'version' in payload &&
           typeof (payload as { version?: unknown }).version === 'string'
@@ -51,12 +99,17 @@ export const MapFacilityService = {
 
         let syncedAt: number | undefined;
         try {
-          const snapshot = await OfflineDataService.saveVerifiedFacilities(verified, version);
+          const snapshot = await OfflineDataService.saveVerifiedFacilities(merged, version);
           syncedAt = snapshot.syncedAt;
         } catch (error) {
           console.error('Verified facility data could not be cached locally:', error);
         }
-        return { facilities: verified, source: 'NETWORK', version, syncedAt };
+        return {
+          facilities: merged,
+          source: verified.length > 0 ? 'NETWORK' : 'BUNDLED',
+          version,
+          syncedAt,
+        };
       } catch (error) {
         if (signal?.aborted) throw error;
         networkError = error;
@@ -96,8 +149,8 @@ export const DEFAULT_AUTHENTIC_FACILITIES: MapFacility[] = [
     name: 'देव सूर्य मंदिर (मुख्य गर्भगृह)',
     nameEn: 'Deo Sun Temple (Main Sanctum)',
     category: 'RELIGIOUS',
-    latitude: 24.6542,
-    longitude: 84.4371,
+    latitude: 24.65871,
+    longitude: 84.436984,
     description: 'त्रेतायुगीन पश्चिमाभिमुख सूर्य मंदिर गर्भगृह। छठ महापर्व का मुख्य दर्शन केंद्र।',
     landmark: 'सूर्य मंदिर चौक, देव',
     verificationStatus: 'VERIFIED',
@@ -164,8 +217,8 @@ export const DEFAULT_AUTHENTIC_FACILITIES: MapFacility[] = [
     name: 'सामुदायिक स्वास्थ्य केंद्र (सीएचसी देव अस्पताल)',
     nameEn: 'CHC Hospital Deo',
     category: 'MEDICAL',
-    latitude: 24.6575,
-    longitude: 84.4358,
+    latitude: 24.661068,
+    longitude: 84.432698,
     description: '24 घंटे आपातकालीन वार्ड, डॉक्टर, जीवन रक्षक दवाएं एवं 108 एम्बुलेंस बेस।',
     landmark: 'अस्पताल रोड, देव',
     verificationStatus: 'VERIFIED',

@@ -27,6 +27,8 @@ interface Props {
   routeGeometry?: [number, number][];
   onNavigateToPreview?: (item: LocationItem) => void;
   centerOnUserByDefault?: boolean;
+  hidePoiCard?: boolean;
+  cleanRouteView?: boolean;
 }
 
 export const DeoMap: React.FC<Props> = ({
@@ -35,6 +37,8 @@ export const DeoMap: React.FC<Props> = ({
   routeGeometry,
   onNavigateToPreview,
   centerOnUserByDefault = true,
+  hidePoiCard = false,
+  cleanRouteView = false,
 }) => {
   const {
     selectedMapItem,
@@ -279,7 +283,7 @@ export const DeoMap: React.FC<Props> = ({
       offlineRoutesLayerRef.current = null;
     }
 
-    if (!isOnline && OfflineMapService.isOfflineMapAvailable()) {
+    if (!isOnline && !showRouteLine && OfflineMapService.isOfflineMapAvailable()) {
       const offlineLayer = L.layerGroup().addTo(map);
       const routes = OfflineMapService.getOfflineRoutes();
       routes.forEach((route) => {
@@ -294,7 +298,7 @@ export const DeoMap: React.FC<Props> = ({
       });
       offlineRoutesLayerRef.current = offlineLayer;
     }
-  }, [isOnline]);
+  }, [isOnline, showRouteLine]);
 
   useEffect(() => {
     if (previousOnlineRef.current === isOnline) return;
@@ -317,6 +321,11 @@ export const DeoMap: React.FC<Props> = ({
 
     const markersLayer = markersLayerRef.current;
     markersLayer.clearLayers();
+
+    // In clean route preview / live navigation, always hide cluttered POI pins (even while loading route)
+    if (cleanRouteView) {
+      return;
+    }
 
     const filteredPOIs = verifiedPOIs.filter((poi) => enabledCategories[poi.category]);
 
@@ -369,7 +378,7 @@ export const DeoMap: React.FC<Props> = ({
 
       marker.addTo(markersLayer);
     });
-  }, [enabledCategories, selectedPOI, verifiedPOIs]);
+  }, [enabledCategories, selectedPOI, verifiedPOIs, cleanRouteView, showRouteLine]);
 
   // 3. Render and Update Real Device GPS Marker
   useEffect(() => {
@@ -595,58 +604,14 @@ export const DeoMap: React.FC<Props> = ({
           )}
         </div>
 
-        {/* ☰ सुविधाएँ Filter Button */}
-        <button
-          onClick={() => setFilterMenuOpen(!filterMenuOpen)}
-          className="pointer-events-auto min-h-[42px] px-3.5 bg-white/95 backdrop-blur-md border border-stone-300 text-stone-900 rounded-xl shadow-sm text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
-        >
-          <span>{isEnglish ? '☰ Filters' : '☰ सुविधाएँ'}</span>
-          <Filter className="w-3.5 h-3.5 text-amber-700" />
-        </button>
-      </div>
-
-      <div className="absolute top-14 left-3 right-3 z-[980] pointer-events-none space-y-1">
-        <div className="inline-flex rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#171D38] shadow-sm">
-          {isEnglish ? 'Map Area • Deo, Aurangabad, Bihar' : 'मानचित्र क्षेत्र • देव, औरंगाबाद, बिहार'}
-        </div>
-        <div className="max-w-[calc(100%-3.5rem)] rounded-lg border border-stone-300 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-stone-800 shadow-sm">
-          {deviceLocation ? (
-            <>
-              <span>
-                {locationStatus === 'success' || locationStatus === 'low-accuracy'
-                  ? isEnglish ? 'Current GPS Location' : 'वर्तमान GPS स्थान'
-                  : isEnglish ? 'Last Known GPS' : 'अंतिम प्राप्त GPS स्थान'}
-                {' '}• {isEnglish ? `Accuracy ±${Math.round(deviceLocation.accuracy)}m` : `सटीकता ±${Math.round(deviceLocation.accuracy)} मीटर`}
-              </span>
-              <span className="block text-[10px] text-stone-600">
-                {isEnglish ? 'Updated: ' : 'अंतिम अपडेट: '}
-                {new Date(deviceLocation.timestamp).toLocaleString(isEnglish ? 'en-IN' : 'hi-IN')}
-                {locationStatus === 'low-accuracy' ? (isEnglish ? ' • Low accuracy' : ' • कम सटीकता') : ''}
-              </span>
-              {locationErrorMessage && <span className="block text-rose-800">{locationErrorMessage}</span>}
-            </>
-          ) : locationStatus === 'loading' ? (
-            isEnglish ? 'Finding device GPS location…' : 'डिवाइस GPS स्थान खोजा जा रहा है…'
-          ) : locationErrorMessage ? (
-            <span className="text-rose-800">{locationErrorMessage}</span>
-          ) : (
-            isEnglish ? 'GPS unavailable • Showing Deo area map' : 'वर्तमान GPS स्थान उपलब्ध नहीं • देव क्षेत्र का मानचित्र'
-          )}
-        </div>
-        {!isOnline && facilityLoadStatus === 'cached' && (
-          <div className="max-w-[calc(100%-3.5rem)] rounded-lg border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[10px] font-bold text-amber-950 shadow-sm">
-            {isEnglish ? 'Offline saved verified data • Last sync: ' : 'ऑफलाइन सहेजा सत्यापित डेटा • अंतिम सिंक: '}
-            {facilityCacheTimestamp
-              ? new Date(facilityCacheTimestamp).toLocaleString(isEnglish ? 'en-IN' : 'hi-IN')
-              : isEnglish ? 'N/A' : 'समय उपलब्ध नहीं'}
-          </div>
-        )}
-        {locationErrorMessage && (
+        {/* ☰ सुविधाएँ Filter Button (hidden during clean route preview/navigation) */}
+        {!cleanRouteView && (
           <button
-            onClick={() => void requestDeviceLocation()}
-            className="pointer-events-auto min-h-[40px] rounded-lg bg-white px-3 text-xs font-black text-[#171D38] shadow-sm"
+            onClick={() => setFilterMenuOpen(!filterMenuOpen)}
+            className="pointer-events-auto min-h-[42px] px-3.5 bg-white/95 backdrop-blur-md border border-stone-300 text-stone-900 rounded-xl shadow-sm text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
           >
-            {isEnglish ? 'Retry GPS' : 'GPS फिर से प्रयास करें'}
+            <span>{isEnglish ? '☰ Filters' : '☰ सुविधाएँ'}</span>
+            <Filter className="w-3.5 h-3.5 text-amber-700" />
           </button>
         )}
       </div>
@@ -676,6 +641,7 @@ export const DeoMap: React.FC<Props> = ({
             </h4>
             <button
               onClick={() => setFilterMenuOpen(false)}
+              aria-label={isEnglish ? 'Close filters' : 'फ़िल्टर बंद करें'}
               className="p-1 rounded-lg text-[var(--chhath-text-muted)] hover:text-[var(--chhath-text)]"
             >
               <X className="w-4 h-4" />
@@ -730,6 +696,35 @@ export const DeoMap: React.FC<Props> = ({
       <div className={`relative w-full ${heightClass} bg-stone-200`}>
         {/* Leaflet DOM Node */}
         <div ref={mapContainerRef} className="w-full h-full z-10" />
+
+        {/* Compact non-obstructive bottom-left GPS / area chip anchored INSIDE the map canvas */}
+        {!tileError && (
+          <div className="absolute bottom-3 left-3 z-[940] pointer-events-none max-w-[calc(100%-6.5rem)] space-y-1">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-300/90 bg-white/92 backdrop-blur-sm px-2.5 py-1 text-[10px] font-bold text-stone-800 shadow-sm">
+              {deviceLocation ? (
+                <span>
+                  📍 ±{Math.round(deviceLocation.accuracy)}m
+                  {locationStatus === 'low-accuracy' ? (isEnglish ? ' (low)' : ' (कम)') : ''}
+                </span>
+              ) : locationStatus === 'loading' ? (
+                <span>{isEnglish ? 'Finding GPS…' : 'GPS खोज रहे…'}</span>
+              ) : (
+                <span>{isEnglish ? 'Deo, Bihar' : 'देव, बिहार'}</span>
+              )}
+              {!isOnline && facilityLoadStatus === 'cached' && (
+                <span className="text-amber-800">• {isEnglish ? 'Offline data' : 'ऑफ़लाइन डेटा'}</span>
+              )}
+            </div>
+            {locationErrorMessage && (
+              <button
+                onClick={() => void requestDeviceLocation()}
+                className="pointer-events-auto block min-h-[34px] rounded-lg border border-rose-200 bg-rose-50/95 px-2.5 text-[10px] font-black text-rose-900 shadow-sm"
+              >
+                {isEnglish ? 'Retry GPS' : 'GPS पुनः प्रयास करें'}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Show notice only when actual map tiles miss cache/network */}
         {tileError && (
@@ -820,7 +815,7 @@ export const DeoMap: React.FC<Props> = ({
       {/* ============================================================ */}
       {/* 6. POI INFORMATION CARD                                      */}
       {/* ============================================================ */}
-      {selectedPOI && (
+      {!hidePoiCard && selectedPOI && (
         <div
           style={{ background: 'var(--chhath-card-bg)', borderColor: 'var(--chhath-card-border)' }}
           className="border-t p-4 space-y-3 z-20"
@@ -844,7 +839,8 @@ export const DeoMap: React.FC<Props> = ({
                 {selectedPOI.description}
               </p>
               <p className="text-[11px] font-semibold text-emerald-700">
-                {isEnglish ? 'Verified' : 'सत्यापित'} • {selectedPOI.source} • {selectedPOI.lastUpdated}
+                {isEnglish ? 'Verified' : 'सत्यापित'} • {selectedPOI.source}
+                {selectedPOI.lastUpdated ? ` • ${new Date(selectedPOI.lastUpdated).toLocaleDateString(isEnglish ? 'en-IN' : 'hi-IN')}` : ''}
               </p>
               <div className="text-xs text-amber-700 font-bold pt-0.5">
                 <span>{isEnglish ? 'Distance: ' : 'दूरी: '}</span>
@@ -874,7 +870,7 @@ export const DeoMap: React.FC<Props> = ({
         </div>
       )}
 
-      {!selectedPOI && (
+      {!hidePoiCard && !selectedPOI && (
         <section
           style={{ background: 'var(--chhath-card-bg)', borderColor: 'var(--chhath-card-border)' }}
           className="border-t p-4 text-sm text-[var(--chhath-text-secondary)]"

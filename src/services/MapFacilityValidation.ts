@@ -8,6 +8,14 @@ const CATEGORIES = new Set<FacilityCategory>([
   'WATER',
   'HELP',
   'RELIGIOUS',
+  'POLICE',
+  'ENTRY_GATE',
+  'EXIT_GATE',
+  'PEDESTRIAN',
+  'VEHICLE',
+  'RESTRICTED',
+  'EMERGENCY',
+  'LOST_FOUND',
 ]);
 
 const hasValidOptionalText = (value: unknown): boolean =>

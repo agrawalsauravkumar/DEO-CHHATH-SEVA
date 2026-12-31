@@ -8,10 +8,10 @@ import { DEFAULT_AUTHENTIC_FACILITIES, MapFacilityService } from './MapFacilityS
 
 export const OFFLINE_TILE_CACHE_NAME = 'deo-map-tiles-v1';
 
-// Bounding box covering Deo Sun Temple, Surya Kund, Rudra Kund, CHC, P1/P2 Parking & Jasoiya entry
+// Bounding box covering real OSM Deo Sun Temple (24.65871), CHC Hospital (24.66107), ponds & parkings
 const DEO_TILE_BOUNDS = {
   minLat: 24.645,
-  maxLat: 24.668,
+  maxLat: 24.670,
   minLng: 84.418,
   maxLng: 84.445,
 };

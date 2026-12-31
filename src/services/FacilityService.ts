@@ -584,6 +584,77 @@ class FacilityServiceManager {
     this.persistFacilities();
   }
 
+  public async updateFacility(
+    id: string,
+    updates: Partial<Omit<Facility, 'id'>>
+  ): Promise<Facility> {
+    const body: Record<string, unknown> = {};
+    if (updates.name !== undefined) body.name = updates.name;
+    if (updates.nameEn !== undefined) body.nameEn = updates.nameEn;
+    if (updates.category !== undefined) body.category = updates.category;
+    if (updates.latitude !== undefined) body.latitude = updates.latitude;
+    if (updates.longitude !== undefined) body.longitude = updates.longitude;
+    if (updates.address !== undefined) body.address = updates.address;
+    if (updates.description !== undefined) body.description = updates.description;
+    if (updates.phone !== undefined) body.phone = updates.phone;
+    if (updates.verified !== undefined) body.isVerified = updates.verified;
+    if (updates.active !== undefined) body.isActive = updates.active;
+
+    const saved = await apiRequest<{
+      id: string;
+      name: string;
+      nameEn?: string;
+      category: FacilityCategory;
+      latitude: number;
+      longitude: number;
+      address?: string;
+      description?: string;
+      phone?: string;
+      isVerified: boolean;
+      isActive: boolean;
+      updatedAt: string;
+    }>(`/api/facilities/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }, true);
+
+    const updated: Facility = {
+      id: saved.id,
+      name: saved.name,
+      nameEn: saved.nameEn,
+      category: saved.category,
+      latitude: Number(saved.latitude),
+      longitude: Number(saved.longitude),
+      address: saved.address || '',
+      description: saved.description || '',
+      phone: saved.phone,
+      verified: saved.isVerified,
+      active: saved.isActive,
+      accessibility: true,
+      lastUpdated: new Date(saved.updatedAt).toLocaleString('hi-IN'),
+      source: saved.isVerified ? 'ADMIN_VERIFIED' : 'DEMO_DATA',
+    };
+    this.facilities = [updated, ...this.facilities.filter((item) => item.id !== updated.id)];
+    this.persistFacilities();
+    return updated;
+  }
+
+  public async resolveGoogleMapsLink(input: string): Promise<{
+    latitude: number;
+    longitude: number;
+    resolvedUrl?: string;
+  }> {
+    return apiRequest<{
+      success: boolean;
+      latitude: number;
+      longitude: number;
+      resolvedUrl?: string;
+    }>('/api/facilities/resolve-google-link', {
+      method: 'POST',
+      body: JSON.stringify({ input }),
+    }, true);
+  }
+
   public async archiveFacility(id: string): Promise<void> {
     await apiRequest(`/api/facilities/${encodeURIComponent(id)}`, {
       method: 'PUT',

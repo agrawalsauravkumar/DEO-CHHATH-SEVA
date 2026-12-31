@@ -34,7 +34,15 @@ export type DbFacilityCategory =
   | 'TOILET'
   | 'WATER'
   | 'HELP'
-  | 'RELIGIOUS';
+  | 'RELIGIOUS'
+  | 'POLICE'
+  | 'ENTRY_GATE'
+  | 'EXIT_GATE'
+  | 'PEDESTRIAN'
+  | 'VEHICLE'
+  | 'RESTRICTED'
+  | 'EMERGENCY'
+  | 'LOST_FOUND';
 export type DbParkingStatus = 'AVAILABLE' | 'LIMITED' | 'FULL' | 'CLOSED' | 'UNKNOWN';
 export type DbAnnouncementCategory =
   | 'EMERGENCY'

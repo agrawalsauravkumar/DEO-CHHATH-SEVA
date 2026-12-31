@@ -17,6 +17,10 @@ export interface CachedTileLayerOptions extends L.TileLayerOptions {
 class CachedTileLayer extends L.TileLayer {
   private onTileStatus?: CachedTileLayerOptions['onTileStatus'];
   private objectUrls = new WeakMap<HTMLImageElement, string>();
+  private okCount = 0;
+  private failCount = 0;
+  private statusTimer: number | null = null;
+  private lastServedCache = false;
 
   constructor(urlTemplate: string, options: CachedTileLayerOptions = {}) {
     const { onTileStatus, ...leafletOpts } = options;
@@ -30,6 +34,24 @@ class CachedTileLayer extends L.TileLayer {
         this.objectUrls.delete(img);
       }
     });
+    this.on('loading', () => {
+      this.okCount = 0;
+      this.failCount = 0;
+      this.lastServedCache = false;
+    });
+  }
+
+  private scheduleStatusReport() {
+    if (!this.onTileStatus || typeof window === 'undefined') return;
+    if (this.statusTimer !== null) return;
+    this.statusTimer = window.setTimeout(() => {
+      this.statusTimer = null;
+      this.onTileStatus?.({
+        servedFromCache: this.lastServedCache,
+        // Only warn when tiles actually fail with little/no successful loads
+        networkError: this.failCount > 0 && (this.okCount === 0 || this.failCount >= this.okCount),
+      });
+    }, 350);
   }
 
   override createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
@@ -37,43 +59,36 @@ class CachedTileLayer extends L.TileLayer {
     tile.alt = '';
     tile.setAttribute('role', 'presentation');
     tile.className = 'leaflet-tile';
-    if (this.options.crossOrigin) {
-      tile.crossOrigin = this.options.crossOrigin === true ? '' : String(this.options.crossOrigin);
-    }
 
     const networkUrl = this.getTileUrl(coords);
     const canonicalUrl = getCanonicalTileUrl(coords.z, coords.x, coords.y);
 
-    const loadFromNetwork = async (): Promise<boolean> => {
+    const finishOk = (fromCache: boolean) => {
+      this.okCount++;
+      if (fromCache) this.lastServedCache = true;
+      this.scheduleStatusReport();
+      done(undefined, tile);
+    };
+
+    const finishFail = () => {
+      this.failCount++;
+      this.scheduleStatusReport();
+      tile.src = EMPTY_TILE_DATA_URL;
+      done(new Error('tile-unavailable'), tile);
+    };
+
+    const tryDirectImgFallback = () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        return false;
+        finishFail();
+        return;
       }
-      try {
-        const resp = await fetch(networkUrl, { mode: 'cors' });
-        if (!resp.ok) return false;
-        const blob = await resp.clone().blob();
-        if (typeof window !== 'undefined' && 'caches' in window) {
-          caches
-            .open(OFFLINE_TILE_CACHE_NAME)
-            .then((cache) => cache.put(canonicalUrl, resp))
-            .catch(() => {
-              // Ignore quota or private-mode cache write failures silently
-            });
-        }
-        const objUrl = URL.createObjectURL(blob);
-        this.objectUrls.set(tile, objUrl);
-        tile.onload = () => done(undefined, tile);
-        tile.onerror = () => done(new Error('tile-render-error'), tile);
-        tile.src = objUrl;
-        this.onTileStatus?.({ servedFromCache: false, networkError: false });
-        return true;
-      } catch {
-        return false;
-      }
+      tile.onload = () => finishOk(false);
+      tile.onerror = () => finishFail();
+      tile.src = networkUrl;
     };
 
     const resolveTile = async () => {
-      // 1. Always check Cache Storage first when offline, or cache-first for fast Deo shrine browsing
+      // 1. Check Cache Storage first (works 100% offline in Web, PWA & Android WebView)
       if (typeof window !== 'undefined' && 'caches' in window) {
         try {
           const cache = await caches.open(OFFLINE_TILE_CACHE_NAME);
@@ -83,15 +98,13 @@ class CachedTileLayer extends L.TileLayer {
             if (blob.size > 0) {
               const objUrl = URL.createObjectURL(blob);
               this.objectUrls.set(tile, objUrl);
-              tile.onload = () => done(undefined, tile);
+              tile.onload = () => finishOk(true);
               tile.onerror = () => {
                 URL.revokeObjectURL(objUrl);
                 this.objectUrls.delete(tile);
-                tile.src = EMPTY_TILE_DATA_URL;
-                done(undefined, tile);
+                tryDirectImgFallback();
               };
               tile.src = objUrl;
-              this.onTileStatus?.({ servedFromCache: true, networkError: false });
               return;
             }
           }
@@ -100,12 +113,44 @@ class CachedTileLayer extends L.TileLayer {
         }
       }
 
-      // 2. Fetch from network and persist copy into deo-map-tiles-v1
-      const ok = await loadFromNetwork();
-      if (!ok) {
-        this.onTileStatus?.({ servedFromCache: false, networkError: true });
-        tile.src = EMPTY_TILE_DATA_URL;
-        done(new Error('tile-unavailable'), tile);
+      // 2. If offline and not in cache, fail gracefully without hanging
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        finishFail();
+        return;
+      }
+
+      // 3. Fetch via CORS so we can persist a reusable offline copy in Cache Storage
+      try {
+        const resp = await fetch(networkUrl, { mode: 'cors' });
+        if (!resp.ok) {
+          tryDirectImgFallback();
+          return;
+        }
+        const blob = await resp.clone().blob();
+        if (typeof window !== 'undefined' && 'caches' in window && blob.size > 0) {
+          caches
+            .open(OFFLINE_TILE_CACHE_NAME)
+            .then((cache) => cache.put(canonicalUrl, resp))
+            .catch(() => {
+              // Ignore quota errors
+            });
+        }
+        if (blob.size === 0) {
+          tryDirectImgFallback();
+          return;
+        }
+        const objUrl = URL.createObjectURL(blob);
+        this.objectUrls.set(tile, objUrl);
+        tile.onload = () => finishOk(false);
+        tile.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          this.objectUrls.delete(tile);
+          tryDirectImgFallback();
+        };
+        tile.src = objUrl;
+      } catch {
+        // Fallback to standard browser <img> load if fetch/CORS is blocked
+        tryDirectImgFallback();
       }
     };
 
@@ -125,7 +170,6 @@ export const MapService = {
       maxZoom: tileConfig.maxZoom,
       minZoom: tileConfig.minZoom,
       attribution: tileConfig.attribution,
-      crossOrigin: true,
       ...options,
     });
   },

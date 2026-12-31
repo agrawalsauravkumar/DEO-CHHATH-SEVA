@@ -3,25 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { DeoMap } from '../components/DeoMap';
 import { RouteService } from '../services/RouteService';
-import { TravelMode, LocationItem } from '../types';
-import { DEFAULT_AUTHENTIC_FACILITIES } from '../services/MapFacilityService';
+import { TravelMode } from '../types';
 import {
   ArrowLeft,
   Navigation,
   MapPin,
-  Clock,
   Footprints,
+  Bike,
   Car,
   AlertTriangle,
   ArrowDown,
   Loader2,
   RefreshCw,
   Search,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   SlidersHorizontal,
@@ -57,14 +55,14 @@ const COMMON_START_HUBS: StartPointOption[] = [
   {
     id: 'start-temple-gate',
     name: 'देव सूर्य मंदिर मुख्य द्वार',
-    latitude: 24.6542,
-    longitude: 84.4371,
+    latitude: 24.65871,
+    longitude: 84.436984,
   },
   {
     id: 'start-hospital',
     name: 'सामुदायिक स्वास्थ्य केंद्र (अस्पताल)',
-    latitude: 24.6555,
-    longitude: 84.4342,
+    latitude: 24.661068,
+    longitude: 84.432698,
   },
 ];
 
@@ -93,6 +91,7 @@ export const NavigationPreviewScreen: React.FC = () => {
   const [showStepsList, setShowStepsList] = useState<boolean>(false);
   const [isLoadingRoute, setIsLoadingRoute] = useState<boolean>(false);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const routeRequestSeqRef = useRef<number>(0);
 
   // Compute effective start point
   const effectiveStart = useMemo<StartPointOption | null>(() => {
@@ -138,6 +137,7 @@ export const NavigationPreviewScreen: React.FC = () => {
       return;
     }
 
+    const seq = ++routeRequestSeqRef.current;
     setIsLoadingRoute(true);
     setRouteError(null);
 
@@ -151,48 +151,41 @@ export const NavigationPreviewScreen: React.FC = () => {
         travelMode: mode,
       });
 
+      if (seq !== routeRequestSeqRef.current) return;
       setActiveRoute(result);
     } catch (err: unknown) {
+      if (seq !== routeRequestSeqRef.current) return;
       const message = err instanceof Error ? err.message : 'मार्ग सेवा से संपर्क नहीं हो पाया।';
       setRouteError(message);
       setActiveRoute(null);
     } finally {
-      setIsLoadingRoute(false);
+      if (seq === routeRequestSeqRef.current) {
+        setIsLoadingRoute(false);
+      }
     }
   };
 
   useEffect(() => {
     if (effectiveStart && destination?.latitude !== undefined) {
-      fetchRoute(travelMode);
+      void fetchRoute(travelMode);
     }
-  }, [effectiveStart?.id, effectiveStart?.latitude, destination?.id, travelMode]);
+  }, [effectiveStart?.id, effectiveStart?.latitude, effectiveStart?.longitude, destination?.id, travelMode]);
 
   const handleModeChange = (mode: TravelMode) => {
     setTravelMode(mode);
-    fetchRoute(mode);
   };
 
   const handleSelectStartHub = (hub: StartPointOption) => {
     setUseGpsAsStart(false);
     setSelectedStartHub(hub);
     setShowStartSelector(false);
-    fetchRoute(travelMode, hub);
   };
 
   const handleUseGps = async () => {
     setUseGpsAsStart(true);
     setSelectedStartHub(null);
     setShowStartSelector(false);
-    const success = await requestDeviceLocation();
-    if (success && deviceLocation) {
-      fetchRoute(travelMode, {
-        id: 'gps-device',
-        name: 'आपका वर्तमान GPS स्थान',
-        latitude: deviceLocation.latitude,
-        longitude: deviceLocation.longitude,
-        isGps: true,
-      });
-    }
+    await requestDeviceLocation();
   };
 
   const handleStartNav = () => {
@@ -207,20 +200,20 @@ export const NavigationPreviewScreen: React.FC = () => {
           <button
             onClick={goBack}
             className="min-h-[44px] px-3 -ml-2 rounded-xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-800 text-sm font-black flex items-center gap-1.5 transition-colors"
-            aria-label="वापस"
+            aria-label={isEnglish ? 'Back' : 'वापस'}
           >
             <ArrowLeft className="w-5 h-5 text-stone-800" />
-            <span>वापस</span>
+            <span>{isEnglish ? 'Back' : 'वापस'}</span>
           </button>
 
           <h1 className="text-base sm:text-lg font-black text-stone-900 truncate">
-            रास्ता पूर्वावलोकन (Route Preview)
+            {isEnglish ? 'Route Preview' : 'रास्ता पूर्वावलोकन'}
           </h1>
 
           <button
             onClick={() => setShowStartSelector(!showStartSelector)}
             className="p-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 active:scale-95 text-xs font-bold flex items-center gap-1"
-            title="शुरुआती स्थान बदलें"
+            title={isEnglish ? 'Change starting point' : 'शुरुआती स्थान बदलें'}
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
@@ -249,10 +242,10 @@ export const NavigationPreviewScreen: React.FC = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block">
-                      आरंभिक बिंदु (START POINT)
+                      {isEnglish ? 'Start Point' : 'आरंभिक बिंदु'}
                     </span>
                     <span className="text-xs sm:text-sm font-black text-stone-900 leading-tight block truncate">
-                      {effectiveStart?.name || 'आरंभिक स्थल चुनें'}
+                      {effectiveStart?.name || (isEnglish ? 'Select start point' : 'आरंभिक स्थल चुनें')}
                     </span>
                   </div>
                 </div>
@@ -260,9 +253,9 @@ export const NavigationPreviewScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowStartSelector(!showStartSelector)}
-                  className="shrink-0 px-2.5 py-1 text-xs font-bold text-[var(--chhath-royal-blue)] bg-sky-50 rounded-lg border border-sky-200 hover:bg-sky-100"
+                  className="shrink-0 px-2.5 py-1 text-xs font-bold text-[#171D38] bg-sky-50 rounded-lg border border-sky-200 hover:bg-sky-100"
                 >
-                  बदलें
+                  {isEnglish ? 'Change' : 'बदलें'}
                 </button>
               </div>
 
@@ -320,10 +313,10 @@ export const NavigationPreviewScreen: React.FC = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block">
-                      गंतव्य स्थल (DESTINATION)
+                      {isEnglish ? 'Destination' : 'गंतव्य स्थल'}
                     </span>
                     <span className="text-xs sm:text-sm font-black text-amber-900 leading-tight block truncate">
-                      {destination.name}
+                      {isEnglish ? destination.nameEn || destination.name : destination.name}
                     </span>
                   </div>
                 </div>
@@ -333,57 +326,75 @@ export const NavigationPreviewScreen: React.FC = () => {
                   onClick={() => navigate('search')}
                   className="shrink-0 px-2.5 py-1 text-xs font-bold text-amber-900 bg-amber-100 rounded-lg border border-amber-300 hover:bg-amber-200"
                 >
-                  बदलें
+                  {isEnglish ? 'Change' : 'बदलें'}
                 </button>
               </div>
             </div>
 
-            {/* Travel Mode Toggle (Default: 🚶 पैदल / Walking) */}
-            <div className="pt-2 border-t border-stone-100 flex items-center gap-2">
-              <span className="text-xs font-bold text-stone-600">मार्ग माध्यम:</span>
-              <div className="flex-1 grid grid-cols-2 gap-2">
+            {/* Travel Mode Toggle: Walk / Bike / Car (single crisp icons, zero duplicate emojis) */}
+            <div className="pt-2 border-t border-stone-100 space-y-1.5">
+              <span className="text-[11px] font-bold text-stone-600 block">
+                {isEnglish ? 'Travel Mode:' : 'मार्ग माध्यम:'}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
                 <button
+                  type="button"
                   onClick={() => handleModeChange('WALKING')}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                  className={`min-h-[42px] px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                     travelMode === 'WALKING'
-                      ? 'bg-amber-600 text-white shadow-xs'
+                      ? 'bg-[#C85518] text-white shadow-sm'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                   }`}
                 >
-                  <Footprints className="w-4 h-4" />
-                  <span>🚶 पैदल चलें</span>
+                  <Footprints className="w-4 h-4 shrink-0" />
+                  <span>{isEnglish ? 'Walk' : 'पैदल'}</span>
                 </button>
 
                 <button
-                  onClick={() => handleModeChange('DRIVING')}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
-                    travelMode === 'DRIVING'
-                      ? 'bg-amber-600 text-white shadow-xs'
+                  type="button"
+                  onClick={() => handleModeChange('TWO_WHEELER')}
+                  className={`min-h-[42px] px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                    travelMode === 'TWO_WHEELER'
+                      ? 'bg-[#C85518] text-white shadow-sm'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                   }`}
                 >
-                  <Car className="w-4 h-4" />
-                  <span>🚗 वाहन मार्ग</span>
+                  <Bike className="w-4 h-4 shrink-0" />
+                  <span>{isEnglish ? 'Bike' : 'बाइक'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleModeChange('DRIVING')}
+                  className={`min-h-[42px] px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                    travelMode === 'DRIVING'
+                      ? 'bg-[#C85518] text-white shadow-sm'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  <Car className="w-4 h-4 shrink-0" />
+                  <span>{isEnglish ? 'Car' : 'कार'}</span>
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Real Leaflet Map with Route Geometry */}
-        <div className="flex-1 min-h-[300px] rounded-2xl overflow-hidden shadow-inner border border-stone-300 relative">
+        {/* Real Leaflet Map with Clean Route Geometry */}
+        <div className="rounded-2xl overflow-hidden shadow-sm border border-stone-300 relative">
           <DeoMap
-            heightClass="h-full min-h-[300px]"
+            heightClass="h-[340px] sm:h-[420px]"
             routeGeometry={activeRoute?.geometry}
             showRouteLine={Boolean(activeRoute)}
+            cleanRouteView={true}
+            hidePoiCard={true}
           />
 
+          {/* Compact non-blocking top pill while recalculating (never blurs or covers the map!) */}
           {isLoadingRoute && (
-            <div className="absolute inset-0 z-[1000] bg-black/40 backdrop-blur-xs flex flex-col items-center justify-center text-white space-y-2">
-              <Loader2 className="w-8 h-8 text-amber-400 animate-spin" />
-              <p className="text-xs font-black bg-stone-900/90 px-3 py-1.5 rounded-xl border border-amber-300/40">
-                सड़क मार्ग की गणना हो रही है…
-              </p>
+            <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-[960] bg-[#171D38]/92 text-white px-3.5 py-1.5 rounded-full shadow-lg border border-[#E7C266]/60 flex items-center gap-2 text-xs font-bold whitespace-nowrap">
+              <Loader2 className="w-3.5 h-3.5 text-[#E7C266] animate-spin shrink-0" />
+              <span>{isEnglish ? 'Calculating route…' : 'सड़क मार्ग खोजा जा रहा है…'}</span>
             </div>
           )}
         </div>
@@ -422,16 +433,22 @@ export const NavigationPreviewScreen: React.FC = () => {
           <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs text-stone-500 font-semibold block">कुल सड़क दूरी</span>
+                <span className="text-xs text-stone-500 font-semibold block">
+                  {isEnglish ? 'Total Road Distance' : 'कुल सड़क दूरी'}
+                </span>
                 <span className="text-lg font-black text-stone-900">
                   {activeRoute.distanceDisplay}
                 </span>
               </div>
               <div className="text-right">
                 <span className="text-xs text-stone-500 font-semibold block">
-                  {travelMode === 'WALKING' ? 'पैदल अनुमानित समय' : 'वाहन अनुमानित समय'}
+                  {travelMode === 'WALKING'
+                    ? isEnglish ? 'Est. Walking Time' : 'पैदल अनुमानित समय'
+                    : travelMode === 'TWO_WHEELER'
+                      ? isEnglish ? 'Est. Bike Time' : 'बाइक अनुमानित समय'
+                      : isEnglish ? 'Est. Car Time' : 'कार अनुमानित समय'}
                 </span>
-                <span className="text-lg font-black text-amber-700">
+                <span className="text-lg font-black text-[#C85518]">
                   {activeRoute.durationDisplay}
                 </span>
               </div>
@@ -442,12 +459,19 @@ export const NavigationPreviewScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowStepsList(!showStepsList)}
-                className="font-bold text-[var(--chhath-royal-blue)] hover:underline flex items-center gap-1"
+                className="font-bold text-[#171D38] hover:underline flex items-center gap-1"
               >
-                <span>मोड़ (Maneuvers): {activeRoute.steps.length} निर्देश</span>
+                <span>
+                  {isEnglish
+                    ? `Turns: ${activeRoute.steps.length} steps`
+                    : `मोड़: ${activeRoute.steps.length} निर्देश`}
+                </span>
                 {showStepsList ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
-              <span className="font-mono text-[10px]">इंजन: {activeRoute.provider}</span>
+              <span className="font-mono text-[10px]">
+                {isEnglish ? 'Engine: ' : 'इंजन: '}
+                {activeRoute.provider}
+              </span>
             </div>
 
             {/* Expandable Turn-by-Turn Steps */}
@@ -461,7 +485,9 @@ export const NavigationPreviewScreen: React.FC = () => {
                     <div className="flex-1">
                       <p className="font-bold text-stone-800">{st.instruction}</p>
                       {st.distanceMeters > 0 && (
-                        <p className="text-[10px] text-stone-500">{st.distanceMeters} मीटर</p>
+                        <p className="text-[10px] text-stone-500">
+                          {st.distanceMeters} {isEnglish ? 'm' : 'मीटर'}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -472,10 +498,10 @@ export const NavigationPreviewScreen: React.FC = () => {
             {/* Start Navigation Action */}
             <button
               onClick={handleStartNav}
-              className="w-full min-h-[52px] bg-gradient-to-r from-[#F47B20] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] active:scale-98 text-white font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all border border-amber-300/40"
+              className="w-full min-h-[52px] bg-gradient-to-r from-[#C85518] to-[#A93F0B] hover:brightness-110 active:scale-98 text-white font-black text-base rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all border border-[#E7C266]/60"
             >
               <Navigation className="w-5 h-5 fill-white" />
-              <span>नेविगेशन प्रारंभ करें (Start Navigation)</span>
+              <span>{isEnglish ? 'Start Navigation' : 'नेविगेशन प्रारंभ करें'}</span>
             </button>
           </div>
         )}

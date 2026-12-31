@@ -40,7 +40,7 @@ export interface SmtpConfig {
 
 export function getSmtpConfig(): SmtpConfig {
   const user = (process.env.SMTP_USER || '').trim();
-  const pass = (process.env.SMTP_PASS || '').trim();
+  const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   const rawHost = (process.env.SMTP_HOST || '').trim();
   const isPlaceholder = (v: string) =>
     !v || /placeholder|replace|your_|example|change.?me/i.test(v);

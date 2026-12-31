@@ -21,6 +21,10 @@ import { DonationsAdminPanel } from '../components/DonationsAdminPanel';
 import { FeedbackAdminPanel } from '../components/FeedbackAdminPanel';
 import { apiUrl } from '../services/apiUrl';
 import {
+  extractCoordsFromGoogleMapsInput,
+  isGoogleShortMapsUrl,
+} from '../utils/googleMapsLink';
+import {
   AdminRole,
   AdminDashboardStats,
   TimeFilterPeriod,
@@ -60,6 +64,7 @@ import {
   Trash2,
   Edit,
   ExternalLink,
+  Link2,
   SlidersHorizontal,
   Database,
   ArrowUpRight,
@@ -131,14 +136,18 @@ export const AdminDashboardScreen: React.FC = () => {
   const [newAlertReason, setNewAlertReason] = useState<string>('');
   const [newAlertAltRoute, setNewAlertAltRoute] = useState<string>('');
 
-  // New facility form state
+  // New / Edit facility form state
+  const [editingFacilityId, setEditingFacilityId] = useState<string | null>(null);
   const [newFacName, setNewFacName] = useState<string>('');
   const [newFacCategory, setNewFacCategory] = useState<FacilityCategory>('PARKING');
   const [newFacAddress, setNewFacAddress] = useState<string>('');
   const [newFacDescription, setNewFacDescription] = useState<string>('');
   const [newFacPhone, setNewFacPhone] = useState<string>('');
+  const [newFacGoogleLink, setNewFacGoogleLink] = useState<string>('');
   const [newFacLatitude, setNewFacLatitude] = useState<string>('');
   const [newFacLongitude, setNewFacLongitude] = useState<string>('');
+  const [isResolvingLink, setIsResolvingLink] = useState<boolean>(false);
+  const [linkStatusMsg, setLinkStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // New announcement form state
   const [newAnnTitle, setNewAnnTitle] = useState<string>('');
@@ -314,40 +323,137 @@ export const AdminDashboardScreen: React.FC = () => {
     { id: 'settings', label: 'सिस्टम व PostGIS सेटिंग्स', icon: Settings },
   ];
 
+  const resetFacilityForm = () => {
+    setEditingFacilityId(null);
+    setNewFacName('');
+    setNewFacCategory('PARKING');
+    setNewFacAddress('');
+    setNewFacDescription('');
+    setNewFacPhone('');
+    setNewFacGoogleLink('');
+    setNewFacLatitude('');
+    setNewFacLongitude('');
+    setLinkStatusMsg(null);
+  };
+
+  const openAddFacilityModal = () => {
+    resetFacilityForm();
+    setShowAddFacilityModal(true);
+  };
+
+  const openEditFacilityModal = (fac: Facility) => {
+    setEditingFacilityId(fac.id);
+    setNewFacName(fac.name);
+    setNewFacCategory(fac.category);
+    setNewFacAddress(fac.address || '');
+    setNewFacDescription(fac.description || '');
+    setNewFacPhone(fac.phone || '');
+    setNewFacGoogleLink('');
+    setNewFacLatitude(String(fac.latitude));
+    setNewFacLongitude(String(fac.longitude));
+    setLinkStatusMsg(null);
+    setShowAddFacilityModal(true);
+  };
+
+  const handleResolveGoogleLink = async (rawOverride?: string) => {
+    const raw = (rawOverride ?? newFacGoogleLink).trim();
+    if (!raw) {
+      setLinkStatusMsg({ type: 'err', text: 'कृपया Google Maps लिंक या latitude, longitude पेस्ट करें।' });
+      return;
+    }
+
+    const direct = extractCoordsFromGoogleMapsInput(raw);
+    if (direct) {
+      setNewFacLatitude(direct.latitude.toFixed(6));
+      setNewFacLongitude(direct.longitude.toFixed(6));
+      setLinkStatusMsg({
+        type: 'ok',
+        text: `सटीक GPS मिल गया: ${direct.latitude.toFixed(6)}, ${direct.longitude.toFixed(6)}`,
+      });
+      return;
+    }
+
+    if (!isGoogleShortMapsUrl(raw)) {
+      setLinkStatusMsg({
+        type: 'err',
+        text: 'लिंक में GPS नहीं मिला। Google Maps पर पिन दबाकर Share → Copy link या "24.65871, 84.43698" पेस्ट करें।',
+      });
+      return;
+    }
+
+    setIsResolvingLink(true);
+    setLinkStatusMsg(null);
+    try {
+      const resolved = await FacilityService.resolveGoogleMapsLink(raw);
+      setNewFacLatitude(resolved.latitude.toFixed(6));
+      setNewFacLongitude(resolved.longitude.toFixed(6));
+      setLinkStatusMsg({
+        type: 'ok',
+        text: `शॉर्ट लिंक से सटीक GPS मिल गया: ${resolved.latitude.toFixed(6)}, ${resolved.longitude.toFixed(6)}`,
+      });
+    } catch (error) {
+      setLinkStatusMsg({
+        type: 'err',
+        text: error instanceof Error ? error.message : 'Google Maps लिंक खोला नहीं जा सका।',
+      });
+    } finally {
+      setIsResolvingLink(false);
+    }
+  };
+
   const handleCreateFacility = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFacName.trim()) return;
-    const latitude = Number(newFacLatitude);
-    const longitude = Number(newFacLongitude);
+    let latitude = Number(newFacLatitude);
+    let longitude = Number(newFacLongitude);
+
+    if ((!Number.isFinite(latitude) || !Number.isFinite(longitude)) && newFacGoogleLink.trim()) {
+      const direct = extractCoordsFromGoogleMapsInput(newFacGoogleLink);
+      if (direct) {
+        latitude = direct.latitude;
+        longitude = direct.longitude;
+      }
+    }
+
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
       !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      showToast('कृपया सुविधा के सही अक्षांश और देशांतर दर्ज करें।');
+      showToast('कृपया पहले Google Maps लिंक पेस्ट करें या सही latitude, longitude दर्ज करें।');
       return;
     }
     try {
-      await FacilityService.addFacility({
-        name: newFacName.trim(),
-        category: newFacCategory,
-        latitude,
-        longitude,
-        address: newFacAddress.trim(),
-        description: newFacDescription.trim(),
-        verified: true,
-        active: true,
-        phone: newFacPhone.trim() || undefined,
-        source: 'ADMIN_VERIFIED',
-      });
-      setNewFacName('');
-      setNewFacAddress('');
-      setNewFacDescription('');
-      setNewFacPhone('');
-      setNewFacLatitude('');
-      setNewFacLongitude('');
+      if (editingFacilityId) {
+        await FacilityService.updateFacility(editingFacilityId, {
+          name: newFacName.trim(),
+          category: newFacCategory,
+          latitude,
+          longitude,
+          address: newFacAddress.trim(),
+          description: newFacDescription.trim(),
+          phone: newFacPhone.trim() || undefined,
+          verified: true,
+          active: true,
+        });
+        showToast('लोकेशन सफलतापूर्वक अपडेट होकर मैप पर लाइव हो गई।');
+      } else {
+        await FacilityService.addFacility({
+          name: newFacName.trim(),
+          category: newFacCategory,
+          latitude,
+          longitude,
+          address: newFacAddress.trim(),
+          description: newFacDescription.trim(),
+          verified: true,
+          active: true,
+          phone: newFacPhone.trim() || undefined,
+          source: 'ADMIN_VERIFIED',
+        });
+        showToast('नई लोकेशन सर्वर पर जुड़ गई — अब यह लाइव मैप और सर्च में दिखेगी।');
+      }
+      resetFacilityForm();
       setShowAddFacilityModal(false);
       setRefreshTrigger((prev) => prev + 1);
-      showToast('नई सुविधा सर्वर पर सफलतापूर्वक जोड़ी गई।');
     } catch (error) {
-      showToast(`सुविधा नहीं जोड़ी गई: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
+      showToast(`लोकेशन सेव नहीं हुई: ${error instanceof Error ? error.message : 'सर्वर त्रुटि'}`);
     }
   };
 
@@ -1224,11 +1330,11 @@ export const AdminDashboardScreen: React.FC = () => {
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowAddFacilityModal(true)}
+                  onClick={openAddFacilityModal}
                   className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-xs rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>नई सुविधा जोड़ें</span>
+                  <span>नई लोकेशन जोड़ें (Google लिंक)</span>
                 </button>
               </div>
 
@@ -1277,6 +1383,22 @@ export const AdminDashboardScreen: React.FC = () => {
                           </td>
                           <td className="py-3">
                             <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={() => openEditFacilityModal(fac)}
+                                className="p-1 text-sky-700 hover:text-sky-900 hover:bg-sky-50 rounded"
+                                title="एडिट करें (Google लिंक से GPS बदलें)"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${fac.latitude},${fac.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded"
+                                title="Google Maps पर देखें"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
                               <button
                                 onClick={async () => {
                                   try {
@@ -1679,25 +1801,82 @@ export const AdminDashboardScreen: React.FC = () => {
       {/* Modal: Add Facility */}
       {showAddFacilityModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-stone-100 pb-2">
-              <h3 className="text-base font-black text-stone-900">📍 नई जनसुविधा जोड़ें</h3>
-              <button onClick={() => setShowAddFacilityModal(false)} className="p-1 text-stone-400 hover:text-stone-700">
+              <h3 className="text-base font-black text-stone-900">
+                {editingFacilityId ? '✏️ लोकेशन अपडेट करें (Google लिंक)' : '📍 नई लोकेशन जोड़ें (Google लिंक)'}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowAddFacilityModal(false);
+                  resetFacilityForm();
+                }}
+                className="p-1 text-stone-400 hover:text-stone-700"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateFacility} className="space-y-3 text-xs">
               <div>
-                <label className="font-bold text-stone-700 block mb-1">सुविधा का नाम</label>
+                <label className="font-bold text-stone-700 block mb-1">लोकेशन / सुविधा का नाम *</label>
                 <input
                   type="text"
                   value={newFacName}
                   onChange={(e) => setNewFacName(e.target.value)}
-                  placeholder="उदा. सूर्य कुंड नया आरओ वाटर बूथ"
+                  placeholder="उदा. सूर्य कुंड मुख्य घाट / पार्किंग P1"
                   className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
                   required
                 />
+              </div>
+
+              {/* Google Maps Link Paste Box */}
+              <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-3 space-y-2">
+                <label className="font-black text-amber-950 flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Google Maps लिंक पेस्ट करें (सबसे आसान तरीका)</span>
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newFacGoogleLink}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewFacGoogleLink(val);
+                      const direct = extractCoordsFromGoogleMapsInput(val);
+                      if (direct) {
+                        setNewFacLatitude(direct.latitude.toFixed(6));
+                        setNewFacLongitude(direct.longitude.toFixed(6));
+                        setLinkStatusMsg({
+                          type: 'ok',
+                          text: `सटीक GPS मिल गया: ${direct.latitude.toFixed(6)}, ${direct.longitude.toFixed(6)}`,
+                        });
+                      } else if (!val.trim()) {
+                        setLinkStatusMsg(null);
+                      }
+                    }}
+                    placeholder="https://maps.app.goo.gl/... या 24.65871, 84.43698"
+                    className="flex-1 bg-white border border-amber-300 rounded-xl px-2.5 py-2 font-semibold text-stone-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleResolveGoogleLink()}
+                    disabled={isResolvingLink || !newFacGoogleLink.trim()}
+                    className="shrink-0 px-3 py-2 bg-[#171D38] hover:brightness-110 disabled:opacity-50 text-white font-black rounded-xl inline-flex items-center gap-1"
+                  >
+                    {isResolvingLink && <RefreshCw className="w-3 h-3 animate-spin" />}
+                    <span>GPS निकालें</span>
+                  </button>
+                </div>
+                {linkStatusMsg && (
+                  <p className={`text-[11px] font-bold ${linkStatusMsg.type === 'ok' ? 'text-emerald-800' : 'text-rose-700'}`}>
+                    {linkStatusMsg.type === 'ok' ? '✓ ' : '⚠️ '}
+                    {linkStatusMsg.text}
+                  </p>
+                )}
+                <p className="text-[10px] text-amber-900/80 leading-snug">
+                  Google Maps में किसी भी जगह पर उंगली दबाकर पिन रखें → <strong>Share → Copy link</strong> यहाँ पेस्ट करें। मैप पर वह लोकेशन तुरंत लाइव हो जाएगी और पैदल/बाइक/कार रूटिंग चलेगी!
+                </p>
               </div>
 
               <div>
@@ -1707,12 +1886,21 @@ export const AdminDashboardScreen: React.FC = () => {
                   onChange={(e) => setNewFacCategory(e.target.value as any)}
                   className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
                 >
+                  <option value="RELIGIOUS">☀️ RELIGIOUS (मंदिर व घाट)</option>
                   <option value="PARKING">🅿️ PARKING (पार्किंग)</option>
-                  <option value="SHUTTLE">🛺 SHUTTLE (शटल)</option>
-                  <option value="MEDICAL">🚑 MEDICAL (चिकित्सा)</option>
+                  <option value="SHUTTLE">🛺 SHUTTLE (ई-रिक्शा शटल)</option>
+                  <option value="MEDICAL">🚑 MEDICAL (अस्पताल / फर्स्ट एड)</option>
+                  <option value="POLICE">👮 POLICE (पुलिस / सुरक्षा पोस्ट)</option>
                   <option value="TOILET">🚻 TOILET (शौचालय)</option>
                   <option value="WATER">💧 WATER (पेयजल)</option>
                   <option value="HELP">🆘 HELP (सहायता केंद्र)</option>
+                  <option value="LOST_FOUND">📢 LOST_FOUND (खोया-पाया केंद्र)</option>
+                  <option value="ENTRY_GATE">⛩️ ENTRY_GATE (प्रवेश द्वार)</option>
+                  <option value="EXIT_GATE">🚪 EXIT_GATE (निकास द्वार)</option>
+                  <option value="PEDESTRIAN">🚶 PEDESTRIAN (पैदल मार्ग)</option>
+                  <option value="VEHICLE">🚗 VEHICLE (वाहन मार्ग)</option>
+                  <option value="RESTRICTED">⛔ RESTRICTED (प्रतिबंधित क्षेत्र)</option>
+                  <option value="EMERGENCY">🚨 EMERGENCY (आपातकालीन निकासी)</option>
                 </select>
               </div>
 
@@ -1739,7 +1927,20 @@ export const AdminDashboardScreen: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-bold text-stone-700 block mb-1">सटीक GPS निर्देशांक (latitude, longitude)</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-stone-700">GPS निर्देशांक (अपने आप भर जाएगा)</label>
+                  {newFacLatitude && newFacLongitude && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(newFacLatitude)},${encodeURIComponent(newFacLongitude)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-bold text-sky-700 hover:underline inline-flex items-center gap-0.5"
+                    >
+                      <span>Google Maps पर जाँचें</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="number"
@@ -1749,7 +1950,7 @@ export const AdminDashboardScreen: React.FC = () => {
                     value={newFacLatitude}
                     onChange={(e) => setNewFacLatitude(e.target.value)}
                     placeholder="Latitude"
-                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold font-mono"
                     required
                   />
                   <input
@@ -1760,7 +1961,7 @@ export const AdminDashboardScreen: React.FC = () => {
                     value={newFacLongitude}
                     onChange={(e) => setNewFacLongitude(e.target.value)}
                     placeholder="Longitude"
-                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold"
+                    className="w-full bg-stone-50 border border-stone-300 rounded-xl p-2.5 font-bold font-mono"
                     required
                   />
                 </div>
@@ -1783,11 +1984,14 @@ export const AdminDashboardScreen: React.FC = () => {
                   disabled={isSyncing}
                   className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-stone-950 font-black rounded-xl shadow-xs disabled:opacity-60"
                 >
-                  सत्यापित करें और जोड़ें
+                  {editingFacilityId ? 'अपडेट करें और मैप पर लाइव करें' : 'सेव करें और मैप पर लाइव करें'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowAddFacilityModal(false)}
+                  onClick={() => {
+                    setShowAddFacilityModal(false);
+                    resetFacilityForm();
+                  }}
                   className="py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl"
                 >
                   रद्द करें

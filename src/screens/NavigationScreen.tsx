@@ -258,23 +258,25 @@ export const NavigationScreen: React.FC = () => {
 
       {/* Middle: Real Interactive Leaflet Map */}
       <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-2 sm:p-3 flex flex-col space-y-3">
-        <div className="flex-1 min-h-[300px] rounded-2xl overflow-hidden shadow-2xl border border-stone-800 relative">
+        <div className="rounded-2xl overflow-hidden shadow-2xl border border-stone-800 relative">
           <DeoMap
-            heightClass="h-full min-h-[300px]"
+            heightClass="h-[340px] sm:h-[420px]"
             routeGeometry={activeRoute?.geometry}
             showRouteLine={Boolean(activeRoute && activeRoute.geometry && activeRoute.geometry.length > 1)}
             centerOnUserByDefault={true}
+            cleanRouteView={true}
+            hidePoiCard={true}
           />
         </div>
 
         {/* ARRIVAL SCREEN (When destination reached) */}
         {!routeAvailable ? (
           <section className="rounded-2xl border border-amber-400 bg-stone-900 p-5 text-center text-white">
-            <h2 className="font-black text-amber-300">रूट सेवा अभी उपलब्ध नहीं है</h2>
+            <h2 className="font-black text-amber-300">रूट गणना तैयार हो रही है</h2>
             <p className="mt-2 text-sm text-stone-200">
               {!isOnline
-                ? 'इंटरनेट कनेक्शन नहीं है। GPS स्थान उपलब्ध हो सकता है, लेकिन लाइव रूट और दिशा-निर्देश नहीं।'
-                : 'वास्तविक रूट और दिशा-निर्देश मिलने तक नेविगेशन शुरू नहीं होगा।'}
+                ? 'ऑफलाइन मोड में देव के स्थानीय पैदल सड़क नेटवर्क व GPS से अनुमानित मार्ग बनाया जा सकता है।'
+                : 'सड़क मार्ग और दिशा-निर्देश प्राप्त करने के लिए नीचे बटन दबाएँ।'}
             </p>
             <button
               onClick={handleRecalculate}

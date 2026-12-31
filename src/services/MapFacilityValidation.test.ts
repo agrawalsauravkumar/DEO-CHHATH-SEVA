@@ -18,6 +18,10 @@ test('map facility validation accepts only complete verified records with valid 
   assert.equal(isVerifiedMapFacility(verifiedFacility), true);
   assert.equal(isVerifiedMapFacility({ ...verifiedFacility, verificationStatus: 'PENDING' }), false);
   assert.equal(isVerifiedMapFacility({ ...verifiedFacility, source: 'demo feed' }), false);
+  assert.equal(isVerifiedMapFacility({ ...verifiedFacility, category: 'POLICE' }), true);
+  assert.equal(isVerifiedMapFacility({ ...verifiedFacility, category: 'LOST_FOUND' }), true);
+  assert.equal(isVerifiedMapFacility({ ...verifiedFacility, category: 'ENTRY_GATE' }), true);
+  assert.equal(isVerifiedMapFacility({ ...verifiedFacility, category: 'EMERGENCY' }), true);
   assert.equal(isVerifiedMapFacility({ ...verifiedFacility, category: 'UNKNOWN' }), false);
   assert.equal(isVerifiedMapFacility({ ...verifiedFacility, latitude: 91 }), false);
   assert.equal(isVerifiedMapFacility({ ...verifiedFacility, longitude: Number.NaN }), false);

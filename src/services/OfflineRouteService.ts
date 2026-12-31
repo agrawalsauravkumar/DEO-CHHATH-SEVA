@@ -32,8 +32,8 @@ const DEO_ROAD_NODES: Record<string, { name: string; lat: number; lng: number; l
   },
   'node_hospital_turn': {
     name: 'अस्पताल मोड़ (सामुदायिक स्वास्थ्य केंद्र)',
-    lat: 24.6555,
-    lng: 84.4342,
+    lat: 24.661068,
+    lng: 84.432698,
     links: ['node_college_turn', 'node_temple_chowk', 'node_thana_more'],
   },
   'node_high_school_turn': {
@@ -50,8 +50,8 @@ const DEO_ROAD_NODES: Record<string, { name: string; lat: number; lng: number; l
   },
   'node_temple_chowk': {
     name: 'देव सूर्य मंदिर सिंहद्वार चौक',
-    lat: 24.6542,
-    lng: 84.4371,
+    lat: 24.65871,
+    lng: 84.436984,
     links: ['node_hospital_turn', 'node_thana_more', 'node_surya_kund_ghat'],
   },
   'node_surya_kund_ghat': {
@@ -196,8 +196,9 @@ export const OfflineRouteService = {
     }
     const distanceMeters = Math.max(50, Math.round(totalMeters));
 
-    // Pedestrian: 1.25 m/s (~4.5 km/h) | Vehicle: 5.5 m/s (~20 km/h in mela zone)
-    const speed = travelMode === 'WALKING' ? 1.25 : 5.5;
+    // Pedestrian: 1.25 m/s (~4.5 km/h) | Bike: 4.2 m/s (~15 km/h) | Car: 5.5 m/s (~20 km/h in mela zone)
+    const speed =
+      travelMode === 'WALKING' ? 1.25 : travelMode === 'TWO_WHEELER' ? 4.2 : 5.5;
     const durationSeconds = Math.max(60, Math.round(distanceMeters / speed));
 
     // 5. Generate turn-by-turn road steps

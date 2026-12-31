@@ -36,6 +36,15 @@ test('OfflineRouteService adjusts duration between walking and driving modes', a
     travelMode: 'WALKING',
   });
 
+  const bikeRoute = await OfflineRouteService.calculateRoute({
+    startLatitude: 24.6565,
+    startLongitude: 84.4285,
+    destinationLatitude: 24.6538,
+    destinationLongitude: 84.4378,
+    destinationName: 'सूर्य कुंड महातीर्थ',
+    travelMode: 'TWO_WHEELER',
+  });
+
   const driveRoute = await OfflineRouteService.calculateRoute({
     startLatitude: 24.6565,
     startLongitude: 84.4285,
@@ -45,6 +54,7 @@ test('OfflineRouteService adjusts duration between walking and driving modes', a
     travelMode: 'DRIVING',
   });
 
-  assert.ok(walkRoute.durationSeconds > driveRoute.durationSeconds, 'Walking should take longer than driving');
+  assert.ok(walkRoute.durationSeconds > bikeRoute.durationSeconds, 'Walking should take longer than bike');
+  assert.ok(bikeRoute.durationSeconds > driveRoute.durationSeconds, 'Bike should take slightly longer than car in local graph');
 });
 

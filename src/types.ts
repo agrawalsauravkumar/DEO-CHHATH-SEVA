@@ -79,7 +79,7 @@ export type GeolocationStatus =
   | 'timeout'
   | 'low-accuracy';
 
-export type TravelMode = 'WALKING' | 'DRIVING';
+export type TravelMode = 'WALKING' | 'TWO_WHEELER' | 'DRIVING';
 
 export interface RouteStep {
   id: string;

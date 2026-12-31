@@ -35,9 +35,9 @@ export interface POIItem {
 
 // Configurable Default Center for Deo, Aurangabad, Bihar, India
 export const DEO_DEFAULT_CENTER = {
-  latitude: 24.6542,
-  longitude: 84.4371,
-  zoom: 15,
+  latitude: 24.65871,
+  longitude: 84.436984,
+  zoom: 16,
   name: 'देव सूर्य मंदिर तीर्थ क्षेत्र',
   district: 'औरंगाबाद, बिहार',
 };
@@ -49,8 +49,8 @@ export const DEMO_POIS: POIItem[] = [
     name: 'देव सूर्य मंदिर (मुख्य गर्भगृह)',
     nameEn: 'Deo Sun Temple (Main Sanctum)',
     category: 'RELIGIOUS',
-    latitude: 24.6542,
-    longitude: 84.4371,
+    latitude: 24.65871,
+    longitude: 84.436984,
     description: 'त्रेतायुगीन पश्चिमाभिमुख सूर्य मंदिर गर्भगृह। छठ महापर्व का मुख्य दर्शन केंद्र। (नमूना/डेमो डेटा)',
     landmark: 'सूर्य मंदिर चौक, देव',
     status: 'खुला है',
@@ -153,8 +153,8 @@ export const DEMO_POIS: POIItem[] = [
     name: 'देव सामुदायिक स्वास्थ्य केंद्र (अस्पताल)',
     nameEn: 'CHC Deo Hospital (24x7 Emergency)',
     category: 'MEDICAL',
-    latitude: 24.6575,
-    longitude: 84.4342,
+    latitude: 24.661068,
+    longitude: 84.432698,
     description: '24 घंटे आपातकालीन ट्रॉमा सेंटर, 10 बेड आईसीयू, ऑक्सीजन व 108 एम्बुलेंस बेस कैंप।',
     landmark: 'अंबा-देव मुख्य मार्ग, देव',
     status: 'खुला है',
