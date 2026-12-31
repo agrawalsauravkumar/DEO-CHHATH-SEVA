@@ -17,7 +17,35 @@ const STORAGE_KEYS = {
   CURRENT_USER_NAME: 'deo_family_user_name',
   SHARING_STATE: 'deo_family_sharing_state',
   ALERTS: 'deo_family_alerts',
+  CARD_MEMBERS: 'deo_family_safety_members',
+  MEETING_POINT: 'deo_family_meeting_point',
+  BACKUP_CONTACT: 'deo_family_backup_contact',
 };
+
+export interface FamilyMeetingPoint {
+  id: string;
+  nameHi: string;
+  nameEn: string;
+  latitude: number;
+  longitude: number;
+  note?: string;
+}
+
+export interface FamilyEmergencyBackup {
+  name: string;
+  phone: string;
+}
+
+export interface FamilyCardMemberInput {
+  id?: string;
+  name: string;
+  relationship?: string;
+  age?: number;
+  phone?: string;
+  clothing?: string;
+  medicalNote?: string;
+  photoDataUrl?: string;
+}
 
 const inMemoryStore = new Map<string, string>();
 
@@ -518,6 +546,137 @@ class FamilyServiceManager {
     if (minutes === 60) return '1 घंटा';
     if (minutes === 240) return '4 घंटे';
     return 'आज तक';
+  }
+
+  // ============================================================
+  // OFFLINE FAMILY SAFETY CARD (Name, Age, Phone, Relation, ID Notes)
+  // Stored cleanly on this device — zero fake multi-device tracking.
+  // ============================================================
+  public getFamilyCardMembers(): FamilyGroupMember[] {
+    try {
+      const raw = safeStorage.getItem(STORAGE_KEYS.CARD_MEMBERS);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as FamilyGroupMember[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  public saveFamilyCardMember(input: FamilyCardMemberInput): FamilyGroupMember {
+    const members = this.getFamilyCardMembers();
+    const cleanName = input.name.trim().slice(0, 80);
+    if (cleanName.length < 2) {
+      throw new Error('कृपया सदस्य का सही नाम दर्ज करें।');
+    }
+    const cleanAge =
+      typeof input.age === 'number' && Number.isFinite(input.age) && input.age >= 1 && input.age <= 120
+        ? Math.round(input.age)
+        : undefined;
+    const rawDigits = (input.phone || '').replace(/\D/g, '');
+    const normalizedPhone =
+      rawDigits.length === 12 && rawDigits.startsWith('91') ? rawDigits.slice(2) : rawDigits;
+    if (normalizedPhone && !/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      throw new Error('कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें या खाली छोड़ दें।');
+    }
+
+    const nowLabel = new Date().toLocaleDateString('en-IN');
+    if (input.id) {
+      const idx = members.findIndex((m) => m.id === input.id);
+      if (idx !== -1) {
+        const updated: FamilyGroupMember = {
+          ...members[idx],
+          name: cleanName,
+          relationship: input.relationship?.trim().slice(0, 40) || undefined,
+          age: cleanAge,
+          phone: normalizedPhone || undefined,
+          clothing: input.clothing?.trim().slice(0, 140) || undefined,
+          medicalNote: input.medicalNote?.trim().slice(0, 180) || undefined,
+          photoDataUrl: input.photoDataUrl,
+        };
+        members[idx] = updated;
+        safeStorage.setItem(STORAGE_KEYS.CARD_MEMBERS, JSON.stringify(members));
+        return updated;
+      }
+    }
+
+    const created: FamilyGroupMember = {
+      id: `fmem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      familyGroupId: 'local_safety_card',
+      userId: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: cleanName,
+      relationship: input.relationship?.trim().slice(0, 40) || undefined,
+      age: cleanAge,
+      phone: normalizedPhone || undefined,
+      clothing: input.clothing?.trim().slice(0, 140) || undefined,
+      medicalNote: input.medicalNote?.trim().slice(0, 180) || undefined,
+      photoDataUrl: input.photoDataUrl,
+      role: 'MEMBER',
+      locationSharingEnabled: false,
+      joinedAt: nowLabel,
+    };
+    members.push(created);
+    safeStorage.setItem(STORAGE_KEYS.CARD_MEMBERS, JSON.stringify(members));
+    return created;
+  }
+
+  public deleteFamilyCardMember(memberId: string): boolean {
+    const members = this.getFamilyCardMembers();
+    const filtered = members.filter((m) => m.id !== memberId);
+    if (filtered.length === members.length) return false;
+    safeStorage.setItem(STORAGE_KEYS.CARD_MEMBERS, JSON.stringify(filtered));
+    return true;
+  }
+
+  public getMeetingPoint(): FamilyMeetingPoint | null {
+    try {
+      const raw = safeStorage.getItem(STORAGE_KEYS.MEETING_POINT);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as FamilyMeetingPoint;
+      if (!parsed || typeof parsed.nameHi !== 'string') return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  public saveMeetingPoint(point: FamilyMeetingPoint | null): void {
+    if (!point) {
+      safeStorage.removeItem(STORAGE_KEYS.MEETING_POINT);
+      return;
+    }
+    safeStorage.setItem(STORAGE_KEYS.MEETING_POINT, JSON.stringify(point));
+  }
+
+  public getEmergencyBackupContact(): FamilyEmergencyBackup | null {
+    try {
+      const raw = safeStorage.getItem(STORAGE_KEYS.BACKUP_CONTACT);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as FamilyEmergencyBackup;
+      if (!parsed || !parsed.phone) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  public saveEmergencyBackupContact(contact: FamilyEmergencyBackup | null): void {
+    if (!contact || !contact.phone.trim()) {
+      safeStorage.removeItem(STORAGE_KEYS.BACKUP_CONTACT);
+      return;
+    }
+    const digits = contact.phone.replace(/\D/g, '');
+    const normalized = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+    if (!/^[6-9]\d{9}$/.test(normalized)) {
+      throw new Error('कृपया बैकअप के लिए वैध 10 अंकों का मोबाइल नंबर दर्ज करें।');
+    }
+    safeStorage.setItem(
+      STORAGE_KEYS.BACKUP_CONTACT,
+      JSON.stringify({
+        name: (contact.name || 'आपातकालीन संपर्क').trim().slice(0, 80),
+        phone: normalized,
+      })
+    );
   }
 }
 

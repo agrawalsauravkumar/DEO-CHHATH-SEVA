@@ -166,7 +166,15 @@ export interface DonationConfig {
   accountNumber: string;
   ifscCode: string;
   branchName: string;
+  cinNumber?: string;
+  registeredAddress?: string;
+  foundationPan?: string;
+  reg12aNumber?: string;
   reg80gNumber: string;
+  csrRegNumber?: string;
+  acceptsCsr?: boolean;
+  signatoryName?: string;
+  signatoryTitle?: string;
   taxBenefitNoteHi: string;
   taxBenefitNoteEn: string;
   contactPhone: string;
@@ -183,11 +191,19 @@ export const DEFAULT_DONATION_CONFIG: DonationConfig = {
   accountNumber: '45515098565',
   ifscCode: 'SBIN0012605',
   branchName: '',
+  cinNumber: 'U88900BR2026NPL085587',
+  registeredAddress: 'Deo, Aurangabad, Bihar - 824202',
+  foundationPan: '',
+  reg12aNumber: '',
   reg80gNumber: '',
+  csrRegNumber: '',
+  acceptsCsr: true,
+  signatoryName: 'Saurav Agrawal',
+  signatoryTitle: 'Director',
   taxBenefitNoteHi:
-    'सभी तीर्थ सेवाएँ पूर्णतः निःशुल्क हैं। सेवा सहयोग पूरी तरह स्वैच्छिक है। आधिकारिक रसीद / 80G विवरण संस्था द्वारा सत्यापन के बाद यहाँ साझा किए जाएँगे।',
+    'सभी तीर्थ सेवाएँ पूर्णतः निःशुल्क हैं। सेवा सहयोग पूरी तरह स्वैच्छिक है। संस्था 12A, 80G एवं CSR सहयोग हेतु पात्र है (आयकर नियमों एवं पात्रता के अधीन)।',
   taxBenefitNoteEn:
-    'All pilgrimage services are completely free. Donations are strictly voluntary. Official receipt / 80G details will be shared here once verified by the Foundation.',
+    'All pilgrimage services are completely free. Contributions are strictly voluntary. The Foundation welcomes eligible donations & CSR funding (12A & 80G subject to Income Tax Act rules).',
   contactPhone: '',
   contactEmail: 'nextgendevbhoomi@gmail.com',
 };
@@ -418,11 +434,43 @@ export function sanitizeDonationConfig(raw: unknown): DonationConfig {
     accountNumber: safeAccount,
     ifscCode: safeIfsc,
     branchName: String(src.branchName || '').trim().slice(0, 120),
+    cinNumber: String(src.cinNumber || DEFAULT_DONATION_CONFIG.cinNumber || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, '')
+      .trim()
+      .slice(0, 30),
+    registeredAddress: String(
+      src.registeredAddress || DEFAULT_DONATION_CONFIG.registeredAddress || ''
+    )
+      .trim()
+      .slice(0, 220),
+    foundationPan: String(src.foundationPan || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .trim()
+      .slice(0, 12),
+    reg12aNumber: String(src.reg12aNumber || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9/-]/g, '')
+      .trim()
+      .slice(0, 40),
     reg80gNumber: String(src.reg80gNumber || '')
       .toUpperCase()
       .replace(/[^A-Z0-9/-]/g, '')
       .trim()
       .slice(0, 40),
+    csrRegNumber: String(src.csrRegNumber || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9/-]/g, '')
+      .trim()
+      .slice(0, 40),
+    acceptsCsr: src.acceptsCsr !== false,
+    signatoryName: String(src.signatoryName || DEFAULT_DONATION_CONFIG.signatoryName || '')
+      .trim()
+      .slice(0, 80),
+    signatoryTitle: String(src.signatoryTitle || DEFAULT_DONATION_CONFIG.signatoryTitle || '')
+      .trim()
+      .slice(0, 80),
     taxBenefitNoteHi: String(src.taxBenefitNoteHi || DEFAULT_DONATION_CONFIG.taxBenefitNoteHi)
       .trim()
       .slice(0, 500),

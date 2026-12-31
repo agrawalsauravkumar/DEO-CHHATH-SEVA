@@ -49,6 +49,51 @@ test('FamilyService allows a member to join via invite code', () => {
   assert.ok(members.length >= 1);
 });
 
+test('FamilyService saves, updates, validates, and deletes offline Family Safety Card members', () => {
+  localStorage.clear();
+  const added = FamilyService.saveFamilyCardMember({
+    name: 'सुनीता देवी',
+    relationship: 'माता',
+    age: 62,
+    phone: '9876543210',
+    clothing: 'लाल साड़ी',
+    medicalNote: 'BP',
+  });
+  assert.equal(added.age, 62);
+  assert.equal(added.phone, '9876543210');
+
+  const updated = FamilyService.saveFamilyCardMember({
+    id: added.id,
+    name: 'सुनीता देवी',
+    relationship: 'माता',
+    age: 63,
+    phone: '919876543210',
+    clothing: 'पीली साड़ी',
+  });
+  assert.equal(updated.age, 63);
+  assert.equal(updated.phone, '9876543210');
+  assert.equal(FamilyService.getFamilyCardMembers().length, 1);
+
+  assert.throws(() =>
+    FamilyService.saveFamilyCardMember({ name: 'टेस्ट', phone: '12345' })
+  );
+
+  FamilyService.saveMeetingPoint({
+    id: 'deo-sun-temple',
+    nameHi: 'देव सूर्य मंदिर',
+    nameEn: 'Deo Sun Temple',
+    latitude: 24.65871,
+    longitude: 84.436984,
+  });
+  assert.equal(FamilyService.getMeetingPoint()?.id, 'deo-sun-temple');
+
+  FamilyService.saveEmergencyBackupContact({ name: 'बड़े भाई', phone: '9988776655' });
+  assert.equal(FamilyService.getEmergencyBackupContact()?.phone, '9988776655');
+
+  assert.equal(FamilyService.deleteFamilyCardMember(added.id), true);
+  assert.equal(FamilyService.getFamilyCardMembers().length, 0);
+});
+
 test('CHHATH_DEFAULT_PLAYLIST contains all 10 authentic devotional tracks with valid audio and lyrics', () => {
   assert.equal(CHHATH_DEFAULT_PLAYLIST.length, 10, 'Must have 10 sacred tracks');
 

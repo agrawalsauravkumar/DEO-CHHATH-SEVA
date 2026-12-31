@@ -746,7 +746,12 @@ export const ChhathSongPlayer: React.FC<ChhathSongPlayerProps> = ({
 
                 {/* Volume slider */}
                 <div className="hidden sm:flex items-center space-x-1.5">
-                  <button onClick={toggleMute} className="text-slate-400 hover:text-white p-1">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+                    className="text-slate-400 hover:text-white p-1"
+                  >
                     {isMuted || volume === 0 ? (
                       <VolumeX className="w-4 h-4 text-rose-400" />
                     ) : (

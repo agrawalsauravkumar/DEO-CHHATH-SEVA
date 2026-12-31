@@ -15,7 +15,7 @@
     "postinstall": "node scripts/patch-leaflet.js",
     "lint": "tsc --noEmit",
     "test": "npm run test:announcements && npm run test:app",
-    "test:app": "tsx --test src/screens/homeActions.test.ts src/services/AuthService.test.ts src/services/MapFacilityValidation.test.ts src/utils/indianMobileNumber.test.ts src/utils/languageSupport.test.ts src/locales/about.test.ts src/server/teamPhoto.test.ts src/server/teamValidation.test.ts src/server/auth/loginRateLimit.test.ts src/server/routes/index.test.ts src/server/routes/team.test.ts src/server/db/teamSeed.test.ts src/server/providers/sms/OtpService.test.ts src/services/FamilyService.test.ts src/services/LostFoundService.test.ts src/services/OfflineRouteService.test.ts src/services/AudioCacheService.test.ts",
+    "test:app": "tsx --test src/screens/homeActions.test.ts src/services/AuthService.test.ts src/services/MapFacilityValidation.test.ts src/utils/indianMobileNumber.test.ts src/utils/languageSupport.test.ts src/locales/about.test.ts src/server/teamPhoto.test.ts src/server/teamValidation.test.ts src/server/auth/loginRateLimit.test.ts src/server/routes/index.test.ts src/server/routes/team.test.ts src/server/routes/donations.test.ts src/server/db/teamSeed.test.ts src/server/providers/sms/OtpService.test.ts src/services/FamilyService.test.ts src/services/LostFoundService.test.ts src/services/OfflineRouteService.test.ts src/services/AudioCacheService.test.ts",
     "test:announcements": "tsx --test src/services/VerifiedAnnouncementValidation.test.ts"
   },
   "dependencies": {
@@ -30,6 +30,7 @@
     "nodemailer": "^11.4.1",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "tsx": "^4.21.0",
@@ -43,6 +44,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3",

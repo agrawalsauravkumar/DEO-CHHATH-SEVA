@@ -464,7 +464,18 @@ export const DonationsAdminPanel: React.FC<Props> = ({ notify }) => {
                                   message: d.message || undefined,
                                   status: d.status,
                                   createdAt: d.createdAt,
-                                  bankAccountSummary: 'State Bank of India (SBI) • A/C: 45515098565 • IFSC: SBIN0012605',
+                                  bankAccountSummary: (() => {
+                                    const cfg = FestivalConfigService.getConfig().donation;
+                                    const holder = (cfg?.accountHolder || cfg?.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION').trim();
+                                    const bank = (cfg?.bankName || 'State Bank of India (SBI)').trim();
+                                    const acc = (cfg?.accountNumber || '45515098565').trim();
+                                    const ifsc = (cfg?.ifscCode || 'SBIN0012605').trim();
+                                    return `Account Name: ${holder} • ${bank} • A/C: ${acc} • IFSC: ${ifsc}`;
+                                  })(),
+                                  cinNumber: FestivalConfigService.getConfig().donation?.cinNumber || undefined,
+                                  registeredAddress: FestivalConfigService.getConfig().donation?.registeredAddress || undefined,
+                                  signatoryName: FestivalConfigService.getConfig().donation?.signatoryName || undefined,
+                                  signatoryTitle: FestivalConfigService.getConfig().donation?.signatoryTitle || undefined,
                                   reg80gNumber: FestivalConfigService.getConfig().donation?.reg80gNumber || undefined,
                                 })
                               }

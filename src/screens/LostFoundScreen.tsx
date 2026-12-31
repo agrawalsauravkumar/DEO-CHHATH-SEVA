@@ -142,6 +142,27 @@ export const LostFoundScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('deo_lost_found_prefill');
+      if (!raw) return;
+      sessionStorage.removeItem('deo_lost_found_prefill');
+      const p = JSON.parse(raw) as Record<string, string>;
+      setSelectedReportType('LOST_PERSON');
+      if (p.category) setCategory(p.category);
+      if (p.title) setTitle(p.title);
+      if (p.age) setAge(p.age);
+      if (p.clothes) setClothes(p.clothes);
+      if (p.identifyingFeatures) setIdentifyingFeatures(p.identifyingFeatures);
+      if (p.locationStr) setLocationStr(p.locationStr);
+      if (p.contactName) setContactName(p.contactName);
+      if (p.contactPhone) setContactPhone(p.contactPhone);
+      setCurrentView('FORM');
+    } catch {
+      // ignore malformed prefill payload
+    }
+  }, []);
+
+  useEffect(() => {
     if (currentView !== 'LIST') return;
     if (!isOnline) {
       setReportLoadError('रिपोर्ट देखने के लिए इंटरनेट कनेक्शन आवश्यक है।');

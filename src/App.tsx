@@ -166,6 +166,9 @@ const FeedbackScreen = React.lazy(() =>
 const PrivacyPolicyScreen = React.lazy(() =>
   import('./screens/PrivacyPolicyScreen').then(({ PrivacyPolicyScreen }) => ({ default: PrivacyPolicyScreen }))
 );
+const ReceiptVerifyModal = React.lazy(() =>
+  import('./components/ReceiptVerifyModal').then(({ ReceiptVerifyModal }) => ({ default: ReceiptVerifyModal }))
+);
 
 const ScreenLoadingFallback = () => (
   <div
@@ -286,14 +289,7 @@ const MainRouter: React.FC = () => {
       case 'emergency':
         return <EmergencyScreen />;
       case 'family':
-        return (
-          <>
-            <div role="status" className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-500 bg-amber-50 p-3 text-sm font-bold text-amber-950">
-              परिवार स्थान-साझाकरण अभी स्थायी सर्वर स्टोरेज के बिना उपलब्ध नहीं है। इस सुविधा को लाइव सुरक्षा सेवा न मानें।
-            </div>
-            <FamilyScreen />
-          </>
-        );
+        return <FamilyScreen />;
       case 'lost-found':
         return <LostFoundScreen />;
       case 'volunteer':
@@ -441,9 +437,31 @@ const MainRouter: React.FC = () => {
 };
 
 export default function App() {
+  const [verifyRef, setVerifyRef] = React.useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = new URLSearchParams(window.location.search).get('ref');
+    if (!raw) return null;
+    const cleaned = raw.trim().toUpperCase();
+    return /^[A-Z0-9-]{6,40}$/.test(cleaned) ? cleaned : null;
+  });
+
+  const handleCloseVerify = React.useCallback(() => {
+    setVerifyRef(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('ref');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+
   return (
     <AppProvider>
       <MainRouter />
+      {verifyRef && (
+        <React.Suspense fallback={null}>
+          <ReceiptVerifyModal referenceCode={verifyRef} onClose={handleCloseVerify} />
+        </React.Suspense>
+      )}
     </AppProvider>
   );
 }

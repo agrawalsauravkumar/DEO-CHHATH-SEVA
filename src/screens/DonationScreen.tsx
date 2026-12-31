@@ -836,8 +836,12 @@ export const DonationScreen: React.FC = () => {
                       contactEmail: donation.contactEmail,
                       contactPhone: donation.contactPhone,
                       bankAccountSummary: hasBankDetails
-                        ? `${donation.bankName || 'Bank'} • A/C: ${donation.accountNumber} • IFSC: ${donation.ifscCode}`
+                        ? `Account Name: ${donation.accountHolder || donation.payeeName || 'NEXTGEN DEVBHOOMI FOUNDATION'} • ${donation.bankName || 'Bank'} • A/C: ${donation.accountNumber} • IFSC: ${donation.ifscCode}`
                         : undefined,
+                      cinNumber: donation.cinNumber || undefined,
+                      registeredAddress: donation.registeredAddress || undefined,
+                      signatoryName: donation.signatoryName || undefined,
+                      signatoryTitle: donation.signatoryTitle || undefined,
                       noteHi: donation.taxBenefitNoteHi,
                       noteEn: donation.taxBenefitNoteEn,
                       reg80gNumber: donation.reg80gNumber || undefined,

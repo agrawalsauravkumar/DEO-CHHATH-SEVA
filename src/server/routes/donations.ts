@@ -15,11 +15,34 @@ import {
   verifyDonationProofToken,
 } from '../donationProof';
 import { sendDonationReceiptEmail } from '../services/donationEmail';
+import { DEFAULT_DONATION_CONFIG } from '../../config/festivalConfig';
 
 export const donationsRouter = Router();
 
 const donationLimiter = new LoginAttemptLimiter(12, 15 * 60 * 1000, 10000);
 const verifyLimiter = new LoginAttemptLimiter(20, 15 * 60 * 1000, 10000);
+const publicReceiptVerifyLimiter = new LoginAttemptLimiter(30, 10 * 60 * 1000, 10000);
+
+const PURPOSE_LABELS: Record<string, { en: string; hi: string }> = {
+  general: { en: 'General Seva & Mela Support', hi: 'सामान्य जनसेवा एवं मेला सहयोग' },
+  prasad: { en: 'Free Prasad & Soop Distribution', hi: 'निःशुल्क महाप्रसाद व सूप सेवा' },
+  water: { en: 'Clean Drinking Water & Sanitation', hi: 'स्वच्छ पेयजल व स्वच्छता' },
+  medical: { en: 'Medical & First Aid Camp', hi: 'चिकित्सा व प्राथमिक उपचार शिविर' },
+  shelter: { en: 'Shelter & Pilgrim Helpdesk', hi: 'विश्राम गृह व सहायता केंद्र' },
+};
+
+function maskDonorName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => {
+      if (part.length <= 1) return '*';
+      if (part.length <= 3) return `${part[0]}${'*'.repeat(part.length - 1)}`;
+      return `${part.slice(0, 2)}${'*'.repeat(Math.min(part.length - 2, 5))}`;
+    })
+    .join(' ');
+}
 
 const ALLOWED_PURPOSES = new Set(['general', 'prasad', 'water', 'medical', 'shelter']);
 const ALLOWED_MODES = new Set<DonationPaymentMode>(['RAZORPAY', 'UPI', 'BANK_TRANSFER', 'CASH', 'PLEDGE']);
@@ -99,6 +122,66 @@ donationsRouter.get('/payment-config', (_req, res) => {
     mode: rzp.enabled ? (rzp.keyId.startsWith('rzp_live_') ? 'LIVE' : 'TEST') : 'NOT_CONFIGURED',
   });
 });
+
+// Public QR receipt verification endpoint (privacy-safe: NEVER leaks phone, email, PAN, UTR, or proof!)
+donationsRouter.get(
+  '/verify/:referenceCode',
+  asyncHandler(async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (!publicReceiptVerifyLimiter.consume(clientIp).allowed) {
+      return res.status(429).json({
+        found: false,
+        verified: false,
+        error: 'बहुत अधिक सत्यापन प्रयास हुए हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।',
+      });
+    }
+
+    const referenceCode = String(req.params.referenceCode || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{6,40}$/.test(referenceCode)) {
+      return res.status(400).json({
+        found: false,
+        verified: false,
+        error: 'अमान्य रसीद संदर्भ संख्या। कृपया सही QR कोड स्कैन करें।',
+      });
+    }
+
+    const record = await repository.getDonationByReference(referenceCode);
+    if (!record) {
+      return res.status(404).json({
+        found: false,
+        verified: false,
+        referenceCode,
+        error: 'इस संदर्भ संख्या का कोई भुगतान हमारे रिकॉर्ड में नहीं मिला।',
+      });
+    }
+
+    const isVerified = record.status === 'VERIFIED' || record.status === 'RECEIPT_SENT';
+    const purposeMeta = PURPOSE_LABELS[record.purpose] || { en: record.purpose, hi: record.purpose };
+
+    const cfg = await repository.getFestivalConfig().catch(() => null);
+    const organizationName = (cfg?.donation?.payeeName || DEFAULT_DONATION_CONFIG.payeeName).trim();
+    const cinNumber = (cfg?.donation?.cinNumber || DEFAULT_DONATION_CONFIG.cinNumber || '').trim().toUpperCase();
+
+    return res.json({
+      found: true,
+      verified: isVerified,
+      status: record.status,
+      referenceCode: record.referenceCode,
+      maskedDonorName: maskDonorName(record.donorName),
+      amountInr: Number(record.amountInr),
+      purpose: record.purpose,
+      purposeLabelEn: purposeMeta.en,
+      purposeLabelHi: purposeMeta.hi,
+      paymentMode: record.paymentMode,
+      verifiedAt: isVerified ? record.verifiedAt || record.updatedAt : null,
+      createdAt: record.createdAt,
+      organizationName,
+      cinNumber,
+      officialWebsite: 'https://nextgendevbhoomi.org',
+      sevaPortal: 'https://seva.nextgendevbhoomi.org',
+    });
+  })
+);
 
 // Create Razorpay order on server and store pending donation record
 donationsRouter.post(

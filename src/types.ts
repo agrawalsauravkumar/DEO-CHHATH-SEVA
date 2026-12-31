@@ -462,7 +462,11 @@ export interface FamilyGroupMember {
   userId: string;
   name: string;
   relationship?: string;
+  age?: number;
   phone?: string;
+  clothing?: string;
+  medicalNote?: string;
+  photoDataUrl?: string;
   role: 'OWNER' | 'MEMBER';
   locationSharingEnabled: boolean;
   sharingExpiresAt?: string;

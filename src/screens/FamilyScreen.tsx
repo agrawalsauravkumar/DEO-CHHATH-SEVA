@@ -3,1231 +3,1056 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  Edit3,
+  HeartPulse,
+  Info,
+  MapPin,
+  Navigation,
+  Phone,
+  Share2,
+  Shield,
+  Shirt,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/TopBar';
-import { DeoMap } from '../components/DeoMap';
-import { FamilyService } from '../services/FamilyService';
+import {
+  FamilyEmergencyBackup,
+  FamilyMeetingPoint,
+  FamilyService,
+} from '../services/FamilyService';
+import type { FamilyGroupMember, LocationItem } from '../types';
 
-const FAMILY_SAFETY_BACKEND_AVAILABLE = false;
-import {
-  FamilyGroup,
-  FamilyGroupMember,
-  FamilyAlertItem,
-  LocationItem,
-} from '../types';
-import {
-  Users,
-  UserPlus,
-  MapPin,
-  Compass,
-  AlertTriangle,
-  Clock,
-  Shield,
-  Copy,
-  Share2,
-  Check,
-  CheckCircle2,
-  Trash2,
-  LogOut,
-  Radio,
-  RadioTower,
-  Eye,
-  EyeOff,
-  Navigation,
-  RefreshCw,
-  Search,
-  WifiOff,
-} from 'lucide-react';
+const RELATION_OPTIONS = [
+  { value: 'माता', labelHi: 'माता', labelEn: 'Mother' },
+  { value: 'पिता', labelHi: 'पिता', labelEn: 'Father' },
+  { value: 'पत्नी', labelHi: 'पत्नी', labelEn: 'Wife' },
+  { value: 'पति', labelHi: 'पति', labelEn: 'Husband' },
+  { value: 'बेटा', labelHi: 'बेटा', labelEn: 'Son' },
+  { value: 'बेटी', labelHi: 'बेटी', labelEn: 'Daughter' },
+  { value: 'दादा/दादी', labelHi: 'दादा / दादी', labelEn: 'Grandparent' },
+  { value: 'भाई/बहन', labelHi: 'भाई / बहन', labelEn: 'Sibling' },
+  { value: 'रिश्तेदार', labelHi: 'रिश्तेदार', labelEn: 'Relative' },
+  { value: 'मित्र', labelHi: 'मित्र', labelEn: 'Friend' },
+  { value: 'अन्य', labelHi: 'अन्य', labelEn: 'Other' },
+];
+
+const MEETING_POINTS: Array<Omit<FamilyMeetingPoint, 'note'>> = [
+  {
+    id: 'deo-sun-temple',
+    nameHi: 'देव सूर्य मंदिर (मुख्य द्वार)',
+    nameEn: 'Deo Sun Temple (Main Gate)',
+    latitude: 24.65871,
+    longitude: 84.436984,
+  },
+  {
+    id: 'surya-kund-ghat',
+    nameHi: 'सूर्य कुंड घाट (मुख्य अर्घ्य)',
+    nameEn: 'Surya Kund Main Ghat',
+    latitude: 24.6538,
+    longitude: 84.4375,
+  },
+  {
+    id: 'rudra-kund-ghat',
+    nameHi: 'रुद्र कुंड घाट',
+    nameEn: 'Rudra Kund Ghat',
+    latitude: 24.6525,
+    longitude: 84.4358,
+  },
+  {
+    id: 'parking-p1',
+    nameHi: 'पार्किंग P1 (राजा जगन्नाथ स्कूल)',
+    nameEn: 'Parking P1 (Raja Jagannath School)',
+    latitude: 24.6508,
+    longitude: 84.4325,
+  },
+  {
+    id: 'chc-hospital-deo',
+    nameHi: 'सरकारी अस्पताल (CHC Deo)',
+    nameEn: 'CHC Hospital Deo',
+    latitude: 24.661068,
+    longitude: 84.432698,
+  },
+];
+
+async function compressPhotoToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('फोटो पढ़ी नहीं जा सकी।'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('अमान्य इमेज फ़ाइल।'));
+      img.onload = () => {
+        const maxDim = 280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('फोटो प्रोसेस नहीं हो सकी।'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function getAgeBadge(age: number | undefined, isEn: boolean) {
+  if (typeof age !== 'number' || !Number.isFinite(age)) return null;
+  if (age <= 12) {
+    return {
+      text: isEn ? `Child • ${age} yrs` : `बच्चा • ${age} वर्ष`,
+      cls: 'bg-amber-100 text-amber-900 border-amber-300',
+    };
+  }
+  if (age >= 60) {
+    return {
+      text: isEn ? `Senior • ${age} yrs` : `वरिष्ठ • ${age} वर्ष`,
+      cls: 'bg-indigo-100 text-indigo-900 border-indigo-300',
+    };
+  }
+  return {
+    text: isEn ? `${age} yrs` : `${age} वर्ष`,
+    cls: 'bg-stone-100 text-stone-700 border-stone-200',
+  };
+}
 
 export const FamilyScreen: React.FC = () => {
-  const { navigate, deviceLocation, isOnline, startNavigation, language } = useApp();
-  const isEnglish = language === 'en';
+  const { navigate, startNavigation, language, currentUser } = useApp();
+  const isEn = language === 'en';
 
-  // Active section tab: MEMBERS | SHARING | MAP | LOST_FLOW | ALERTS
-  const [activeTab, setActiveTab] = useState<'MEMBERS' | 'SHARING' | 'MAP' | 'LOST_FLOW' | 'ALERTS'>(
-    'MEMBERS'
-  );
-
-  // Group state
-  const [group, setGroup] = useState<FamilyGroup | null>(() => FamilyService.getFamilyGroup());
   const [members, setMembers] = useState<FamilyGroupMember[]>(() =>
-    FamilyService.getFamilyMembers()
+    FamilyService.getFamilyCardMembers()
   );
-  const [alerts, setAlerts] = useState<FamilyAlertItem[]>(() => FamilyService.getFamilyAlerts());
-  const [isSharing, setIsSharing] = useState<boolean>(() => FamilyService.isSharingActive());
-  const [expiryString, setExpiryString] = useState<string>(() =>
-    FamilyService.getSharingExpiresTimeString()
+  const [meetingPoint, setMeetingPoint] = useState<FamilyMeetingPoint | null>(() =>
+    FamilyService.getMeetingPoint()
+  );
+  const [backupContact, setBackupContact] = useState<FamilyEmergencyBackup | null>(() =>
+    FamilyService.getEmergencyBackupContact()
   );
 
-  // Modals state
-  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
-  const [newGroupName, setNewGroupName] = useState<string>('हमारा Chhath परिवार');
+  // Add/Edit Member Modal
+  const [showMemberModal, setShowMemberModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [nameInput, setNameInput] = useState('');
+  const [relationInput, setRelationInput] = useState('माता');
+  const [ageInput, setAgeInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [clothingInput, setClothingInput] = useState('');
+  const [medicalInput, setMedicalInput] = useState('');
+  const [photoInput, setPhotoInput] = useState<string | undefined>(undefined);
+  const [formError, setFormError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [showAddMemberModal, setShowAddMemberModal] = useState<boolean>(false);
-  const [directMemberName, setDirectMemberName] = useState<string>('');
+  // Meeting Point editor
+  const [selectedPointId, setSelectedPointId] = useState<string>(
+    () => meetingPoint?.id || MEETING_POINTS[0].id
+  );
+  const [meetingNote, setMeetingNote] = useState<string>(() => meetingPoint?.note || '');
+  const [showMeetingEditor, setShowMeetingEditor] = useState(false);
 
-  const [showJoinModal, setShowJoinModal] = useState<boolean>(false);
-  const [joinCodeInput, setJoinCodeInput] = useState<string>('');
-  const [joinNameInput, setJoinNameInput] = useState<string>('');
+  // Backup contact editor
+  const [backupName, setBackupName] = useState<string>(() => backupContact?.name || '');
+  const [backupPhone, setBackupPhone] = useState<string>(() => backupContact?.phone || '');
+  const [showBackupEditor, setShowBackupEditor] = useState(false);
 
-  const [showConsentModal, setShowConsentModal] = useState<boolean>(false);
-  const [selectedDuration, setSelectedDuration] = useState<number>(60); // 60 minutes default
-
-  const [memberToRemove, setMemberToRemove] = useState<FamilyGroupMember | null>(null);
-  const [showLeaveModal, setShowLeaveModal] = useState<boolean>(false);
-
-  const [showEmergencyAlertModal, setShowEmergencyAlertModal] = useState<boolean>(false);
-  const [attachLocationToAlert, setAttachLocationToAlert] = useState<boolean>(true);
-
-  const [copiedCode, setCopiedCode] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Lost member selection
-  const [selectedLostMember, setSelectedLostMember] = useState<FamilyGroupMember | null>(null);
-
-  const refreshState = () => {
-    setGroup(FamilyService.getFamilyGroup());
-    setMembers(FamilyService.getFamilyMembers());
-    setAlerts(FamilyService.getFamilyAlerts());
-    setIsSharing(FamilyService.isSharingActive());
-    setExpiryString(FamilyService.getSharingExpiresTimeString());
-  };
-
-  useEffect(() => {
-    refreshState();
-    const interval = setInterval(refreshState, 5000);
-    return () => clearInterval(interval);
-  }, []);
+  // Delete confirmation & toast
+  const [deleteTarget, setDeleteTarget] = useState<FamilyGroupMember | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 3200);
   };
 
-  // ============================================================
-  // HANDLERS
-  // ============================================================
-  const handleCreateGroup = (e?: React.FormEvent | React.MouseEvent) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const refreshAll = () => {
+    setMembers(FamilyService.getFamilyCardMembers());
+    setMeetingPoint(FamilyService.getMeetingPoint());
+    setBackupContact(FamilyService.getEmergencyBackupContact());
+  };
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setNameInput('');
+    setRelationInput('माता');
+    setAgeInput('');
+    setPhoneInput('');
+    setClothingInput('');
+    setMedicalInput('');
+    setPhotoInput(undefined);
+    setFormError(null);
+    setShowMemberModal(true);
+  };
+
+  const openEditModal = (m: FamilyGroupMember) => {
+    setEditingId(m.id);
+    setNameInput(m.name);
+    setRelationInput(m.relationship || 'अन्य');
+    setAgeInput(m.age ? String(m.age) : '');
+    setPhoneInput(m.phone || '');
+    setClothingInput(m.clothing || '');
+    setMedicalInput(m.medicalNote || '');
+    setPhotoInput(m.photoDataUrl);
+    setFormError(null);
+    setShowMemberModal(true);
+  };
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFormError(isEn ? 'Please select a valid image file.' : 'कृपया सही फोटो चुनें।');
+      return;
+    }
     try {
-      const trimmed = newGroupName?.trim() || 'हमारा Chhath परिवार';
-      const newGrp = FamilyService.createFamilyGroup(trimmed);
-      setShowCreateModal(false);
-      setNewGroupName('हमारा Chhath परिवार');
-      refreshState();
-      showToast(`नया परिवार समूह "${newGrp.name}" बनाया गया! कोड: ${newGrp.inviteCode}`);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'परिवार समूह बनाने में समस्या हुई।');
+      const compressed = await compressPhotoToDataUrl(file);
+      setPhotoInput(compressed);
+      setFormError(null);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'फोटो अपलोड विफल रही।');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const handleJoinGroup = (e?: React.FormEvent | React.MouseEvent) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
-    const result = FamilyService.joinFamilyGroup(joinCodeInput, joinNameInput);
-    if (result.success) {
-      setShowJoinModal(false);
-      setJoinCodeInput('');
-      setJoinNameInput('');
-      refreshState();
-      showToast(result.message);
-    } else {
-      showToast(result.message);
-    }
-  };
-
-  const handleAddDirectMember = (e?: React.FormEvent | React.MouseEvent) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
-    if (!directMemberName.trim()) {
-      showToast('कृपया सदस्य का नाम दर्ज करें।');
-      return;
-    }
-    const added = FamilyService.addMemberDirectly(directMemberName.trim());
-    if (added) {
-      setDirectMemberName('');
-      setShowAddMemberModal(false);
-      refreshState();
-      showToast(`सदस्य "${added.name}" को परिवार समूह में जोड़ा गया!`);
-    }
-  };
-
-  const handleCopyCode = () => {
-    if (!group) return;
+  const handleSaveMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
     try {
-      navigator.clipboard.writeText(group.inviteCode);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2500);
-      showToast('परिवार कोड कॉपी किया गया: ' + group.inviteCode);
-    } catch {
-      showToast('कोड: ' + group.inviteCode);
+      const parsedAge = ageInput.trim() ? Number(ageInput.trim()) : undefined;
+      if (ageInput.trim() && (!Number.isFinite(parsedAge) || parsedAge! < 1 || parsedAge! > 120)) {
+        setFormError(isEn ? 'Please enter a valid age (1–120).' : 'कृपया सही उम्र (1–120) दर्ज करें।');
+        return;
+      }
+      FamilyService.saveFamilyCardMember({
+        id: editingId || undefined,
+        name: nameInput,
+        relationship: relationInput,
+        age: parsedAge,
+        phone: phoneInput,
+        clothing: clothingInput,
+        medicalNote: medicalInput,
+        photoDataUrl: photoInput,
+      });
+      refreshAll();
+      setShowMemberModal(false);
+      showToast(
+        editingId
+          ? isEn
+            ? 'Member details updated.'
+            : 'सदस्य की जानकारी अपडेट हो गई।'
+          : isEn
+            ? 'Family member added to your card!'
+            : 'नया सदस्य परिवार कार्ड में जुड़ गया!'
+      );
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'सहेजने में समस्या हुई।');
     }
   };
 
-  const handleShareCode = () => {
-    if (!group) return;
-    const shareText = `देव छठ सेवा में हमारे परिवार समूह से जुड़ें। कोड: ${group.inviteCode}`;
-    if (navigator.share) {
-      navigator.share({ title: 'देव छठ सेवा परिवार', text: shareText }).catch(() => {});
-    } else {
-      handleCopyCode();
-    }
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    FamilyService.deleteFamilyCardMember(deleteTarget.id);
+    setDeleteTarget(null);
+    refreshAll();
+    showToast(isEn ? 'Member removed.' : 'सदस्य को हटा दिया गया।');
   };
 
-  const handleStartSharing = () => {
-    if (!deviceLocation) {
-      showToast('GPS स्थान उपलब्ध नहीं है। कृपया खुले स्थान पर जाएं।');
-      setShowConsentModal(false);
-      return;
-    }
-    FamilyService.updateLocationSharing(
-      selectedDuration,
-      deviceLocation.latitude,
-      deviceLocation.longitude,
-      deviceLocation.accuracy
-    );
-    setShowConsentModal(false);
-    refreshState();
-    showToast('आपकी Location Sharing शुरू हो गई है।');
+  const handleSaveMeetingPoint = () => {
+    const base = MEETING_POINTS.find((p) => p.id === selectedPointId) || MEETING_POINTS[0];
+    const point: FamilyMeetingPoint = { ...base, note: meetingNote.trim().slice(0, 120) || undefined };
+    FamilyService.saveMeetingPoint(point);
+    setMeetingPoint(point);
+    setShowMeetingEditor(false);
+    showToast(isEn ? 'Meeting point saved!' : 'तय मिलन बिंदु सहेजा गया!');
   };
 
-  const handleStopSharing = () => {
-    FamilyService.stopLocationSharing();
-    refreshState();
-    showToast('आपकी location अब family members को दिखाई नहीं देगी।');
-  };
-
-  const handleConfirmRemoveMember = () => {
-    if (!memberToRemove) return;
-    FamilyService.removeFamilyMember(memberToRemove.id);
-    setMemberToRemove(null);
-    refreshState();
-    showToast('सदस्य को परिवार समूह से हटा दिया गया है।');
-  };
-
-  const handleConfirmLeave = () => {
-    FamilyService.leaveFamilyGroup();
-    setShowLeaveModal(false);
-    refreshState();
-    showToast('आप परिवार समूह से बाहर निकल गए हैं।');
-  };
-
-  const handleSendEmergencyAlert = () => {
-    FamilyService.sendFamilyAlert(
-      '🚨 मुझे सहायता चाहिए। कृपया मुझसे तुरंत संपर्क करें।',
-      'EMERGENCY',
-      attachLocationToAlert && deviceLocation ? deviceLocation.latitude : undefined,
-      attachLocationToAlert && deviceLocation ? deviceLocation.longitude : undefined
-    );
-    setShowEmergencyAlertModal(false);
-    refreshState();
-    showToast('परिवार के सभी सदस्यों को आपातकालीन सहायता अलर्ट भेज दिया गया है।');
-  };
-
-  // Helper for location freshness
-  const getLocationFreshness = (timeStr?: string) => {
-    if (!timeStr) return { label: '⚪ पुरानी location', color: 'text-stone-400 bg-stone-100' };
-    return { label: '🟢 अभी-अभी', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-  };
-
-  // Convert member to LocationItem for navigation
-  const handleNavigateToMember = (mem: FamilyGroupMember) => {
-    if (!mem.lastLatitude || !mem.lastLongitude) {
-      showToast('इस सदस्य की हाल की shared location उपलब्ध नहीं है।');
-      return;
-    }
-
-    const memberLocationItem: LocationItem = {
-      id: 'family_' + mem.id,
-      name: `${mem.name} (परिवार सदस्य)`,
-      nameEn: `${mem.name} (Family Member)`,
+  const handleNavigateToMeetingPoint = () => {
+    if (!meetingPoint) return;
+    const item: LocationItem = {
+      id: `meeting_${meetingPoint.id}`,
+      name: meetingPoint.nameHi,
+      nameEn: meetingPoint.nameEn,
       category: 'other',
-      latitude: mem.lastLatitude,
-      longitude: mem.lastLongitude,
-      distance: 'निकट',
-      walkingTime: '~5 min',
-      description: `अंतिम अपडेट: ${mem.lastLocationUpdatedAt || 'हाल ही में'}`,
-      landmark: 'देव सूर्य मंदिर परिसर',
+      latitude: meetingPoint.latitude,
+      longitude: meetingPoint.longitude,
+      distance: '—',
+      walkingTime: '—',
+      description: meetingPoint.note || (isEn ? 'Family Meeting Point' : 'परिवार का तय मिलन बिंदु'),
+      landmark: meetingPoint.nameHi,
       x: 50,
       y: 50,
       status: 'सक्रिय',
     };
-
-    startNavigation(memberLocationItem);
+    startNavigation(item);
   };
 
-  if (!FAMILY_SAFETY_BACKEND_AVAILABLE) {
-    return (
-      <div className="min-h-screen bg-[var(--theme-canvas)] px-4 py-8 font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-        <TopBar title={isEnglish ? 'My Family' : 'मेरा परिवार'} showBack />
-        <main className="mx-auto mt-6 max-w-lg rounded-3xl border border-[var(--chhath-royal-blue)]/15 bg-white p-6 text-center shadow-lg">
-          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[var(--theme-canvas)] text-3xl">
-            👨‍👩‍👧
-          </div>
-          <h1 className="text-xl font-black text-[var(--chhath-royal-blue)]">
-            परिवार सुरक्षा अभी उपलब्ध नहीं है
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-stone-700">
-            इस build में परिवार समूह और लोकेशन साझा करने की सुविधा स्थायी, दूसरे डिवाइस से जुड़ी सेवा नहीं है।
-            इसलिए इस स्क्रीन से कोई समूह, लोकेशन या आपातकालीन अलर्ट सक्रिय या भेजा नहीं जाता।
-          </p>
-          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-950">
-            परिवार-सुरक्षा backend, स्पष्ट सदस्य-सहमति और वास्तविक डिवाइस परीक्षण के बाद ही यह सुविधा चालू की जाएगी।
-          </p>
-          <button
-            onClick={() => navigate('more')}
-            className="mt-5 min-h-12 w-full rounded-xl bg-[var(--chhath-royal-blue)] px-4 text-sm font-black text-white"
-          >
-            अन्य सेवाएँ देखें
-          </button>
-        </main>
-      </div>
-    );
-  }
+  const handleSaveBackupContact = (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      FamilyService.saveEmergencyBackupContact({ name: backupName, phone: backupPhone });
+      refreshAll();
+      setShowBackupEditor(false);
+      showToast(isEn ? 'Backup contact saved!' : 'बैकअप संपर्क नंबर सहेजा गया!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'सही 10 अंकों का नंबर दर्ज करें।');
+    }
+  };
+
+  const formatShareText = (m?: FamilyGroupMember) => {
+    const mp = meetingPoint
+      ? `\n📍 ${isEn ? 'Meeting Point' : 'मिलन बिंदु'}: ${isEn ? meetingPoint.nameEn : meetingPoint.nameHi}${meetingPoint.note ? ` (${meetingPoint.note})` : ''}`
+      : '';
+    const backup = backupContact
+      ? `\n☎️ ${isEn ? 'Backup' : 'बैकअप'}: ${backupContact.name} (+91 ${backupContact.phone})`
+      : '';
+    if (m) {
+      return [
+        `🙏 ${isEn ? 'Deo Chhath Seva — Family Safety Card' : 'देव छठ सेवा — परिवार सुरक्षा कार्ड'}`,
+        `👤 ${m.name}${m.relationship ? ` (${m.relationship})` : ''}`,
+        m.age ? `🎂 ${isEn ? 'Age' : 'उम्र'}: ${m.age}` : '',
+        m.phone ? `📞 ${isEn ? 'Phone' : 'मोबाइल'}: +91 ${m.phone}` : '',
+        m.clothing ? `👕 ${isEn ? 'Clothing / ID' : 'कपड़े / पहचान'}: ${m.clothing}` : '',
+        m.medicalNote ? `🩺 ${isEn ? 'Health Note' : 'स्वास्थ्य नोट'}: ${m.medicalNote}` : '',
+        mp,
+        backup,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+    const list = members
+      .map(
+        (mem, idx) =>
+          `${idx + 1}. ${mem.name}${mem.relationship ? ` (${mem.relationship})` : ''}${mem.age ? `, ${mem.age} yrs` : ''}${mem.phone ? ` • +91 ${mem.phone}` : ''}${mem.clothing ? ` • ${mem.clothing}` : ''}`
+      )
+      .join('\n');
+    return `🙏 ${isEn ? 'Deo Chhath Seva — Family Safety Card' : 'देव छठ सेवा — परिवार सुरक्षा कार्ड'}\n${list || '—'}${mp}${backup}`;
+  };
+
+  const shareText = async (text: string) => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Deo Chhath Seva — Family Card', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      showToast(isEn ? 'Family details copied!' : 'जानकारी कॉपी हो गई — WhatsApp पर शेयर करें!');
+    } catch {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(isEn ? 'Family details copied!' : 'जानकारी कॉपी हो गई!');
+      } catch {
+        showToast(isEn ? 'Unable to share.' : 'शेयर नहीं हो सका।');
+      }
+    }
+  };
+
+  const handleReportLost = (m: FamilyGroupMember) => {
+    try {
+      let autoCategory = '';
+      if (typeof m.age === 'number' && m.age <= 12) {
+        autoCategory = 'बालक / बच्ची';
+      } else if (typeof m.age === 'number' && m.age >= 60) {
+        autoCategory = 'वृद्ध नागरिक';
+      } else if (m.relationship === 'माता' || m.relationship === 'पत्नी' || m.relationship === 'बेटी') {
+        autoCategory = 'महिला';
+      } else if (m.relationship === 'पिता' || m.relationship === 'पति' || m.relationship === 'बेटा') {
+        autoCategory = 'पुरुष';
+      }
+      const payload = {
+        type: 'LOST_PERSON',
+        category: autoCategory,
+        title: m.name,
+        age: m.age ? String(m.age) : '',
+        clothes: m.clothing || '',
+        identifyingFeatures: [m.clothing, m.relationship, m.medicalNote].filter(Boolean).join(' | '),
+        locationStr: meetingPoint ? meetingPoint.nameHi : '',
+        contactName: backupContact?.name || currentUser?.fullName || '',
+        contactPhone: m.phone || backupContact?.phone || currentUser?.mobileNumber || '',
+      };
+      sessionStorage.setItem('deo_lost_found_prefill', JSON.stringify(payload));
+    } catch {
+      // ignore storage errors
+    }
+    navigate('lost-found');
+  };
+
+  const childOrSeniorCount = useMemo(
+    () => members.filter((m) => typeof m.age === 'number' && (m.age <= 12 || m.age >= 60)).length,
+    [members]
+  );
 
   return (
-    <div className="min-h-screen bg-[var(--chhath-cream)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] flex flex-col font-['Noto_Sans_Devanagari','Inter',sans-serif]">
-      <TopBar title="मेरा परिवार" showBack />
+    <div className="min-h-screen bg-[var(--theme-canvas)] pb-[calc(7.5rem+env(safe-area-inset-bottom))] font-['Noto_Sans_Devanagari','Inter',sans-serif]">
+      <TopBar title={isEn ? 'Family Safety Card' : 'परिवार सुरक्षा कार्ड'} showBack />
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 max-w-sm w-11/12 text-center animate-fade-in border border-amber-400">
-          <span>🔔</span>
-          <span className="flex-1">{toastMessage}</span>
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[1100] bg-[#171D38] text-[#F3DC9B] text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl border border-[#E7C266] flex items-center gap-2 max-w-sm w-11/12">
+          <Check className="w-4 h-4 shrink-0 text-emerald-400" />
+          <span className="flex-1">{toast}</span>
         </div>
       )}
 
-      <main className="flex-1 max-w-3xl sm:max-w-4xl mx-auto w-full p-3 sm:p-6 space-y-4">
-        {/* ======================================================== */}
-        {/* HEADER HERO RIBBON                                       */}
-        {/* ======================================================== */}
-        <div className="bg-gradient-to-br from-[var(--chhath-royal-blue-dark)] via-[var(--chhath-royal-blue)] to-[var(--chhath-royal-blue-dark)] text-white rounded-3xl p-4 shadow-md space-y-2 border-2 border-[#FFD54F]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl">👨👩👧</span>
-              <div>
-                <h2 className="text-base sm:text-lg font-black tracking-tight text-[#FFD54F]">
-                  {group ? group.name : 'मेरा परिवार'}
-                </h2>
-                <span className="text-xs text-[#FFF8E1]/90 block">
-                  “अपने परिवार के सदस्यों से सुरक्षित रूप से जुड़े रहें।”
-                </span>
-              </div>
-            </div>
-
-            {group && (
-              <span className="text-[11px] font-mono font-black bg-[#FFD54F]/20 border border-[#FFD54F] px-2.5 py-1 rounded-xl text-[#FFD54F] shadow-xs">
-                {group.inviteCode}
+      <main className="max-w-3xl mx-auto px-3.5 sm:px-6 pt-4 space-y-4">
+        {/* Hero Banner */}
+        <section className="rounded-3xl bg-gradient-to-br from-[#171D38] via-[#1E274E] to-[#171D38] border-2 border-[#E7C266] p-4 sm:p-5 text-white shadow-lg space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                <Shield className="w-3 h-3" />
+                {isEn ? 'Saved Offline on This Device' : 'इस फ़ोन में ऑफ़लाइन सुरक्षित'}
               </span>
+              <h1 className="text-lg sm:text-xl font-black text-[#F3DC9B]">
+                {isEn ? 'My Family Safety Card' : 'मेरा परिवार सुरक्षा कार्ड'}
+              </h1>
+              <p className="text-xs text-amber-100/85 leading-relaxed">
+                {isEn
+                  ? 'Save names, age, phone numbers, clothing notes & meeting point for quick calls or lost-person reporting in crowds.'
+                  : 'भीड़ में सुरक्षा के लिए परिवार का नाम, उम्र, नंबर, कपड़े/पहचान और तय मिलन बिंदु एक जगह सहेजें।'}
+              </p>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E7C266]/15 border border-[#E7C266]/60 text-[#F3DC9B]">
+              <Users className="w-6 h-6" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-white/10 border border-white/10 py-2 px-2">
+              <span className="block text-base font-black text-[#F3DC9B]">{members.length}</span>
+              <span className="block text-[10px] font-bold text-amber-100/80">
+                {isEn ? 'Members' : 'सदस्य'}
+              </span>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/10 py-2 px-2">
+              <span className="block text-base font-black text-[#F3DC9B]">{childOrSeniorCount}</span>
+              <span className="block text-[10px] font-bold text-amber-100/80">
+                {isEn ? 'Child/Senior' : 'बच्चे/वरिष्ठ'}
+              </span>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/10 py-2 px-2">
+              <span className="block text-base font-black text-emerald-300">
+                {meetingPoint ? '✓' : '—'}
+              </span>
+              <span className="block text-[10px] font-bold text-amber-100/80">
+                {isEn ? 'Meeting Pt' : 'मिलन बिंदु'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="flex-1 min-h-[44px] rounded-2xl bg-[#E7C266] hover:bg-[#F3DC9B] text-[#171D38] font-black text-xs sm:text-sm px-4 flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.99]"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>{isEn ? 'Add Family Member' : '+ सदस्य जोड़ें'}</span>
+            </button>
+            {members.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void shareText(formatShareText())}
+                className="min-h-[44px] rounded-2xl bg-white/10 hover:bg-white/20 border border-[#E7C266]/50 text-[#F3DC9B] font-bold text-xs px-3.5 flex items-center justify-center gap-1.5"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{isEn ? 'Share All' : 'सब शेयर करें'}</span>
+              </button>
             )}
           </div>
 
-          <p className="text-[11px] text-[#FFF8E1]/80 leading-relaxed pt-0.5">
-            छठ मेले की अपार भीड़ में परिजनों के साथ सुरक्षित रहें। स्थान साझा केवल आपके द्वारा अनुमोदित सदस्यों को ही दिखाई देता है।
+          <p className="flex items-start gap-1.5 text-[10px] text-amber-100/70 leading-snug pt-0.5">
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#F3DC9B]" />
+            <span>
+              {isEn
+                ? 'This card stays private on your phone (works offline). Live multi-device GPS tracking will be added separately.'
+                : 'यह जानकारी केवल आपके फ़ोन में सेव रहती है (ऑफ़लाइन भी चलती है)। दूसरे फ़ोन पर लाइव GPS शेयरिंग अभी उपलब्ध नहीं है।'}
+            </span>
           </p>
+        </section>
 
-          {/* Offline Sync Banner if offline */}
-          {!isOnline && (
-            <div className="bg-[var(--chhath-royal-blue-dark)]/90 border border-[#FFD54F]/40 p-2.5 rounded-2xl text-[11px] text-[#FFD54F] flex items-center gap-2">
-              <WifiOff className="w-4 h-4 text-[#FFD54F] shrink-0" />
-              <span>Offline Mode: Location update इंटरनेट कनेक्शन उपलब्ध होने पर sync होगी।</span>
+        {/* Family Meeting Point Card */}
+        <section className="rounded-3xl bg-white border border-[var(--theme-border-accent)] p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-[#C85518]">
+                <MapPin className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#171D38]">
+                  {isEn ? 'Family Meeting Point' : 'तय मिलन बिंदु (Meeting Point)'}
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  {meetingPoint
+                    ? `${isEn ? meetingPoint.nameEn : meetingPoint.nameHi}${meetingPoint.note ? ` • ${meetingPoint.note}` : ''}`
+                    : isEn
+                      ? 'Pick a landmark where everyone reunites if separated.'
+                      : 'बिछड़ने पर पूरा परिवार जहाँ मिले, वह जगह तय करें।'}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowMeetingEditor((v) => !v)}
+              className="shrink-0 text-xs font-bold text-[#C85518] px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200"
+            >
+              {meetingPoint ? (isEn ? 'Change' : 'बदलें') : isEn ? 'Set' : 'तय करें'}
+            </button>
+          </div>
+
+          {meetingPoint && !showMeetingEditor && (
+            <button
+              type="button"
+              onClick={handleNavigateToMeetingPoint}
+              className="w-full min-h-[40px] rounded-xl bg-[#171D38] text-[#F3DC9B] text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Navigate to Meeting Point' : 'मैप पर रास्ता देखें'}</span>
+            </button>
           )}
-        </div>
 
-        {/* ======================================================== */}
-        {/* NO GROUP STATE: CREATE OR JOIN                           */}
-        {/* ======================================================== */}
-        {!group ? (
-          <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-xs space-y-4 text-center">
-            <div className="w-14 h-14 bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-xs border border-[var(--chhath-royal-blue)]/15">
-              👨👩👧
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-black text-stone-900">
-                परिवार सुरक्षा समूह से जुड़ें
-              </h3>
-              <p className="text-xs text-stone-600 max-w-xs mx-auto leading-relaxed">
-                मेले में बिछड़ने से बचने के लिए एक अस्थायी परिवार समूह बनाएं या परिवार कोड डालकर जुड़ें।
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="min-h-[48px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-center gap-1.5 transition-all border border-[var(--chhath-royal-blue)]"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ समूह बनाएँ</span>
-              </button>
-
-              <button
-                onClick={() => setShowJoinModal(true)}
-                className="min-h-[48px] bg-white hover:bg-[var(--theme-canvas)]/50 active:scale-95 text-[var(--chhath-royal-blue)] border-2 border-[var(--chhath-royal-blue)]/30 font-black text-xs sm:text-sm rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition-all"
-              >
-                <span>🔑 कोड से जुड़ें</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* ======================================================== */
-          /* ACTIVE GROUP CONTROLS BAR                                */
-          /* ======================================================== */
-          <div className="bg-white rounded-3xl p-3.5 border border-[var(--chhath-royal-blue)]/20 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--chhath-royal-blue)] block">
-                  Family Invite Code
-                </span>
-                <span className="text-lg font-black text-stone-900 font-mono tracking-wider">
-                  {group.inviteCode}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={handleCopyCode}
-                  className="min-h-[38px] px-3 bg-[var(--theme-canvas)] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors border border-[var(--chhath-royal-blue)]/20"
-                >
-                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedCode ? 'कॉपी हुआ' : 'कोड कॉपी'}</span>
-                </button>
-
-                <button
-                  onClick={handleShareCode}
-                  className="min-h-[38px] px-3 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>Share करें</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Location Sharing Status Card */}
-            <div
-              className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-2 ${
-                isSharing
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                  : 'bg-stone-50 border-stone-200 text-stone-800'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    isSharing ? 'bg-emerald-600 text-white' : 'bg-stone-300 text-stone-700'
-                  }`}
-                >
-                  {isSharing ? <Radio className="w-5 h-5 animate-pulse" /> : <EyeOff className="w-5 h-5" />}
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-black block truncate">
-                    {isSharing ? '📍 Location Sharing: चालू है' : '📍 Location Sharing: बंद है'}
-                  </span>
-                  <span className="text-[11px] text-stone-500 block truncate">
-                    {isSharing
-                      ? `Sharing समाप्त होने का समय: ${expiryString || 'आज'}`
-                      : 'आपकी location सदस्यों को नहीं दिख रही'}
-                  </span>
-                </div>
-              </div>
-
-              {isSharing ? (
-                <button
-                  onClick={handleStopSharing}
-                  className="min-h-[36px] px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl active:scale-95 shadow-xs shrink-0"
-                >
-                  बंद करें
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowConsentModal(true)}
-                  className="min-h-[36px] px-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black rounded-xl active:scale-95 shadow-xs shrink-0"
-                >
-                  शुरू करें
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* NAVIGATION TAB BAR (5 Main Options)                      */}
-        {/* ======================================================== */}
-        {group && (
-          <div className="grid grid-cols-5 gap-1 bg-stone-200/80 p-1 rounded-2xl text-[11px] font-black">
-            <button
-              onClick={() => setActiveTab('MEMBERS')}
-              className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MEMBERS' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              👥 सदस्य ({members.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('SHARING')}
-              className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'SHARING' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              📍 Sharing
-            </button>
-            <button
-              onClick={() => setActiveTab('MAP')}
-              className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'MAP' ? 'bg-white text-[var(--chhath-royal-blue)] shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              🗺️ Map
-            </button>
-            <button
-              onClick={() => setActiveTab('LOST_FLOW')}
-              className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'LOST_FLOW' ? 'bg-white text-rose-800 shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              🔎 लापता?
-            </button>
-            <button
-              onClick={() => setActiveTab('ALERTS')}
-              className={`py-2 px-1 rounded-xl transition-all ${
-                activeTab === 'ALERTS' ? 'bg-white text-amber-900 shadow-xs' : 'text-stone-600'
-              }`}
-            >
-              🔔 अलर्ट्स
-            </button>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* TAB 1: MEMBERS LIST                                      */}
-        {/* ======================================================== */}
-        {group && activeTab === 'MEMBERS' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-black uppercase tracking-wider text-stone-500">
-                परिवार के सदस्य ({members.length})
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddMemberModal(true)}
-                  className="min-h-[32px] px-2.5 py-1 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs cursor-pointer"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>+ सदस्य जोड़ें</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowJoinModal(true)}
-                  className="min-h-[32px] px-2 py-1 text-xs font-bold text-[var(--chhath-royal-blue)] hover:bg-stone-100 rounded-xl flex items-center gap-1 cursor-pointer"
-                >
-                  <span>🔑 कोड से</span>
-                </button>
-              </div>
-            </div>
-
-            {members.map((mem) => {
-              const isMe = mem.userId === FamilyService.getCurrentUserId();
-              const freshness = getLocationFreshness(mem.lastLocationUpdatedAt);
-
-              return (
-                <div
-                  key={mem.id}
-                  className="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-xs space-y-2.5 animate-fade-in"
-                >
-                  <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-base font-black text-stone-900">
-                          {mem.name} {isMe && '(आप)'}
-                        </h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20">
-                          {mem.role === 'OWNER' ? 'समूह संचालक' : 'सदस्य'}
-                        </span>
-                      </div>
-                      <span className="text-xs text-stone-500">
-                        शामिल हुए: {mem.joinedAt}
-                      </span>
-                    </div>
-
-                    <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${freshness.color}`}
-                    >
-                      {freshness.label}
-                    </span>
-                  </div>
-
-                  {/* Sharing status info */}
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-full ${
-                          mem.locationSharingEnabled ? 'bg-emerald-500 animate-ping' : 'bg-stone-300'
-                        }`}
-                      />
-                      <span className="font-bold text-stone-700">
-                        Location Sharing: {mem.locationSharingEnabled ? 'ON' : 'OFF'}
-                      </span>
-                    </div>
-
-                    {mem.lastLocationUpdatedAt && (
-                      <span className="text-stone-500 font-mono text-[11px]">
-                        अपडेट: {mem.lastLocationUpdatedAt}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Actions Row */}
-                  <div className="flex items-center justify-between pt-1 border-t border-stone-100">
-                    {mem.locationSharingEnabled && mem.lastLatitude ? (
-                      <button
-                        onClick={() => handleNavigateToMember(mem)}
-                        className="min-h-[38px] px-3 bg-[var(--theme-canvas)] hover:bg-amber-100/70 text-[var(--chhath-royal-blue)] font-black text-xs rounded-xl flex items-center gap-1.5 border border-[var(--chhath-royal-blue)]/20 active:scale-95"
-                      >
-                        <Navigation className="w-3.5 h-3.5 text-[var(--chhath-royal-blue)]" />
-                        <span>इस सदस्य तक रास्ता</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs text-stone-400 italic">
-                        {isMe ? 'आपकी sharing बंद है' : 'स्थान साझा बंद है'}
-                      </span>
-                    )}
-
-                    {!isMe && group.ownerId === FamilyService.getCurrentUserId() && (
-                      <button
-                        onClick={() => setMemberToRemove(mem)}
-                        className="text-xs font-bold text-rose-600 hover:text-rose-800 p-2"
-                        title="सदस्य हटाएं"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Leave Group Button */}
-            <div className="pt-2 text-center">
-              <button
-                onClick={() => setShowLeaveModal(true)}
-                className="text-xs font-bold text-stone-500 hover:text-rose-700 flex items-center justify-center gap-1.5 mx-auto py-2"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>परिवार समूह से बाहर निकलें</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* TAB 2: SHARING SETTINGS & EXPIRATION                     */}
-        {/* ======================================================== */}
-        {group && activeTab === 'SHARING' && (
-          <div className="bg-white rounded-3xl p-5 border border-stone-200 shadow-xs space-y-4 animate-fade-in">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] flex items-center justify-center text-xl shrink-0 border border-[var(--chhath-royal-blue)]/15">
-                📍
-              </div>
-              <div>
-                <h4 className="text-base font-black text-stone-900">मेरी Location Sharing</h4>
-                <p className="text-xs text-stone-500">
-                  अस्थायी सुरक्षा साझाकरण (Permanent नहीं है)
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
-              <span className="font-black block">🔒 गोपनीयता नियम:</span>
-              <p className="leading-relaxed">
-                “आपकी location केवल इस family group के approved members को दिखाई जाएगी। इसे किसी भी समय बंद किया जा सकता है।”
-              </p>
-            </div>
-
-            {/* Duration selector */}
-            <div className="space-y-2">
-              <label className="text-xs font-black uppercase tracking-wider text-stone-600 block">
-                स्थान साझा करने की अवधि चुनें:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { label: '15 मिनट', val: 15 },
-                  { label: '1 घंटा', val: 60 },
-                  { label: '4 घंटे', val: 240 },
-                  { label: 'आज तक (Midnight)', val: 720 },
-                ].map((item) => (
-                  <button
-                    key={item.val}
-                    type="button"
-                    onClick={() => setSelectedDuration(item.val)}
-                    className={`min-h-[46px] p-2.5 rounded-xl border text-xs font-black text-center transition-all ${
-                      selectedDuration === item.val
-                        ? 'bg-[var(--chhath-royal-blue)] text-white border-[var(--chhath-royal-blue)] shadow-xs'
-                        : 'bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Turn ON / OFF Buttons */}
-            <div className="pt-2 space-y-2">
-              {isSharing ? (
-                <button
-                  onClick={handleStopSharing}
-                  className="w-full min-h-[50px] bg-rose-600 hover:bg-rose-700 active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
-                >
-                  <EyeOff className="w-4 h-4" />
-                  <span>🛑 Location Sharing बंद करें</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowConsentModal(true)}
-                  className="w-full min-h-[50px] bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-black text-sm rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
-                >
-                  <RadioTower className="w-4 h-4" />
-                  <span>Location Sharing शुरू करें</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* TAB 3: FAMILY MAP                                        */}
-        {/* ======================================================== */}
-        {group && activeTab === 'MAP' && (
-          <div className="space-y-3 animate-fade-in">
-            <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-1">
-              <h4 className="text-base font-black text-stone-900 flex items-center gap-2">
-                <span>🗺️ परिवार का Map</span>
-              </h4>
-              <p className="text-xs text-stone-500 leading-relaxed">
-                केवल वही सदस्य प्रदर्शित हैं जिन्होंने स्थान साझाकरण चालू किया है। किसी की भी सटीक लोकेशन सार्वजनिक नहीं की जाती।
-              </p>
-            </div>
-
-            <div className="h-[380px] rounded-3xl overflow-hidden shadow-md border border-stone-300">
-              <DeoMap heightClass="h-full" showRouteLine={false} />
-            </div>
-
-            {/* List of active locations */}
-            <div className="bg-white rounded-3xl p-4 border border-stone-200 shadow-xs space-y-2">
-              <span className="text-xs font-black uppercase tracking-wider text-stone-500 block">
-                नक्शे पर सक्रिय परिजन:
-              </span>
-              {members.filter((m) => m.locationSharingEnabled && m.lastLatitude).length === 0 ? (
-                <p className="text-xs text-stone-500 italic py-2">
-                  वर्तमान में किसी भी परिजन की live location सक्रिय नहीं है।
-                </p>
-              ) : (
-                members
-                  .filter((m) => m.locationSharingEnabled && m.lastLatitude)
-                  .map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--theme-canvas)]/70 border border-[var(--chhath-royal-blue)]/20 text-xs"
-                    >
-                      <div>
-                        <span className="font-black text-stone-900 block">{m.name}</span>
-                        <span className="text-stone-500 text-[11px]">
-                          अंतिम अपडेट: {m.lastLocationUpdatedAt || 'अभी'}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => handleNavigateToMember(m)}
-                        className="px-3 py-1.5 bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-bold rounded-lg shadow-xs active:scale-95"
-                      >
-                        रास्ता देखें
-                      </button>
-                    </div>
-                  ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* TAB 4: LOST FAMILY MEMBER FLOW (Requirement 16)         */}
-        {/* ======================================================== */}
-        {group && activeTab === 'LOST_FLOW' && (
-          <div className="bg-white rounded-3xl p-5 border-2 border-rose-300 shadow-sm space-y-4 animate-fade-in">
-            <div className="flex items-center gap-2.5 border-b border-rose-100 pb-3">
-              <span className="text-2xl">🔎</span>
-              <div>
-                <h4 className="text-base font-black text-rose-950">
-                  परिवार का सदस्य नहीं मिल रहा?
-                </h4>
-                <p className="text-xs text-rose-700">
-                  “जिस सदस्य को ढूँढना है उसे चुनें।”
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-black uppercase tracking-wider text-stone-600 block">
-                लापता सदस्य का चयन करें:
-              </label>
+          {showMeetingEditor && (
+            <div className="space-y-2 pt-2 border-t border-stone-100">
               <select
-                onChange={(e) => {
-                  const m = members.find((x) => x.id === e.target.value);
-                  setSelectedLostMember(m || null);
-                }}
-                className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-stone-900 font-bold text-sm bg-stone-50"
+                value={selectedPointId}
+                onChange={(e) => setSelectedPointId(e.target.value)}
+                aria-label={isEn ? 'Select meeting landmark' : 'मिलन बिंदु चुनें'}
+                className="w-full min-h-[42px] rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-bold text-[#171D38]"
               >
-                <option value="">-- सदस्य चुनें --</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} {m.userId === FamilyService.getCurrentUserId() ? '(आप)' : ''}
+                {MEETING_POINTS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {isEn ? p.nameEn : p.nameHi}
                   </option>
                 ))}
               </select>
+              <input
+                type="text"
+                value={meetingNote}
+                onChange={(e) => setMeetingNote(e.target.value)}
+                placeholder={isEn ? 'Optional note (e.g. Near East Gate)' : 'छोटा नोट (जैसे: पूर्वी गेट के पास)'}
+                className="w-full min-h-[40px] rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-medium text-stone-800"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveMeetingPoint}
+                  className="flex-1 min-h-[40px] rounded-xl bg-[#171D38] text-[#F3DC9B] text-xs font-bold"
+                >
+                  {isEn ? 'Save Point' : 'सहेजें'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMeetingEditor(false)}
+                  className="min-h-[40px] px-4 rounded-xl border border-stone-300 text-xs font-bold text-stone-600"
+                >
+                  {isEn ? 'Cancel' : 'रद्द करें'}
+                </button>
+              </div>
             </div>
+          )}
+        </section>
 
-            {selectedLostMember ? (
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-stone-200 pb-2">
-                  <span className="text-sm font-black text-stone-900">
-                    {selectedLostMember.name}
-                  </span>
-                  <span className="text-xs text-stone-500">
-                    अंतिम अपडेट: {selectedLostMember.lastLocationUpdatedAt || 'उपलब्ध नहीं'}
-                  </span>
-                </div>
+        {/* Emergency Backup Contact */}
+        <section className="rounded-3xl bg-white border border-stone-200 p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 border border-rose-200 text-rose-700">
+                <Phone className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[#171D38]">
+                  {isEn ? 'Emergency Backup Contact' : 'आपातकालीन बैकअप नंबर'}
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  {backupContact
+                    ? `${backupContact.name} • +91 ${backupContact.phone}`
+                    : isEn
+                      ? 'Add a trusted family contact at home.'
+                      : 'घर के किसी विश्वसनीय व्यक्ति का नंबर सहेजें।'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {backupContact && !showBackupEditor && (
+                <a
+                  href={`tel:+91${backupContact.phone}`}
+                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 text-white px-2.5 py-1.5 text-xs font-bold"
+                >
+                  <Phone className="w-3 h-3" /> {isEn ? 'Call' : 'कॉल'}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowBackupEditor((v) => !v)}
+                className="text-xs font-bold text-[#171D38] px-2.5 py-1.5 rounded-xl bg-stone-100 border border-stone-200"
+              >
+                {backupContact ? (isEn ? 'Edit' : 'बदलें') : isEn ? 'Add' : 'जोड़ें'}
+              </button>
+            </div>
+          </div>
 
-                {selectedLostMember.lastLatitude ? (
-                  <div className="space-y-3">
-                    <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950">
-                      <span className="font-black block">⚠️ महत्वपूर्ण सूचना:</span>
-                      <p className="leading-relaxed">
-                        “यह व्यक्ति चल रहा हो सकता है। Navigation शुरू करने से पहले location update देखें।”
-                      </p>
-                    </div>
+          {showBackupEditor && (
+            <form onSubmit={handleSaveBackupContact} className="space-y-2 pt-2 border-t border-stone-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={backupName}
+                  onChange={(e) => setBackupName(e.target.value)}
+                  placeholder={isEn ? 'Contact Name' : 'नाम (जैसे: घर / बड़े भाई)'}
+                  className="w-full min-h-[40px] rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-medium"
+                />
+                <input
+                  type="tel"
+                  maxLength={10}
+                  value={backupPhone}
+                  onChange={(e) => setBackupPhone(e.target.value.replace(/\D/g, ''))}
+                  placeholder={isEn ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
+                  className="w-full min-h-[40px] rounded-xl border border-stone-300 bg-stone-50 px-3 text-xs font-bold tracking-wider"
+                  required
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[40px] rounded-xl bg-[#171D38] text-[#F3DC9B] text-xs font-bold"
+                >
+                  {isEn ? 'Save Backup' : 'सहेजें'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBackupEditor(false)}
+                  className="min-h-[40px] px-4 rounded-xl border border-stone-300 text-xs font-bold text-stone-600"
+                >
+                  {isEn ? 'Cancel' : 'रद्द करें'}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => navigate('map')}
-                        className="min-h-[46px] bg-stone-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
-                      >
-                        <span>🗺️ Map पर देखें</span>
-                      </button>
+        {/* Family Members List */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-xs font-black uppercase tracking-wider text-stone-500">
+              {isEn ? `Family Members (${members.length})` : `परिवार के सदस्य (${members.length})`}
+            </h2>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="text-xs font-black text-[#C85518] inline-flex items-center gap-1"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              {isEn ? 'Add' : 'नया जोड़ें'}
+            </button>
+          </div>
 
-                      <button
-                        onClick={() => handleNavigateToMember(selectedLostMember)}
-                        className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] text-white font-black text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
-                      >
-                        <Compass className="w-4 h-4" />
-                        <span>📍 वहाँ जाने का रास्ता</span>
-                      </button>
+          {members.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-dashed border-[#C99A2E] p-7 text-center space-y-3">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-3xl">
+                👨‍👩‍👧
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-black text-[#171D38]">
+                  {isEn ? 'No family members added yet' : 'अभी कोई परिवार सदस्य नहीं जोड़ा गया'}
+                </p>
+                <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
+                  {isEn
+                    ? 'Add your parents, spouse, children or friends so their details are ready for quick calling or helpdesk reporting.'
+                    : 'माता-पिता, पत्नी, बच्चों या दोस्तों का नाम, उम्र, नंबर और पहचान जोड़ें ताकि भीड़ में तुरंत मदद मिल सके।'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openAddModal}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#171D38] px-5 text-xs font-black text-[#F3DC9B]"
+              >
+                <UserPlus className="w-4 h-4" />
+                {isEn ? 'Add First Member' : '+ पहला सदस्य जोड़ें'}
+              </button>
+            </div>
+          ) : (
+            members.map((m) => {
+              const ageBadge = getAgeBadge(m.age, isEn);
+              const initial = m.name.trim().charAt(0).toUpperCase() || '👤';
+              return (
+                <article
+                  key={m.id}
+                  className="rounded-3xl bg-white border border-[#E7C266]/80 p-4 shadow-xs space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    {m.photoDataUrl ? (
+                      <img
+                        src={m.photoDataUrl}
+                        alt={m.name}
+                        className="h-14 w-14 rounded-2xl object-cover border-2 border-[#E7C266] shrink-0"
+                      />
+                    ) : (
+                      <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-[#171D38] to-[#2B3768] text-[#F3DC9B] font-black text-xl flex items-center justify-center border-2 border-[#E7C266] shrink-0">
+                        {initial}
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-base font-black text-[#171D38] truncate">
+                          {m.name}
+                        </h3>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(m)}
+                            aria-label={isEn ? 'Edit member' : 'संपादित करें'}
+                            className="p-1.5 rounded-lg bg-stone-100 text-stone-700 hover:bg-amber-100"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(m)}
+                            aria-label={isEn ? 'Delete member' : 'हटाएँ'}
+                            className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.relationship && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-[#A93F0B] border border-amber-200">
+                            {m.relationship}
+                          </span>
+                        )}
+                        {ageBadge && (
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${ageBadge.cls}`}
+                          >
+                            {ageBadge.text}
+                          </span>
+                        )}
+                        {m.phone && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            +91 {m.phone}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="p-3 bg-stone-100 rounded-xl text-xs text-stone-600 text-center space-y-1">
-                    <p className="font-bold">इस सदस्य की हाल की shared location उपलब्ध नहीं है।</p>
-                    <p className="text-[11px] text-stone-500">
-                      कृपया खोया-पाया सहायता केंद्र या आपातकालीन हेल्प डेस्क पर संपर्क करें।
-                    </p>
+
+                  {(m.clothing || m.medicalNote) && (
+                    <div className="rounded-2xl bg-[#FAF4EA] border border-[#E7C266]/50 px-3 py-2 space-y-1 text-xs text-stone-700">
+                      {m.clothing && (
+                        <p className="flex items-start gap-1.5">
+                          <Shirt className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#C85518]" />
+                          <span>
+                            <strong>{isEn ? 'Clothing / ID:' : 'कपड़े / पहचान:'}</strong>{' '}
+                            {m.clothing}
+                          </span>
+                        </p>
+                      )}
+                      {m.medicalNote && (
+                        <p className="flex items-start gap-1.5">
+                          <HeartPulse className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600" />
+                          <span>
+                            <strong>{isEn ? 'Health Note:' : 'स्वास्थ्य नोट:'}</strong>{' '}
+                            {m.medicalNote}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2 pt-1 border-t border-stone-100">
+                    {m.phone && (
+                      <a
+                        href={`tel:+91${m.phone}`}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 text-xs font-bold text-white"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{isEn ? 'Call' : 'कॉल करें'}</span>
+                      </a>
+                    )}
                     <button
-                      onClick={() => navigate('lost-found')}
-                      className="mt-2 px-3 py-1.5 bg-rose-700 text-white font-bold text-xs rounded-lg"
+                      type="button"
+                      onClick={() => void shareText(formatShareText(m))}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 px-3 text-xs font-bold text-[#171D38]"
                     >
-                      खोया-पाया केंद्र में रिपोर्ट करें
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Share' : 'शेयर'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReportLost(m)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 text-xs font-bold text-rose-700 ml-auto"
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Report Lost' : 'लापता रिपोर्ट'}</span>
                     </button>
                   </div>
-                )}
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* TAB 5: ALERTS & EMERGENCY FAMILY ALERT                   */}
-        {/* ======================================================== */}
-        {group && activeTab === 'ALERTS' && (
-          <div className="space-y-3 animate-fade-in">
-            {/* Top Red SOS Family Alert Button */}
-            <button
-              onClick={() => setShowEmergencyAlertModal(true)}
-              className="w-full min-h-[58px] p-3.5 bg-gradient-to-r from-red-600 to-rose-700 text-white rounded-2xl shadow-md flex items-center justify-between active:scale-98 transition-all border border-red-500"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl animate-pulse">🚨</span>
-                <div className="text-left">
-                  <span className="text-sm font-black block">
-                    🚨 परिवार को Alert भेजें
-                  </span>
-                  <span className="text-xs text-red-100">
-                    “मुझे सहायता चाहिए” संदेश सभी सदस्यों तक तुरंत पहुँचाएँ
-                  </span>
-                </div>
-              </div>
-              <span className="text-xs font-black bg-white/20 px-2.5 py-1 rounded-xl">
-                अलर्ट भेजें
-              </span>
-            </button>
-
-            {/* Alerts History List */}
-            <div className="space-y-2">
-              <span className="text-xs font-black uppercase tracking-wider text-stone-500 px-1 block">
-                अलर्ट इतिहास ({alerts.length})
-              </span>
-
-              {alerts.length === 0 ? (
-                <div className="bg-white rounded-3xl p-6 text-center text-xs text-stone-500 border border-stone-200">
-                  वर्तमान में कोई अलर्ट नहीं है।
-                </div>
-              ) : (
-                alerts.map((alt) => (
-                  <div
-                    key={alt.id}
-                    className={`bg-white rounded-2xl p-3 border shadow-xs space-y-1 ${
-                      alt.type === 'EMERGENCY'
-                        ? 'border-red-400 bg-red-50/50'
-                        : 'border-stone-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-stone-900">
-                        {alt.senderName}
-                      </span>
-                      <span className="text-[10px] text-stone-400 font-mono">
-                        {alt.createdAt}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-700 font-medium">{alt.message}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
+                </article>
+              );
+            })
+          )}
+        </section>
       </main>
 
-      {/* ======================================================== */}
-      {/* MODAL 1: CREATE FAMILY GROUP                             */}
-      {/* ======================================================== */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateGroup}
-            className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in"
-          >
-            <div className="space-y-1">
-              <h4 className="text-base font-black text-stone-900">
-                नया परिवार समूह बनाएं
-              </h4>
-              <p className="text-xs text-stone-500">
-                समूह का एक नाम रखें। यह समूह अस्थायी व सुरक्षित रहेगा।
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-stone-700">
-                Family Group Name (वैकल्पिक):
-              </label>
-              <input
-                type="text"
-                value={newGroupName}
-                onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="उदा. हमारा Chhath परिवार"
-                className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
+      {/* Add / Edit Member Modal */}
+      {showMemberModal && (
+        <div
+          className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-[#0C1024]/70 p-0 sm:p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border-2 border-[#E7C266] bg-[#FFFDF8] shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between bg-[#171D38] px-5 py-3.5 text-white border-b border-[#E7C266]">
+              <h3 className="text-sm sm:text-base font-black text-[#F3DC9B]">
+                {editingId
+                  ? isEn
+                    ? 'Edit Family Member'
+                    : 'सदस्य विवरण बदलें'
+                  : isEn
+                    ? 'Add Family Member'
+                    : 'परिवार का नया सदस्य जोड़ें'}
+              </h3>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
+                onClick={() => setShowMemberModal(false)}
+                aria-label={isEn ? 'Close modal' : 'बंद करें'}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
               >
-                रद्द करें
-              </button>
-              <button
-                type="submit"
-                onClick={handleCreateGroup}
-                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
-              >
-                समूह बनाएं
+                <X className="w-4 h-4" />
               </button>
             </div>
-          </form>
-        </div>
-      )}
 
-      {/* ======================================================== */}
-      {/* MODAL 2: JOIN FAMILY GROUP                               */}
-      {/* ======================================================== */}
-      {showJoinModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleJoinGroup}
-            className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in"
-          >
-            <div className="space-y-1">
-              <h4 className="text-base font-black text-stone-900">
-                क्या आप इस family group में शामिल होना चाहते हैं?
-              </h4>
-              <p className="text-xs text-stone-500">
-                परिवार कोड और अपना नाम दर्ज करके समूह में जुड़ें।
-              </p>
-            </div>
+            <form onSubmit={handleSaveMember} className="p-4 sm:p-5 space-y-3.5">
+              {formError && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-800">
+                  {formError}
+                </div>
+              )}
 
-            <div className="space-y-2">
+              {/* Optional Photo */}
+              <div className="flex items-center gap-3">
+                {photoInput ? (
+                  <img
+                    src={photoInput}
+                    alt="Preview"
+                    className="h-14 w-14 rounded-2xl object-cover border-2 border-[#E7C266]"
+                  />
+                ) : (
+                  <div className="h-14 w-14 rounded-2xl bg-amber-50 border border-dashed border-[#C99A2E] flex items-center justify-center text-[#C85518]">
+                    <Camera className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                    id="family-photo-input"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="family-photo-input"
+                      className="cursor-pointer rounded-xl bg-stone-100 border border-stone-300 px-3 py-1.5 text-xs font-bold text-[#171D38] hover:bg-amber-50"
+                    >
+                      {photoInput
+                        ? isEn
+                          ? 'Change Photo'
+                          : 'फोटो बदलें'
+                        : isEn
+                          ? 'Add Photo (Optional)'
+                          : 'फोटो जोड़ें (वैकल्पिक)'}
+                    </label>
+                    {photoInput && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoInput(undefined)}
+                        className="text-xs font-bold text-rose-600"
+                      >
+                        {isEn ? 'Remove' : 'हटाएँ'}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-stone-500 mt-0.5">
+                    {isEn ? 'Stored privately on this phone.' : 'सिर्फ़ आपके फ़ोन में सेव होगी।'}
+                  </p>
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-bold text-stone-700">Family Code:</label>
+                <label className="block text-xs font-bold text-[#171D38] mb-1">
+                  {isEn ? 'Full Name *' : 'पूरा नाम *'}
+                </label>
                 <input
                   type="text"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder={isEn ? 'e.g. Sunita Devi' : 'जैसे: सुनीता देवी'}
+                  className="w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-[#171D38] focus:border-[#C85518] outline-none"
                   required
-                  value={joinCodeInput}
-                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                  placeholder="उदा. DEO-4291"
-                  className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-black font-mono tracking-wider bg-stone-50 uppercase"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-[#171D38] mb-1">
+                    {isEn ? 'Relation' : 'रिश्ता'}
+                  </label>
+                  <select
+                    value={relationInput}
+                    onChange={(e) => setRelationInput(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-2.5 text-sm font-bold text-[#171D38]"
+                  >
+                    {RELATION_OPTIONS.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {isEn ? r.labelEn : r.labelHi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#171D38] mb-1">
+                    {isEn ? 'Age (Optional)' : 'उम्र (वैकल्पिक)'}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={ageInput}
+                    onChange={(e) => setAgeInput(e.target.value)}
+                    placeholder={isEn ? 'e.g. 52' : 'जैसे: 52'}
+                    className="w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-[#171D38]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#171D38] mb-1">
+                  {isEn ? 'Mobile Number (Optional)' : 'मोबाइल नंबर (वैकल्पिक)'}
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-3 flex items-center text-xs font-bold text-stone-500">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
+                    placeholder="98XXXXXXXX"
+                    className="w-full min-h-[44px] rounded-xl border border-stone-300 bg-white pl-11 pr-3 text-sm font-bold tracking-wider text-[#171D38]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#171D38] mb-1">
+                  {isEn ? 'Clothing / Identification (Optional)' : 'कपड़े / पहचान (वैकल्पिक)'}
+                </label>
+                <input
+                  type="text"
+                  value={clothingInput}
+                  onChange={(e) => setClothingInput(e.target.value)}
+                  placeholder={
+                    isEn ? 'e.g. Red saree, yellow shawl' : 'जैसे: लाल साड़ी, पीला शॉल'
+                  }
+                  className="w-full min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-xs font-medium text-stone-800"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-700">आपका नाम:</label>
+                <label className="block text-xs font-bold text-[#171D38] mb-1">
+                  {isEn ? 'Health / Special Note (Optional)' : 'स्वास्थ्य / विशेष नोट (वैकल्पिक)'}
+                </label>
                 <input
                   type="text"
-                  required
-                  value={joinNameInput}
-                  onChange={(e) => setJoinNameInput(e.target.value)}
-                  placeholder="उदा. रीना देवी / अमित कुमार"
-                  className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
+                  value={medicalInput}
+                  onChange={(e) => setMedicalInput(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'e.g. BP / Sugar / Hard of hearing'
+                      : 'जैसे: BP / शुगर / सुनने में कठिनाई'
+                  }
+                  className="w-full min-h-[42px] rounded-xl border border-stone-300 bg-white px-3 text-xs font-medium text-stone-800"
                 />
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowJoinModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
-              >
-                रद्द करें
-              </button>
-              <button
-                type="submit"
-                onClick={handleJoinGroup}
-                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
-              >
-                जुड़ें
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL 7: ADD MEMBER DIRECTLY TO GROUP                    */}
-      {/* ======================================================== */}
-      {showAddMemberModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleAddDirectMember}
-            className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in"
-          >
-            <div className="space-y-1">
-              <h4 className="text-base font-black text-stone-900">
-                परिवार में नया सदस्य जोड़ें
-              </h4>
-              <p className="text-xs text-stone-500">
-                अपने परिवार के किसी भी सदस्य (माता, पिता, बच्चे, रिश्तेदार) का नाम यहाँ जोड़ें।
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-stone-700">
-                सदस्य का नाम:
-              </label>
-              <input
-                type="text"
-                required
-                autoFocus
-                value={directMemberName}
-                onChange={(e) => setDirectMemberName(e.target.value)}
-                placeholder="उदा. रीता देवी / अमित कुमार"
-                className="w-full min-h-[46px] px-3.5 rounded-2xl border border-stone-300 text-sm font-bold bg-stone-50"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDirectMemberName('');
-                  setShowAddMemberModal(false);
-                }}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl cursor-pointer"
-              >
-                रद्द करें
-              </button>
-              <button
-                type="submit"
-                onClick={handleAddDirectMember}
-                className="min-h-[46px] bg-[var(--chhath-royal-blue)] hover:bg-[var(--chhath-royal-blue)] active:scale-95 text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
-              >
-                सदस्य जोड़ें
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL 3: EXPLICIT CONSENT BEFORE SHARING (Req 4)         */}
-      {/* ======================================================== */}
-      {showConsentModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-[var(--theme-canvas)] text-[var(--chhath-royal-blue)] border border-[var(--chhath-royal-blue)]/20 rounded-full flex items-center justify-center mx-auto text-xl font-black">
-              🔒
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="text-base font-black text-stone-900">
-                स्थान साझाकरण सहमति
-              </h4>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                “आपकी location केवल इस family group के approved members को दिखाई जाएगी।”
-              </p>
-              <p className="text-[11px] text-[var(--chhath-royal-blue)] font-bold bg-[var(--theme-canvas)] border border-[var(--chhath-royal-blue)]/20 p-2 rounded-xl">
-                अवधि: {selectedDuration === 15 ? '15 मिनट' : selectedDuration === 60 ? '1 घंटा' : selectedDuration === 240 ? '4 घंटे' : 'आज तक'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                onClick={() => setShowConsentModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
-              >
-                अभी नहीं
-              </button>
-              <button
-                onClick={handleStartSharing}
-                className="min-h-[46px] bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
-              >
-                Location Sharing शुरू करें
-              </button>
-            </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[46px] rounded-2xl bg-[#171D38] text-[#F3DC9B] font-black text-sm shadow-sm"
+                >
+                  {editingId
+                    ? isEn
+                      ? 'Update Details'
+                      : 'अपडेट करें'
+                    : isEn
+                      ? 'Save Member'
+                      : 'सदस्य सहेजें'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMemberModal(false)}
+                  className="min-h-[46px] px-4 rounded-2xl border border-stone-300 text-xs font-bold text-stone-600"
+                >
+                  {isEn ? 'Cancel' : 'रद्द करें'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL 4: REMOVE MEMBER CONFIRMATION                      */}
-      {/* ======================================================== */}
-      {memberToRemove && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center mx-auto text-xl">
-              ⚠️
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[1150] flex items-center justify-center bg-[#0C1024]/70 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-xs rounded-3xl bg-white border border-rose-200 p-5 text-center space-y-3 shadow-2xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <Trash2 className="w-6 h-6" />
             </div>
-
-            <div className="space-y-1">
-              <h4 className="text-base font-black text-stone-900">
-                क्या आप इस सदस्य को family group से हटाना चाहते हैं?
-              </h4>
-              <p className="text-xs font-bold text-stone-600">
-                {memberToRemove.name}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                onClick={() => setMemberToRemove(null)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
-              >
-                रद्द करें
-              </button>
-              <button
-                onClick={handleConfirmRemoveMember}
-                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
-              >
-                हटाएँ
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL 5: LEAVE FAMILY CONFIRMATION                       */}
-      {/* ======================================================== */}
-      {showLeaveModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in text-center">
-            <div className="w-12 h-12 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center mx-auto text-xl">
-              🚪
-            </div>
-
-            <div className="space-y-1">
-              <h4 className="text-base font-black text-stone-900">
-                क्या आप इस family group से बाहर निकलना चाहते हैं?
-              </h4>
-              <p className="text-xs text-stone-500">
-                बाहर निकलने पर आपकी लोकेशन साझाकरण तुरंत समाप्त हो जाएगी।
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                onClick={() => setShowLeaveModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
-              >
-                रद्द करें
-              </button>
-              <button
-                onClick={handleConfirmLeave}
-                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
-              >
-                हाँ, बाहर निकलें
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* MODAL 6: EMERGENCY ALERT CONFIRMATION (Req 17)           */}
-      {/* ======================================================== */}
-      {showEmergencyAlertModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-fade-in">
-            <div className="flex items-center gap-2.5 border-b border-stone-100 pb-2">
-              <span className="text-2xl">🚨</span>
-              <h4 className="text-base font-black text-rose-800">
-                क्या आप अपने family members को सहायता alert भेजना चाहते हैं?
-              </h4>
-            </div>
-
+            <h3 className="text-base font-black text-[#171D38]">
+              {isEn ? 'Remove Member?' : 'सदस्य को हटाएँ?'}
+            </h3>
             <p className="text-xs text-stone-600">
-              संदेश: <strong>“मुझे सहायता चाहिए।”</strong>
+              {isEn
+                ? `Remove "${deleteTarget.name}" from your family card?`
+                : `क्या "${deleteTarget.name}" को परिवार कार्ड से हटाना चाहते हैं?`}
             </p>
-
-            <label className="flex items-center gap-2 text-xs font-bold text-stone-800 bg-stone-50 p-2.5 rounded-xl border">
-              <input
-                type="checkbox"
-                checked={attachLocationToAlert}
-                onChange={(e) => setAttachLocationToAlert(e.target.checked)}
-                className="accent-[var(--chhath-royal-blue)] rounded"
-              />
-              <span>वर्तमान GPS लोकेशन भी संदेश के साथ भेजें</span>
-            </label>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="flex gap-2 pt-1">
               <button
-                onClick={() => setShowEmergencyAlertModal(false)}
-                className="min-h-[46px] bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl"
+                type="button"
+                onClick={handleConfirmDelete}
+                className="flex-1 min-h-[42px] rounded-xl bg-rose-600 text-white text-xs font-black"
               >
-                रद्द करें
+                {isEn ? 'Remove' : 'हटाएँ'}
               </button>
               <button
-                onClick={handleSendEmergencyAlert}
-                className="min-h-[46px] bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs rounded-xl shadow-md"
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 min-h-[42px] rounded-xl border border-stone-300 text-xs font-bold text-stone-700"
               >
-                Alert भेजें
+                {isEn ? 'Cancel' : 'नहीं'}
               </button>
             </div>
           </div>

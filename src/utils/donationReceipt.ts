@@ -25,7 +25,15 @@ export interface DonationReceiptData {
   bankAccountSummary?: string;
   noteHi?: string;
   noteEn?: string;
+  cinNumber?: string;
+  registeredAddress?: string;
+  foundationPan?: string;
+  reg12aNumber?: string;
   reg80gNumber?: string;
+  csrRegNumber?: string;
+  acceptsCsr?: boolean;
+  signatoryName?: string;
+  signatoryTitle?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -101,9 +109,21 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
   const isVerified = data.status === 'VERIFIED' || data.status === 'RECEIPT_SENT';
   const orgName = escapeHtml(data.organizationName || 'NEXTGEN DEVBHOOMI FOUNDATION');
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://seva.nextgendevbhoomi.org';
-  const logoUrl = `${origin}/branding/deo-chhath-seva-logo-opt.jpg`;
+  const emblemUrl = `${origin}/branding/nextgen-foundation-emblem.png`;
+  const chhathLogoUrl = `${origin}/branding/deo-chhath-seva-logo.png`;
+  const sealUrl = `${origin}/branding/nextgen-official-seal.png`;
+  const sigUrl = `${origin}/branding/nextgen-signature.png`;
   const contactEmail = escapeHtml(data.contactEmail || 'nextgendevbhoomi@gmail.com');
   const contactPhone = data.contactPhone ? escapeHtml(data.contactPhone) : '';
+  const cinNumber = escapeHtml((data.cinNumber || 'U88900BR2026NPL085587').trim().toUpperCase());
+  const registeredAddress = escapeHtml(
+    (data.registeredAddress || 'Deo, Aurangabad, Bihar - 824202').trim()
+  );
+  const foundationPan = data.foundationPan ? escapeHtml(data.foundationPan.trim().toUpperCase()) : '';
+  const reg12aNumber = data.reg12aNumber ? escapeHtml(data.reg12aNumber.trim().toUpperCase()) : '';
+  const csrRegNumber = data.csrRegNumber ? escapeHtml(data.csrRegNumber.trim().toUpperCase()) : '';
+  const signatoryName = escapeHtml((data.signatoryName || 'Saurav Agrawal').trim());
+  const signatoryTitle = escapeHtml((data.signatoryTitle || 'Director').trim());
   const refCode = escapeHtml(data.referenceCode);
   const formattedDate = escapeHtml(formatIstDateTime(data.createdAt));
   const amountFormatted = `₹ ${Math.round(data.amountInr).toLocaleString('en-IN')}.00`;
@@ -116,6 +136,22 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
   const city = data.city ? escapeHtml(data.city) : '—';
   const pan = data.pan ? escapeHtml(data.pan.toUpperCase()) : '';
   const reg80gNumber = data.reg80gNumber ? escapeHtml(data.reg80gNumber.trim().toUpperCase()) : '';
+  const trustTags = [
+    reg12aNumber ? `12A: ${reg12aNumber}` : '12A Approved',
+    reg80gNumber ? `80G: ${reg80gNumber}` : '80G Eligible',
+    data.acceptsCsr !== false
+      ? csrRegNumber
+        ? `CSR-1: ${csrRegNumber}`
+        : 'CSR Funding Accepted'
+      : '',
+  ].filter(Boolean);
+  const fyDate = data.createdAt ? new Date(data.createdAt) : new Date();
+  const fyStart = Number.isNaN(fyDate.getTime())
+    ? 2026
+    : fyDate.getMonth() + 1 >= 4
+      ? fyDate.getFullYear()
+      : fyDate.getFullYear() - 1;
+  const fyLabel = `FY ${fyStart}-${String((fyStart + 1) % 100).padStart(2, '0')}`;
   const purposeText = `${escapeHtml(data.purposeLabelEn)} (${escapeHtml(data.purposeLabelHi)})`;
   const noteLine = escapeHtml(
     data.noteEn ||
@@ -187,8 +223,8 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
     align-items: center;
     justify-content: center;
     pointer-events: none;
-    opacity: 0.045;
-    z-index: 0;
+    opacity: 0.075;
+    z-index: 2;
   }
   .watermark svg {
     width: 118mm;
@@ -316,6 +352,7 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
   .meta-cell {
     background: #FFFFFF;
     border: 1px solid #E5D5B2;
+    border-left: 3px solid #C99A2E;
     border-radius: 6px;
     padding: 7px 9px;
   }
@@ -346,17 +383,18 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
   table.details {
     width: 100%;
     border-collapse: collapse;
-    background: #FFFFFF;
+    background: transparent;
     border: 1px solid #DFC896;
     border-radius: 6px;
     overflow: hidden;
     margin-bottom: 6mm;
   }
   table.details td {
-    padding: 8px 12px;
-    font-size: 9.5pt;
+    padding: 7px 11px;
+    font-size: 9.3pt;
     border-bottom: 1px solid #F1E6CE;
     vertical-align: top;
+    background: rgba(255, 255, 255, 0.72);
   }
   table.details tr:last-child td {
     border-bottom: none;
@@ -365,7 +403,7 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
     width: 34%;
     font-weight: 700;
     color: #57534E;
-    background: #FAF4E6;
+    background: rgba(250, 244, 230, 0.78);
     border-right: 1px solid #F1E6CE;
   }
   table.details td.val {
@@ -503,51 +541,42 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
         <span class="corner c-br"></span>
 
         <div class="watermark" aria-hidden="true">
-          <svg viewBox="0 0 200 200" fill="none">
-            <circle cx="100" cy="100" r="52" stroke="#C89328" stroke-width="4" />
-            <circle cx="100" cy="100" r="34" stroke="#172347" stroke-width="2" />
-            <g stroke="#C85518" stroke-width="3">
-              <line x1="100" y1="8" x2="100" y2="34" />
-              <line x1="100" y1="166" x2="100" y2="192" />
-              <line x1="8" y1="100" x2="34" y2="100" />
-              <line x1="166" y1="100" x2="192" y2="100" />
-              <line x1="35" y1="35" x2="53" y2="53" />
-              <line x1="147" y1="147" x2="165" y2="165" />
-              <line x1="165" y1="35" x2="147" y2="53" />
-              <line x1="53" y1="147" x2="35" y2="165" />
-            </g>
-          </svg>
+          <img src="${emblemUrl}" alt="" style="width:240px;height:240px;object-fit:contain;" />
         </div>
 
         <div class="content">
-          <div class="top-mantra">॥ ॐ सूर्याय नमः • जय छठी मइया • रास्ता भी • सहायता भी • सेवा भी ॥</div>
+          <div class="top-mantra">॥ ॐ सूर्याय नमः • जय छठी मइया • Section 8 Non-Profit Company ॥</div>
 
-          <div class="header-row">
-            <div class="brand-left">
-              <div class="logo-box">
-                <img src="${logoUrl}" alt="DEO CHHATH SEVA" />
-              </div>
-              <div>
-                <h1 class="org-name">${orgName}</h1>
-                <p class="app-sub">DEO CHHATH SEVA — Devotee Welfare Initiative</p>
-                <p class="org-loc">Deo Surya Mandir Dham, Aurangabad, Bihar, India • ${contactEmail}${contactPhone ? ` • ${contactPhone}` : ''}</p>
-                ${reg80gNumber ? `<p class="org-loc" style="font-weight:700;color:#172347;">80G Reg. No.: ${reg80gNumber}</p>` : ''}
-              </div>
+          <div class="header-row" style="justify-content:space-between;gap:12px;">
+            <div class="logo-box" style="width:78px;height:78px;border-radius:50%;overflow:hidden;">
+              <img src="${emblemUrl}" alt="${orgName}" />
             </div>
-            <div class="status-badge">
-              <span class="pill">${isVerified ? '✓ VERIFIED' : 'PENDING VERIFICATION'}</span>
+            <div style="flex:1;text-align:center;">
+              <h1 class="org-name" style="font-size:15.5pt;">${orgName}</h1>
+              <p class="app-sub">DEO CHHATH SEVA • Building a Resilient Future</p>
+              <div style="display:inline-block;margin:4px auto 3px;padding:3px 12px;border-radius:999px;background:#171D38;border:1.2px solid #C99A2E;color:#FEF3C7;font-size:8.2pt;font-weight:800;letter-spacing:0.4px;font-family:monospace;">CIN: ${cinNumber}${foundationPan ? ` &nbsp;|&nbsp; PAN: ${foundationPan}` : ''}</div>
+              <p class="org-loc" style="font-weight:700;color:#1C1917;">${registeredAddress}${contactPhone ? ` • ${contactPhone}` : ''}</p>
+              <p class="org-loc" style="font-size:7.6pt;">${contactEmail} • seva.nextgendevbhoomi.org • nextgendevbhoomi.org</p>
+            </div>
+            <div class="logo-box" style="width:78px;height:78px;border-radius:13px;overflow:hidden;padding:2px;">
+              <img src="${chhathLogoUrl}" alt="DEO CHHATH SEVA" />
             </div>
           </div>
 
+          <div style="margin:6px 0 8px;padding:5px 10px;border:1px solid #C99A2E;border-radius:7px;background:#FEF9EC;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:7.8pt;font-weight:800;color:#172347;letter-spacing:0.2px;">
+            <span>${trustTags.join(' &nbsp;•&nbsp; ')}</span>
+            <span class="pill" style="padding:3px 10px;font-size:7.2pt;">${isVerified ? '✓ VERIFIED RECEIPT' : 'PENDING REVIEW'}</span>
+          </div>
+
           <div class="receipt-title-wrap">
-            <span class="receipt-title-en">Official Seva Contribution Receipt</span>
-            <span class="receipt-title-hi">आधिकारिक सेवा सहयोग रसीद</span>
+            <span class="receipt-title-en">Official Donation / CSR Contribution Receipt</span>
+            <span class="receipt-title-hi">आधिकारिक सेवा सहयोग एवं दान रसीद</span>
           </div>
 
           <div class="meta-grid">
             <div class="meta-cell">
-              <div class="meta-label">Receipt / Ref No.</div>
-              <div class="meta-val">${refCode}</div>
+              <div class="meta-label">Receipt / Ref No. &amp; FY</div>
+              <div class="meta-val">${refCode} (${fyLabel})</div>
             </div>
             <div class="meta-cell">
               <div class="meta-label">Date &amp; Time</div>
@@ -571,13 +600,13 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
             <tr><td class="lbl">City / Village / नगर या ग्राम</td><td class="val">${city}</td></tr>
             ${pan ? `<tr><td class="lbl">PAN Number / पैन संख्या</td><td class="val" style="font-family:monospace;">${pan}</td></tr>` : ''}
             <tr><td class="lbl">Seva Purpose / सेवा उद्देश्य</td><td class="val">${purposeText}</td></tr>
-            ${data.message ? `<tr><td class="lbl">Sankalp / Note / संदेश</td><td class="val" style="font-style:italic;font-weight:600;">“${escapeHtml(data.message)}”</td></tr>` : ''}
           </table>
 
           <div class="amount-box">
             <div>
               <div class="amount-words-label">Received with Gratitude (In Words)</div>
               <div class="amount-words">${amountWords}</div>
+              <div style="font-size:7.4pt;color:#57534E;margin-top:3px;">Supporting Free Seva, Prasad, Drinking Water &amp; Pilgrim Aid at Deo</div>
             </div>
             <div class="amount-num-wrap">
               <div class="amount-num-lbl">Contribution Amount</div>
@@ -594,23 +623,27 @@ export function buildDonationReceiptHtml(data: DonationReceiptData): string {
         </div>
 
         <div class="footer-area">
-          <div class="sig-row">
-            <div class="stamp-circle">
-              <span class="stamp-top">DEO CHHATH SEVA</span>
-              <span class="stamp-main">${isVerified ? 'VERIFIED' : 'RECEIVED'}</span>
-              <span class="stamp-sub">${isVerified ? 'DIGITAL SEAL' : 'AWAITING CHECK'}</span>
+          <div class="sig-row" style="align-items:flex-end;gap:14px;">
+            <div style="flex:1;font-size:7.6pt;color:#57534E;line-height:1.45;">
+              <strong style="color:#172347;">OFFICIAL VERIFICATION NOTICE</strong><br/>
+              Official acknowledgement for verified voluntary / CSR contribution to <strong>${orgName}</strong> (CIN: ${cinNumber}).<br/>
+              Official Site: <strong>nextgendevbhoomi.org</strong> • Seva Portal: <strong>seva.nextgendevbhoomi.org</strong><br/>
+              12A, 80G &amp; CSR benefits are subject to Income Tax Act &amp; CSR rules.
             </div>
-            <div class="sig-right">
-              <div class="sig-line"></div>
-              <div class="sig-title">Authorized Signatory</div>
-              <div class="sig-sub">${orgName}</div>
-              <div class="sig-sub">Computer-generated official acknowledgement</div>
+            <div style="display:flex;align-items:center;gap:18px;flex-shrink:0;">
+              <img src="${sealUrl}" alt="Official Seal" style="width:74px;height:74px;object-fit:contain;opacity:0.94;" />
+              <div style="text-align:center;min-width:158px;">
+                <img src="${sigUrl}" alt="Authorized Signature" style="width:136px;height:52px;object-fit:contain;display:block;margin:0 auto 3px;" />
+                <div style="font-size:9.2pt;font-weight:800;color:#172347;line-height:1.25;">${signatoryName}</div>
+                <div style="font-size:7.4pt;font-weight:800;color:#A93F0B;line-height:1.25;">${signatoryTitle} &amp; Authorized Signatory</div>
+                <div style="font-size:6.6pt;color:#57534E;margin-top:1px;">${orgName}</div>
+              </div>
             </div>
           </div>
 
           <div class="bottom-meta">
-            <span>Portal: <strong>https://seva.nextgendevbhoomi.org/</strong></span>
-            <span>Verify via Ref ID: <strong>${refCode}</strong></span>
+            <span>Official: <strong>https://nextgendevbhoomi.org</strong> • Portal: <strong>seva.nextgendevbhoomi.org</strong></span>
+            <span>Ref: <strong>${refCode}</strong></span>
             <span>Page <strong>1 of 1</strong></span>
           </div>
         </div>
@@ -670,18 +703,26 @@ export function printDonationReceipt(data: DonationReceiptData): void {
       }
     };
 
-    // Wait briefly for the logo image inside the iframe to decode before printing.
-    const img = doc.querySelector('img');
-    if (img && !img.complete) {
+    // Wait briefly for all branding images (emblem, blue seal, signature) to decode before printing.
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    const pending = imgs.filter((im) => !im.complete);
+    if (pending.length > 0) {
       let printed = false;
+      let remaining = pending.length;
       const done = () => {
         if (printed) return;
         printed = true;
         triggerPrint();
       };
-      img.addEventListener('load', done, { once: true });
-      img.addEventListener('error', done, { once: true });
-      window.setTimeout(done, 1200);
+      const tick = () => {
+        remaining -= 1;
+        if (remaining <= 0) done();
+      };
+      pending.forEach((im) => {
+        im.addEventListener('load', tick, { once: true });
+        im.addEventListener('error', tick, { once: true });
+      });
+      window.setTimeout(done, 1800);
     } else {
       window.setTimeout(triggerPrint, 250);
     }

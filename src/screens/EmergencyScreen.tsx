@@ -251,7 +251,7 @@ export const EmergencyScreen: React.FC = () => {
           <span>
             {sirenOn
               ? isEnglish ? 'Stop Alarm Siren' : 'अलार्म सायरन बंद करें'
-              : isEnglish ? '🔊 Sound Alarm Siren for Crowd Attention' : '🔊 भीड़ में ध्यान आकर्षित करने हेतु अलार्म सायरन बजाएं'}
+              : isEnglish ? 'Sound Alarm Siren for Crowd Attention' : 'भीड़ में ध्यान आकर्षित करने हेतु अलार्म सायरन बजाएं'}
           </span>
         </button>
 

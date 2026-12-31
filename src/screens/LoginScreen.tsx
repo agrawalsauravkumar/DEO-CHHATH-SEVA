@@ -445,15 +445,15 @@ export const LoginScreen: React.FC = () => {
                     </svg>
                     <span>
                       {isEnglish
-                        ? authProviders.loaded ? 'Continue with Google (Setup Pending)' : 'Loading Google Login…'
-                        : authProviders.loaded ? 'Google से लॉगिन करें (सेटअप लंबित)' : 'Google लॉगिन लोड हो रहा है…'}
+                        ? authProviders.loaded ? 'Continue with Google' : 'Loading Google Login…'
+                        : authProviders.loaded ? 'Google से जारी रखें' : 'Google लॉगिन लोड हो रहा है…'}
                     </span>
                   </button>
                   {authProviders.loaded && isOnline && !authProviders.googleEnabled && (
-                    <p className="text-center text-[10px] text-amber-800 font-semibold leading-snug">
+                    <p className="text-center text-[11px] text-stone-500 font-semibold leading-snug">
                       {isEnglish
-                        ? 'Admin needs to add GOOGLE_CLIENT_ID in server .env to enable Google Sign-In.'
-                        : 'Google लॉगिन चालू करने के लिए सर्वर .env में GOOGLE_CLIENT_ID जोड़ना बाकी है।'}
+                        ? 'Google Sign-In is temporarily unavailable. Please try again shortly.'
+                        : 'Google लॉगिन अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।'}
                     </p>
                   )}
                 </div>
@@ -463,78 +463,55 @@ export const LoginScreen: React.FC = () => {
             <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-stone-200" />
               <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
-                {isEnglish ? 'or use mobile number' : 'या मोबाइल नंबर से'}
+                {isEnglish ? 'or' : 'या'}
               </span>
               <div className="h-px flex-1 bg-stone-200" />
             </div>
 
-            {/* Secondary: Mobile Number OTP / Guest Access */}
+            {/* Secondary: Mobile Number OTP (Coming Soon) */}
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--chhath-royal-blue)] text-[#F3DC9B]">
-                  <Smartphone className="h-4 w-4" />
-                </span>
-                <label className={`block font-bold text-[var(--chhath-royal-blue)] leading-tight ${seniorMode ? 'text-base' : 'text-xs sm:text-sm'}`}>
-                  {isEnglish ? 'Mobile Number (OTP / Guest)' : 'मोबाइल नंबर (OTP / अतिथि प्रवेश)'}
-                </label>
-              </div>
-
-              <form onSubmit={handleSendOtp} className="space-y-2.5">
+              <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 opacity-80 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-200 text-stone-600">
+                      <Smartphone className="h-4 w-4" />
+                    </span>
+                    <span className={`font-bold text-stone-700 leading-tight ${seniorMode ? 'text-base' : 'text-xs sm:text-sm'}`}>
+                      {isEnglish ? 'Mobile Number Login (OTP)' : 'मोबाइल नंबर लॉगिन (OTP)'}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-black text-amber-900">
+                    {isEnglish ? 'Coming Soon' : 'जल्द आ रहा है'}
+                  </span>
+                </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-500 font-bold text-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 font-bold text-sm">
                     <span>+91</span>
                   </div>
                   <input
                     type="tel"
-                    maxLength={10}
-                    value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ''))}
+                    disabled
                     placeholder="98XXXXXXXX"
-                    aria-label={isEnglish ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
-                    className={`w-full pl-12 pr-4 py-2.5 rounded-xl border border-stone-300 focus:border-[var(--chhath-royal-blue)] focus:ring-2 focus:ring-[#E7C266]/50 outline-none font-bold text-stone-900 tracking-wider bg-stone-50/70 ${
-                      seniorMode ? 'text-xl min-h-[50px]' : 'text-lg min-h-[46px]'
+                    aria-label={isEnglish ? 'Mobile number login coming soon' : 'मोबाइल नंबर लॉगिन जल्द आ रहा है'}
+                    className={`w-full pl-12 pr-4 py-2 rounded-xl border border-stone-200 font-bold text-stone-400 tracking-wider bg-stone-100 cursor-not-allowed ${
+                      seniorMode ? 'text-lg min-h-[46px]' : 'text-base min-h-[42px]'
                     }`}
-                    required
                   />
                 </div>
-
-                {/* Show primary Send OTP button whenever SMS gateway or local dev OTP is enabled */}
-                {(authProviders.otpSmsConfigured || authProviders.devOtpEnabled) && (
-                  <button
-                    type="submit"
-                    disabled={isLoading || mobileNumber.length !== 10}
-                    className={`w-full border border-[#E7C266] bg-[var(--chhath-royal-blue)] hover:brightness-110 active:scale-[0.99] disabled:opacity-50 text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 ${
-                      seniorMode ? 'min-h-[50px] text-base' : 'min-h-[44px] text-sm'
-                    }`}
-                  >
-                    {isLoading ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <>
-                        <span>{isEnglish ? 'Send OTP' : 'OTP भेजें'}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                )}
-              </form>
-
-              {authProviders.loaded && isOnline && !authProviders.otpSmsConfigured && !authProviders.devOtpEnabled && (
-                <p className="text-center text-[11px] text-stone-500 font-semibold leading-snug">
+                <p className="text-[11px] text-stone-500 font-medium text-center">
                   {isEnglish
-                    ? 'SMS OTP is currently off. Use Google above or Guest access below.'
-                    : 'SMS OTP अभी बंद है। ऊपर Google से या नीचे अतिथि के रूप में आगे बढ़ें।'}
+                    ? 'Mobile OTP login will be available soon. Please use Google Sign-In above.'
+                    : 'मोबाइल OTP लॉगिन जल्द शुरू होगा। कृपया ऊपर Google से लॉगिन करें।'}
                 </p>
-              )}
+              </div>
 
-              {/* Local Guest Access */}
+              {/* Direct app browse button so pilgrims are never blocked */}
               <button
                 type="button"
-                onClick={handleLocalGuestLogin}
-                disabled={isLoading || mobileNumber.replace(/\D/g, '').length !== 10}
-                className="w-full min-h-[42px] rounded-xl border border-[var(--chhath-royal-blue)]/25 bg-white px-4 text-xs sm:text-sm font-bold text-[var(--chhath-royal-blue)] transition-colors hover:bg-stone-50 disabled:opacity-50"
+                onClick={() => navigate('home')}
+                className="w-full min-h-[42px] rounded-xl border border-[var(--chhath-royal-blue)]/25 bg-white px-4 text-xs sm:text-sm font-bold text-[var(--chhath-royal-blue)] transition-colors hover:bg-stone-50"
               >
-                {isEnglish ? 'Continue as Guest (No OTP)' : 'बिना OTP अतिथि के रूप में आगे बढ़ें'}
+                {isEnglish ? 'Continue without Login' : 'बिना लॉगिन के ऐप खोलें'}
               </button>
             </div>
 
@@ -542,8 +519,8 @@ export const LoginScreen: React.FC = () => {
               <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
               <span>
                 {isEnglish
-                  ? 'Google login is verified securely. Guest login stays on this device only.'
-                  : 'Google लॉगिन सुरक्षित रूप से सत्यापित है। अतिथि प्रवेश केवल इसी डिवाइस पर रहता है।'}
+                  ? 'Google Sign-In is verified securely. No password needed.'
+                  : 'Google लॉगिन सुरक्षित रूप से सत्यापित है। किसी पासवर्ड की ज़रूरत नहीं।'}
               </span>
             </p>
           </div>

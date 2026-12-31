@@ -2036,6 +2036,7 @@ class DataRepository {
   }
 
   public async getDonationByReference(referenceCode: string): Promise<DonationRecord | null> {
+    const normalized = referenceCode.trim().toUpperCase();
     const rows = await executeQuery<DonationRecord>(
       `SELECT id, reference_code AS "referenceCode", donor_name AS "donorName",
          phone, email, city, pan, amount_inr AS "amountInr", purpose,
@@ -2043,11 +2044,11 @@ class DataRepository {
          proof_file AS "proofFile",
          message, status, admin_note AS "adminNote", verified_by AS "verifiedBy",
          verified_at AS "verifiedAt", created_at AS "createdAt", updated_at AS "updatedAt"
-       FROM donations WHERE reference_code = $1 LIMIT 1`,
-      [referenceCode]
+       FROM donations WHERE UPPER(reference_code) = $1 LIMIT 1`,
+      [normalized]
     );
     if (rows !== null) return rows[0] || null;
-    return this.donations.find((d) => d.referenceCode === referenceCode) || null;
+    return this.donations.find((d) => d.referenceCode.toUpperCase() === normalized) || null;
   }
 
   public async getDonationByOrderId(orderId: string): Promise<DonationRecord | null> {
